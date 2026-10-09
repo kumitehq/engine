@@ -1,0 +1,26 @@
+# the default image that will be used in all containers.
+FROM ubuntu:26.04
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+  grep sed gawk vim less net-tools procps iproute2 findutils jq && \
+  rm -rf /var/lib/apt/lists/* && \
+  useradd -m -u 1001 -s /bin/bash playuser && \
+  mkdir -p /workspace && \
+  chown playuser:playuser /workspace
+
+RUN cat > /etc/tpg-bashrc <<'EOF'
+  alias ll="ls -lahF"
+  alias la="ls -A"
+  alias l="ls -CF"
+  alias grep="grep --color=auto"
+  alias ..="cd .."
+  alias ...="cd ../.."
+  PS1='\[\e[32m\]➜ \[\e[34m\]\W \[\e[0m\]$ '
+  # sync container tty size from exec env (TP_COLS/TP_ROWS set per-session
+  # by the server from the browser dimensions; docker exec -t defaults to
+  # 80x24, which corrupts long-line display when xterm is wider)
+  if [ -n "$TP_COLS" ]; then stty cols "$TP_COLS" rows "${TP_ROWS:-24}" 2>/dev/null; fi
+EOF
+
+WORKDIR /workspace
+USER playuser

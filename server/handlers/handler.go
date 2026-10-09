@@ -1,0 +1,43 @@
+package handlers
+
+import (
+	"net/http"
+
+	"github.com/tjblackheart/tpg/logger"
+	"github.com/tjblackheart/tpg/public"
+	"github.com/tjblackheart/tpg/session"
+)
+
+type m map[string]any
+
+type Handler struct {
+	sm *session.Manager
+}
+
+var log = logger.New("handlers")
+
+func New() *Handler {
+	return &Handler{
+		sm: session.New(5),
+	}
+}
+
+// Close kills all containers owned by the session manager.
+// Call on server shutdown.
+func (h *Handler) Close() {
+	h.sm.Close()
+}
+
+func render(w http.ResponseWriter, name string, data m) {
+	page, err := public.GetPage(name)
+	if err != nil {
+		log.Errorf("render: getpage: %s", err)
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+
+	if err := page.ExecuteTemplate(w, "base", data); err != nil {
+		log.Errorf("render: execute: %s", err)
+		http.Error(w, http.StatusText(500), 500)
+	}
+}

@@ -1,0 +1,189 @@
+@import url("@xterm/xterm/css/xterm.css");
+
+/* TokyoNight Night, orange-led */
+:root {
+  --ink: #101218;      /* page base, darker step */
+  --panel: #16191e;    /* panels + terminal */
+  --edge: #232839;     /* hint wash */
+  --paper: #c0caf5;    /* night fg */
+  --ember: #ff9e64;    /* night orange — the one accent */
+  --faint: #565f89;    /* night comment — secondary text */
+  --alarm: #f7768e;    /* night red — errors only */
+  --sel: #33467c;      /* night bg_visual — selection */
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bar-h: 2.25rem;
+  --radius: 8px;
+  --gap: 0.75rem;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100vh;
+}
+
+body {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: var(--gap);
+  overflow: hidden;
+}
+
+/* thin chrome bars as floating panels */
+.topbar,
+.statusbar {
+  flex: 0 0 var(--bar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.9rem;
+  background: var(--panel);
+  border-radius: var(--radius);
+  color: var(--faint);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.topbar .live,
+.statusbar .live {
+  color: var(--ember);
+}
+
+.topbar .dead,
+.statusbar .dead {
+  color: var(--alarm);
+}
+
+/* main row: runbook + terminal */
+.workbench {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--gap);
+}
+
+.runbook {
+  flex: 0 0 320px;
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 1rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+
+.runbook::-webkit-scrollbar {
+  width: 8px;
+}
+
+.runbook::-webkit-scrollbar-thumb {
+  background: var(--edge);
+  border-radius: 4px;
+}
+
+.runbook h2 {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--faint);
+  margin-bottom: 0.75rem;
+}
+
+.runbook h3 {
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.runbook p {
+  margin-bottom: 1rem;
+  max-width: 60ch;
+}
+
+.runbook hr {
+  border: 0;
+  border-top: 1px solid var(--edge);
+  margin: 1rem 0;
+}
+
+.runbook code {
+  color: var(--ember);
+}
+
+.hints {
+  list-style: none;
+  margin-bottom: 1rem;
+}
+
+.hints li {
+  background: var(--edge);
+  border-left: 2px solid var(--ember);
+  border-radius: 0 4px 4px 0;
+  padding: 0.4rem 0.5rem 0.4rem 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.hints li[hidden] {
+  display: none;
+}
+
+.runbook button {
+  font: inherit;
+  color: var(--paper);
+  background: transparent;
+  border: 1px solid var(--faint);
+  border-radius: 5px;
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+}
+
+.runbook button:hover:not(:disabled),
+.runbook button:focus-visible:not(:disabled) {
+  background: var(--ember);
+  border-color: var(--ember);
+  color: var(--ink);
+  outline: none;
+}
+
+.runbook button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.runbook .meta {
+  margin-top: 0.75rem;
+  color: var(--faint);
+  font-size: 0.75rem;
+}
+
+#terminal {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  overflow: hidden;
+}
+
+#terminal:focus-visible {
+  outline: 1px solid var(--ember);
+  outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none;
+  }
+}
