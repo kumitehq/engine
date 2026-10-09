@@ -50,10 +50,12 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	// (applied by stty in tpg-bashrc — docker exec has no size flag).
 	cols := dim(r, "cols", 80)
 	rows := dim(r, "rows", 24)
-	cmd := sess.Container.Exec(
-		[]string{"TP_COLS=" + strconv.Itoa(int(cols)), "TP_ROWS=" + strconv.Itoa(int(rows))},
-		"bash", "--rcfile", "/etc/tpg-bashrc", "-i",
-	)
+	env := []string{
+		"TP_COLS=" + strconv.Itoa(int(cols)),
+		"TP_ROWS=" + strconv.Itoa(int(rows)),
+	}
+
+	cmd := sess.Container.Exec(env, "bash", "--rcfile", "/etc/tpg-bashrc", "-i")
 	if err := proxy.New(cmd, rows, cols).Run(r.Context(), conn); err != nil {
 		conn.Close(websocket.StatusInternalError, "proxy error")
 		log.Errorf("ws: proxy.run: %v", err)
