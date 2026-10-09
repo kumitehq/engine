@@ -30,6 +30,13 @@ func main() {
 	mux.HandleFunc("/", h.Landing, "GET")
 	mux.HandleFunc("/assets/manifest.json", http.NotFound)
 	mux.HandleFunc("/assets/...", h.Assets, "GET")
+
+	// TODO: auth
+	mux.Group(func(m *flow.Mux) {
+		m.Use(middleware.SetHeader("content-type", "application/json"))
+		m.HandleFunc("/api/v1/scenarios", h.Scenarios)
+	})
+
 	mux.HandleFunc("/scenarios", h.Scenarios, "GET")
 	mux.HandleFunc("/ws", h.WS)
 

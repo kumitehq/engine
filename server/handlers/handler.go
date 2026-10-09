@@ -5,20 +5,28 @@ import (
 
 	"github.com/tjblackheart/tpg/logger"
 	"github.com/tjblackheart/tpg/public"
+	"github.com/tjblackheart/tpg/scenario"
 	"github.com/tjblackheart/tpg/session"
 )
 
 type m map[string]any
 
 type Handler struct {
-	sm *session.Manager
+	sm        *session.Manager
+	scenarios []scenario.Scenario
 }
 
 var log = logger.New("handlers")
 
 func New() *Handler {
+	s, err := scenario.Load()
+	if err != nil {
+		log.Fatalf("load scenarios: %s", err)
+	}
+
 	return &Handler{
-		sm: session.New(5),
+		sm:        session.New(5),
+		scenarios: s,
 	}
 }
 

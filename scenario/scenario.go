@@ -11,19 +11,19 @@ import (
 
 // Scenario defines a terminal exercise.
 type Scenario struct {
-	ID               string      `yaml:"id"`
-	Title            string      `yaml:"title"`
-	Type             string      `yaml:"type"`
-	Tier             string      `yaml:"tier"`
-	Instructions     string      `yaml:"instructions"`
-	Hints            []string    `yaml:"hints"`
-	RequiredCommands []string    `yaml:"required_commands"`
-	WorkspaceCheck   []FileCheck `yaml:"workspace_check"`
+	ID               string      `yaml:"id" json:"id"`
+	Title            string      `yaml:"title" json:"title"`
+	Type             string      `yaml:"type" json:"type"`
+	Tier             string      `yaml:"tier" json:"tier"`
+	Instructions     string      `yaml:"instructions" json:"instructions"`
+	Hints            []string    `yaml:"hints" json:"hints"`
+	RequiredCommands []string    `yaml:"required_commands" json:"required_commands"`
+	WorkspaceCheck   []FileCheck `yaml:"workspace_check" json:"workspace_check"`
 }
 
 type FileCheck struct {
-	Path     string `yaml:"path"`
-	Contains string `yaml:"contains"`
+	Path     string `yaml:"path" json:"path"`
+	Contains string `yaml:"contains" json:"contains"`
 }
 
 //go:embed data/*
