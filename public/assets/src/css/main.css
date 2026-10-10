@@ -66,6 +66,24 @@ body {
   color: var(--alarm);
 }
 
+.statusbar button {
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--faint);
+  background: transparent;
+  border: 1px solid var(--faint);
+  border-radius: 4px;
+  padding: 0.1rem 0.5rem;
+  cursor: pointer;
+}
+
+.statusbar button:hover,
+.statusbar button:focus-visible {
+  color: var(--ember);
+  border-color: var(--faint);
+  outline: none;
+}
+
 /* main row: runbook + terminal */
 .workbench {
   flex: 1;

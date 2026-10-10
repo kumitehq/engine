@@ -116,3 +116,20 @@ func TestShellDiedStaleCmdNoop(t *testing.T) {
 		t.Errorf("Get after ShellDied = (%v, %v), want recycled (x, nil)", got, err)
 	}
 }
+
+func TestAbandonDestroysAndReports(t *testing.T) {
+	m := testManager()
+
+	if m.Abandon("missing") {
+		t.Error("Abandon unknown token = true, want false")
+	}
+
+	// Discard shells out to docker but ignores errors: docker-free safe.
+	m.sessions["abc"] = &Session{ID: "abc", Container: &container.Container{ID: "x"}}
+	if !m.Abandon("abc") {
+		t.Fatal("Abandon known session = false, want true")
+	}
+	if _, ok := m.sessions["abc"]; ok {
+		t.Error("abandoned session record survives")
+	}
+}

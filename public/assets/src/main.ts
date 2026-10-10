@@ -19,16 +19,14 @@ const browserClipboard = {
 
 const $ = (id: string) => document.getElementById(id);
 
-const main = () => {
+const initTerminal = () => {
   const el = $("terminal");
   if (!el) return;
 
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const term = new Terminal({
-    cursorBlink: !still,
+    cursorBlink: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     drawBoldTextInBrightColors: true,
-    // page CSS does NOT affect the canvas — size lives here
-    fontSize: 14,
+    fontSize: 13,
     lineHeight: 1.2,
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
     theme: {
@@ -46,6 +44,7 @@ const main = () => {
       white: "#a9b1d6",
     },
   });
+
   const fit = new FitAddon();
   term.loadAddon(fit);
 
@@ -57,39 +56,44 @@ const main = () => {
   term.focus();
   term.writeln("connecting...");
 
-  const setConn = (live: boolean) => {
-    const conn = $("conn");
-    if (conn) {
-      conn.textContent = live ? "● live" : "● dead";
-      conn.className = live ? "live" : "dead";
-    }
-  };
+  return { term, fit };
+};
 
-  const setDims = () => {
-    const dims = fit.proposeDimensions();
-    const info = $("sess-info");
-    if (dims && info) info.textContent = `sess — · ubuntu · ${dims.cols}×${dims.rows}`;
-    return dims;
-  };
-  setDims();
+const setConnectionStr = (live: boolean) => {
+  const conn = $("conn");
+  if (conn) {
+    conn.textContent = live ? "● live" : "● dead";
+    conn.className = live ? "live" : "dead";
+  }
+};
 
+const setDimensions = (fit: FitAddon) => {
+  const dims = fit.proposeDimensions();
+  const info = $("sess-info");
+  if (dims && info) info.textContent = `sess — · ubuntu · ${dims.cols}×${dims.rows}`;
+  return dims;
+};
+
+const handleInputs = (term: Terminal) => {
   // submitted commands counter: buffer the current line, count it only
   // if non-blank on Enter (bare newlines don't count). Backspace pops.
   // CSI sequences (arrows etc.) are skipped by char code — no regex
   // control escapes (linter flags those).
   let cmds = 0;
   let cur = "";
+
   term.onData((d) => {
     let i = 0;
     while (i < d.length) {
       const code = d.charCodeAt(i);
-      // CSI: ESC [ params final-byte — skip the whole sequence
       if (code === 27 && d[i + 1] === "[") {
+        // CSI: ESC [ params final-byte — skip the whole sequence
         let j = i + 2;
         while (j < d.length && ((d[j] >= "0" && d[j] <= "9") || d[j] === ";")) j++;
         i = j < d.length ? j + 1 : d.length;
         continue;
       }
+
       const ch = d[i];
       if (ch === "\r" || ch === "\n") {
         if (cur.trim().length > 0) {
@@ -106,12 +110,15 @@ const main = () => {
       i += 1;
     }
   });
+};
 
+const handleHints = (term: Terminal) => {
   // progressive hints (cap 3, placeholder content until /scenarios wires up)
   let hints = 0;
   const btn = $("hint-btn") as HTMLButtonElement | null;
   const items = Array.from(document.querySelectorAll<HTMLLIElement>("#hints li"));
   const count = $("hint-count");
+
   btn?.addEventListener("click", () => {
     if (hints >= items.length || !btn) return;
     items[hints].hidden = false;
@@ -123,27 +130,31 @@ const main = () => {
     }
     term.focus();
   });
+};
 
-  // Send fitted dimensions so both PTYs agree on width — otherwise
-  // long lines wrap/corrupt (container defaults to 80 cols).
+const loadOrMintToken = (): string => {
   // resume token: generated once, stored locally, sent on every connect
   // so reloads reattach to the same shell (sticky sessions).
-  let token = null;
   try {
-    token = localStorage.getItem("tpg-session");
+    const saved = localStorage.getItem("tpg-session");
+    if (saved) return saved;
   } catch {
-    /* private mode: fresh token every load, no resume */
+    /* private mode: fall through to minting, no resume */
   }
-  if (!token) {
-    const b = new Uint8Array(16);
-    crypto.getRandomValues(b);
-    token = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-    try {
-      localStorage.setItem("tpg-session", token);
-    } catch {
-      /* private mode */
-    }
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  const fresh = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  try {
+    localStorage.setItem("tpg-session", fresh);
+  } catch {
+    /* private mode */
   }
+  return fresh;
+};
+
+const connectSocket = (fit: FitAddon, token: string): WebSocket => {
+  // Send fitted dimensions so both PTYs agree on width — otherwise
+  // long lines wrap/corrupt (container defaults to 80 cols).
   const params = new URLSearchParams({ resume: token });
   const dims = fit.proposeDimensions();
   if (dims) {
@@ -151,29 +162,74 @@ const main = () => {
     params.set("rows", String(dims.rows));
   }
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  const ws = new WebSocket(`${proto}//${location.host}/ws?${params}`);
+  return new WebSocket(`${proto}//${location.host}/ws?${params}`);
+};
 
+const handleReset = (token: string) => {
+  // Reset session: abandon the current one server-side (shell killed,
+  // container destroyed — the only way out of a wedged shell), drop the
+  // token, and reload into a clean session. Any non-2xx (or unreachable
+  // server) still reloads: worst case the old session lingers in grace
+  // and the sweeper recycles it.
+  $("reset-btn")?.addEventListener("click", async (e: Event) => {
+    e.preventDefault();
+    try {
+      await fetch("/api/v1/sessions/reset", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+    } catch {
+      /* unreachable: local reset below still gets a fresh shell */
+    }
+    try {
+      localStorage.removeItem("tpg-session");
+    } catch {
+      /* private mode */
+    }
+    location.reload();
+  });
+};
+
+const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket) => {
   ws.addEventListener("open", () => {
     term.reset();
     term.loadAddon(new AttachAddon(ws)); // OPEN now → no throw
     fit.fit();
-    setDims();
-    setConn(true);
+    setDimensions(fit);
+    setConnectionStr(true);
     term.focus();
   });
 
   ws.addEventListener("close", () => {
-    setConn(false);
-    term.writeln("\r\n[disconnected — reload to reconnect]");
+    setConnectionStr(false);
+    term.writeln("\r\n[Socket disconnected. Reload to reconnect]");
   });
+
   ws.addEventListener("error", () => {
-    setConn(false);
-    term.writeln("\r\n[connection error]");
+    setConnectionStr(false);
+    term.writeln("\r\n[Connection error]");
   });
+
   window.addEventListener("resize", () => {
     fit.fit();
-    setDims();
+    setDimensions(fit);
   });
+};
+
+const main = () => {
+  const io = initTerminal();
+  if (!io) return; // no #terminal element: nothing to attach to
+
+  const { term, fit } = io;
+  const token = loadOrMintToken();
+  const ws = connectSocket(fit, token);
+
+  setDimensions(fit);
+  handleInputs(term);
+  handleHints(term);
+  handleReset(token);
+  handleSocket(term, fit, ws);
 };
 
 main();

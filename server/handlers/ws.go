@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"regexp"
 	"strconv"
 
 	"github.com/coder/websocket"
@@ -27,11 +26,6 @@ func dim(r *http.Request, key string, fallback uint16) uint16 {
 	}
 }
 
-// validResumeToken bounds session tokens: long hex only, so the id is
-// unguessable (it doubles as the resume capability) and safe for
-// docker --name. Anything else gets a fresh server-side id (no resume).
-var validResumeTokenRe = regexp.MustCompile(`^[0-9a-fA-F]{8,64}$`)
-
 // WS accepts a websocket connection and proxies it into a container.
 func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	conn, err := websocket.Accept(w, r, nil)
@@ -47,8 +41,8 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	// Resume token doubles as the session id (client-generated, validated
 	// above). Same token + live shell = reattach, no new container.
 	token := r.URL.Query().Get("resume")
-	if !validResumeTokenRe.MatchString(token) {
-		token = tools.ID()
+	if !tools.ValidToken(token) {
+		token = tools.NewToken()
 	}
 
 	// Terminal dimensions from the browser (fit at connect). They sync
@@ -76,10 +70,12 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token st
 	if !ok {
 		return false
 	}
+
 	if prev != nil {
 		prev() // steal: drop the previous attachment (stale tab)
 	}
 	log.Infof("ws: resumed session %s", token)
+
 	// Redraw the prompt: the shell sits idle with nothing to say and the
 	// fresh terminal is blank (early keystrokes may even predate Attach).
 	// Ctrl+L reprints the prompt without executing anything — no history
@@ -106,7 +102,9 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 			return
 		}
 		log.Errorf("ws: session: %v", err)
+
 		conn.Close(websocket.StatusInternalError, "no container available")
+
 		return
 	}
 	// NOTE: no Done-on-return anymore — disconnect detaches (grace hold),
@@ -116,6 +114,7 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 
 	cmd := sess.Container.Exec(env, "bash", "--rcfile", "/etc/tpg-bashrc", "-i")
 	p := proxy.New(cmd, rows, cols)
+
 	master, err := p.Start()
 	if err != nil {
 		conn.Close(websocket.StatusInternalError, "proxy error")
@@ -136,12 +135,13 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 		conn.Close(websocket.StatusInternalError, "proxy error")
 		return
 	}
+
 	go func() {
 		cmd.Wait()
 		h.sm.ShellDied(token, cmd)
 	}()
-	h.sm.PumpShell(sess)
 
+	h.sm.PumpShell(sess)
 	proxy.WriteLoop(ctx, conn, master)
 	h.sm.Detach(token, epoch)
 }

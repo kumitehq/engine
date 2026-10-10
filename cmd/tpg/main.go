@@ -34,10 +34,11 @@ func main() {
 	// TODO: auth
 	mux.Group(func(m *flow.Mux) {
 		m.Use(middleware.SetHeader("content-type", "application/json"))
-		m.HandleFunc("/api/v1/scenarios", h.Scenarios)
+		m.HandleFunc("/api/v1/scenarios", h.LoadScenarios)
+		m.HandleFunc("/api/v1/sessions/reset", h.ResetSession, "POST")
 	})
 
-	mux.HandleFunc("/scenarios", h.Scenarios, "GET")
+	mux.HandleFunc("/scenarios", h.LoadScenarios, "GET")
 	mux.HandleFunc("/ws", h.WS)
 
 	s := http.Server{

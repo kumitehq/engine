@@ -230,6 +230,49 @@ func (m *Manager) PumpShell(s *Session) {
 	}()
 }
 
+// Abandon destroys a session immediately: drops the attachment, kills the
+// shell, closes the master, and DISCARDS the container (docker kill+rm)
+// rather than returning it to the pool — a wedged shell's processes (fork
+// bombs and friends) survive shell death, so recycling would hand the next
+// user a pre-bricked box. Reports whether a session existed; unknown tokens
+// are not an error (already gone == same outcome for the caller).
+// Never calls cmd.Wait: the serveFresh-spawned Wait goroutine owns reaping
+// and its ShellDied safely no-ops on the deleted record (a second Wait
+// would panic).
+func (m *Manager) Abandon(id string) bool {
+	type teardown struct {
+		detach func()
+		cmd    *exec.Cmd
+		master *os.File
+		c      *container.Container
+	}
+	var td teardown
+
+	m.mu.Lock()
+	s, ok := m.sessions[id]
+	if !ok {
+		m.mu.Unlock()
+		return false
+	}
+	td = teardown{s.detach, s.Cmd, s.Master, s.Container}
+	delete(m.sessions, id)
+	m.mu.Unlock()
+
+	if td.detach != nil {
+		td.detach()
+	}
+	if td.master != nil {
+		td.master.Close()
+	}
+	if td.cmd != nil && td.cmd.Process != nil {
+		td.cmd.Process.Kill()
+	}
+	if td.c != nil {
+		m.pool.Discard(td.c)
+	}
+	return true
+}
+
 // sweepLoop reaps grace holds that nobody resumed in time.
 func (m *Manager) sweepLoop() {
 	t := time.NewTicker(SweepInterval)
@@ -241,9 +284,9 @@ func (m *Manager) sweepLoop() {
 
 func (m *Manager) sweepOnce(now time.Time) {
 	type teardown struct {
-		cmd       *exec.Cmd
-		master    *os.File
-		c         *container.Container
+		cmd    *exec.Cmd
+		master *os.File
+		c      *container.Container
 	}
 	var tds []teardown
 
