@@ -1,7 +1,9 @@
 package container
 
-import "testing"
-
+import (
+	"errors"
+	"testing"
+)
 func TestPoolDonePopFIFO(t *testing.T) {
 	p := NewPool(3)
 
@@ -49,9 +51,51 @@ func TestPoolDrainEmpties(t *testing.T) {
 
 	p.Done(&Container{ID: "aaa"})
 	p.Done(&Container{ID: "bbb"})
+	p.live = 2 // Done doesn't count (test fakes never went through Get)
 	p.Drain()
 
 	if len(p.containers) != 0 {
 		t.Errorf("pool holds %d containers after Drain, want 0", len(p.containers))
+	}
+	if p.live != 0 {
+		t.Errorf("pool live = %d after Drain, want 0", p.live)
+	}
+}
+
+func TestPoolExhausted(t *testing.T) {
+	p := NewPool(1)
+	p.live = 1 // simulate a live container checked out (avoids docker)
+
+	if _, err := p.Get("x"); !errors.Is(err, ErrPoolExhausted) {
+		t.Errorf("Get = %v, want ErrPoolExhausted", err)
+	}
+}
+
+func TestPoolDiscardDecrementsLive(t *testing.T) {
+	p := NewPool(2)
+	p.live = 2
+
+	// Kill shells out to docker but ignores errors,
+	// so this passes with or without a daemon.
+	p.Discard(&Container{ID: "aaa"})
+
+	if p.live != 1 {
+		t.Errorf("pool live = %d after Discard, want 1", p.live)
+	}
+}
+
+func TestPoolDoneOverflowKillsAndDecrements(t *testing.T) {
+	p := NewPool(1)
+	p.live = 1 // the idle fake below stands in for a live one
+
+	p.Done(&Container{ID: "aaa"})
+	p.live = 1
+	p.Done(&Container{ID: "bbb"}) // full: kills aaa
+
+	if p.live != 0 {
+		t.Errorf("pool live = %d after overflow kill, want 0", p.live)
+	}
+	if len(p.containers) != 1 || p.containers[0].ID != "bbb" {
+		t.Errorf("pool holds %v, want [bbb]", p.containers)
 	}
 }

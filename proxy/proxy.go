@@ -3,10 +3,12 @@ package proxy
 import (
 	"context"
 	"fmt"
+	"os"
 	"os/exec"
 
 	"github.com/coder/websocket"
 	"github.com/creack/pty/v2"
+	"github.com/tjblackheart/tpg/logger"
 )
 
 // Fixed terminal size until live resize lands (needs the Docker Engine API).
@@ -14,6 +16,8 @@ const (
 	ptyRows = 24
 	ptyCols = 80
 )
+
+var log = logger.New("proxy")
 
 // Proxy tunnels a *exec.Cmd between a host-side PTY and a
 // WebSocket connection. The command is expected to run attached to the
@@ -36,20 +40,46 @@ func New(cmd *exec.Cmd, rows, cols uint16) *Proxy {
 	return &Proxy{cmd: cmd, rows: rows, cols: cols}
 }
 
-// Run starts the bidirectional tunnel and blocks until done.
-// The command's stdio is attached to the tty end of a host-side PTY,
-// which provides line discipline (echo, Enter, editing, signals).
-// The pty end is piped to the WebSocket.
-func (p *Proxy) Run(ctx context.Context, ws *websocket.Conn) error {
+// WriteLoop forwards browser input to an already-running master until the
+// connection dies. Reading is owned by the session pump — never read the
+// master here, or output splits across readers.
+func WriteLoop(ctx context.Context, ws *websocket.Conn, master *os.File) {
+	lastLine := ""
+	for {
+		_, msg, err := ws.Read(ctx)
+		// TODO: clean, trim, validate, verdict
+		if len(msg) > 0 {
+			if msg[0] != '\r' {
+				lastLine += string(msg)
+			} else {
+				log.Infof("got line: %s", lastLine)
+				lastLine = ""
+			}
+		}
+
+		if err != nil {
+			return
+		}
+		if _, err := master.Write(msg); err != nil {
+			return
+		}
+	}
+}
+
+// Start allocates the PTY, attaches the command's stdio to its tty end,
+// and starts the command. It returns the master end, which stays open for
+// the shell's lifetime — possibly across several WebSocket attachments.
+// Close it exactly once when the shell is done.
+func (p *Proxy) Start() (*os.File, error) {
 	ptmx, tty, err := pty.Open()
 	if err != nil {
-		return fmt.Errorf("pty open: %w", err)
+		return nil, fmt.Errorf("pty open: %w", err)
 	}
-	defer ptmx.Close()
 
 	if err := pty.Setsize(ptmx, &pty.Winsize{Rows: p.rows, Cols: p.cols}); err != nil {
 		tty.Close()
-		return fmt.Errorf("pty size: %w", err)
+		ptmx.Close()
+		return nil, fmt.Errorf("pty size: %w", err)
 	}
 
 	p.cmd.Stdin = tty
@@ -58,57 +88,12 @@ func (p *Proxy) Run(ctx context.Context, ws *websocket.Conn) error {
 
 	if err := p.cmd.Start(); err != nil {
 		tty.Close()
-		return fmt.Errorf("exec: %w", err)
+		ptmx.Close()
+		return nil, fmt.Errorf("exec: %w", err)
 	}
 	// Parent must not hold the tty: otherwise pty reads never see
 	// EOF and Wait hangs on disconnect.
 	tty.Close()
 
-	done := make(chan struct{})
-
-	// pty → websocket (terminal output → browser)
-	go func() {
-		defer close(done)
-		buf := make([]byte, 32*1024)
-		for {
-			n, err := ptmx.Read(buf)
-			if err != nil {
-				// EIO on Linux means the tty side closed — normal teardown.
-				ws.Close(websocket.StatusGoingAway, "connection closed")
-				return
-			}
-			if err := ws.Write(ctx, websocket.MessageBinary, buf[:n]); err != nil {
-				return
-			}
-		}
-	}()
-
-	// websocket → pty (browser input → terminal)
-	go func() {
-		for {
-			_, msg, err := ws.Read(ctx)
-			if err != nil {
-				// Browser gone: close pty so the shell gets SIGHUP,
-				// exits, and the read loop above terminates.
-				ptmx.Close()
-				return
-			}
-			if _, err := ptmx.Write(msg); err != nil {
-				return
-			}
-		}
-	}()
-
-	// Server shutdown (or any ctx cancel) must not leave Wait hanging.
-	go func() {
-		<-ctx.Done()
-		if p.cmd.Process != nil {
-			p.cmd.Process.Kill()
-		}
-	}()
-
-	<-done
-	p.cmd.Wait()
-
-	return nil
+	return ptmx, nil
 }

@@ -172,9 +172,16 @@ body {
   min-width: 0;
   min-height: 0;
   background: var(--panel);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   padding: 0.75rem;
   overflow: hidden;
+}
+
+/* focused terminal (xterm's hidden textarea has focus) vs browser chrome
+   (F6/address bar): border only while the terminal itself is focused */
+#terminal:focus-within {
+  border-color: var(--faint);
 }
 
 #terminal:focus-visible {

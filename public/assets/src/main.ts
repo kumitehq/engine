@@ -126,10 +126,32 @@ const main = () => {
 
   // Send fitted dimensions so both PTYs agree on width — otherwise
   // long lines wrap/corrupt (container defaults to 80 cols).
+  // resume token: generated once, stored locally, sent on every connect
+  // so reloads reattach to the same shell (sticky sessions).
+  let token = null;
+  try {
+    token = localStorage.getItem("tpg-session");
+  } catch {
+    /* private mode: fresh token every load, no resume */
+  }
+  if (!token) {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    token = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+    try {
+      localStorage.setItem("tpg-session", token);
+    } catch {
+      /* private mode */
+    }
+  }
+  const params = new URLSearchParams({ resume: token });
   const dims = fit.proposeDimensions();
-  const qs = dims ? `?cols=${dims.cols}&rows=${dims.rows}` : "";
+  if (dims) {
+    params.set("cols", String(dims.cols));
+    params.set("rows", String(dims.rows));
+  }
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  const ws = new WebSocket(`${proto}//${location.host}/ws${qs}`);
+  const ws = new WebSocket(`${proto}//${location.host}/ws?${params}`);
 
   ws.addEventListener("open", () => {
     term.reset();

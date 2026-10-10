@@ -25,7 +25,7 @@ func New() *Handler {
 	}
 
 	return &Handler{
-		sm:        session.New(5),
+		sm:        session.New(20),
 		scenarios: s,
 	}
 }

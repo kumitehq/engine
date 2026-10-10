@@ -8,11 +8,9 @@ import (
 func (h Handler) Scenarios(w http.ResponseWriter, r *http.Request) {
 	b, err := json.Marshal(h.scenarios)
 	if err != nil {
-		log.Errorf("handle scenarios: %s", err)
+		log.Errorf("scenarios: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
-
-	w.WriteHeader(http.StatusOK)
 	w.Write(b)
 }
