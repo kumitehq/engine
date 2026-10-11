@@ -18,6 +18,7 @@ RUN go build -o builds/tpg -ldflags="-s -w -X main.version=${VERSION} -X main.bu
 
 FROM docker.io/alpine:3
 ENV TP_PORT=:8000
+ENV TP_DATA_PATH=/app/var
 WORKDIR /app
 COPY --from=builder /app/builds/tpg .
 RUN apk update && apk add docker-cli
