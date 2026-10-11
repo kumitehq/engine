@@ -1,9 +1,9 @@
 package scenario
 
 import (
-	"embed"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 
 	"gopkg.in/yaml.v3"
@@ -26,19 +26,16 @@ type FileCheck struct {
 	Contains string `yaml:"contains" json:"contains"`
 }
 
-//go:embed data/*
-var data embed.FS
-
 // Load reads all YAML scenarios from a directory.
-func Load() ([]Scenario, error) {
+func Load(rootDir string) ([]Scenario, error) {
 	var scenarios []Scenario
 
-	err := fs.WalkDir(data, "data", func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(rootDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".yaml" {
 			return err
 		}
 
-		b, err := fs.ReadFile(data, path)
+		b, err := os.ReadFile(path)
 		if err != nil {
 			return fmt.Errorf("read %s: %w", path, err)
 		}

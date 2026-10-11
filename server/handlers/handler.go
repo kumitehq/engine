@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"path/filepath"
 
 	"github.com/tjblackheart/tpg/logger"
 	"github.com/tjblackheart/tpg/public"
@@ -18,8 +19,8 @@ type Handler struct {
 
 var log = logger.New("handlers")
 
-func New() *Handler {
-	s, err := scenario.Load()
+func New(dataRoot string) *Handler {
+	s, err := scenario.Load(filepath.Join(dataRoot, "scenarios"))
 	if err != nil {
 		log.Fatalf("load scenarios: %s", err)
 	}

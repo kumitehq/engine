@@ -35,7 +35,7 @@ func NewPool(size int) *Pool {
 //
 // token is the session's resume token: it names new containers and renames
 // reused ones, so `docker ps` stays a truthful session map. Get does not
-// look anything up by id — session lookup lives in the session Manager
+// look anything up by id. Session lookup lives in the session Manager
 // (Reattach); the pool only manages container lifetimes.
 func (p *Pool) Get(token string) (*Container, error) {
 	p.mu.Lock()

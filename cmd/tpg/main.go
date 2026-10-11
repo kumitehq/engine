@@ -26,7 +26,7 @@ func main() {
 		middleware.RequestLog,
 	)
 
-	h := handlers.New()
+	h := handlers.New(env("TP_DATA_PATH", "var"))
 	mux.HandleFunc("/", h.Landing, "GET")
 	mux.HandleFunc("/assets/manifest.json", http.NotFound)
 	mux.HandleFunc("/assets/...", h.Assets, "GET")
