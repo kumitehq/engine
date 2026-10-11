@@ -42,7 +42,7 @@ func main() {
 	mux.HandleFunc("/ws", h.WS)
 
 	s := http.Server{
-		Addr:    ":" + env("PG_PORT", "8000"),
+		Addr:    ":" + env("TP_PORT", "8000"),
 		Handler: mux,
 	}
 

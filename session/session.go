@@ -59,7 +59,9 @@ func New(size int) *Manager {
 		pool:     container.NewPool(size),
 		sessions: make(map[string]*Session),
 	}
+
 	go m.sweepLoop()
+
 	return m
 }
 
@@ -82,6 +84,7 @@ func (m *Manager) Create(id string) (*Session, error) {
 	}
 
 	m.sessions[id] = s
+
 	return s, nil
 }
 
@@ -106,6 +109,7 @@ func (m *Manager) Reattach(id string, conn *websocket.Conn) (s *Session, epoch i
 	s.epoch++
 	s.detached = false
 	s.detachedAt = time.Time{}
+
 	return s, s.epoch, prev, true
 }
 
@@ -129,6 +133,7 @@ func (m *Manager) AttachShell(id string, cmd *exec.Cmd, master *os.File, conn *w
 	s.setSink(conn)
 	s.epoch = 1
 	s.detached = false
+
 	return 1, true
 }
 
@@ -143,6 +148,7 @@ func (m *Manager) Detach(id string, epoch int) {
 	if !ok || s.epoch != epoch || s.detached {
 		return
 	}
+
 	s.detached = true
 	s.detachedAt = time.Now()
 	s.detach = nil
@@ -159,6 +165,7 @@ func (m *Manager) ShellDied(id string, cmd *exec.Cmd) {
 		m.mu.Unlock()
 		return
 	}
+
 	master, c := s.Master, s.Container
 	delete(m.sessions, id)
 	m.mu.Unlock()
@@ -166,6 +173,7 @@ func (m *Manager) ShellDied(id string, cmd *exec.Cmd) {
 	if master != nil {
 		master.Close()
 	}
+
 	if c != nil {
 		m.pool.Done(c) // shell dead, container idle and reusable
 	}
@@ -211,12 +219,15 @@ func (m *Manager) PumpShell(s *Session) {
 				m.ShellDied(s.ID, s.Cmd)
 				return
 			}
+
 			s.sinkMu.Lock()
 			w := s.sink
 			s.sinkMu.Unlock()
+
 			if w == nil {
 				continue
 			}
+
 			if err := w.Write(context.Background(), websocket.MessageBinary, buf[:n]); err != nil {
 				// Sink dead: clear it if still current so a later
 				// attach starts clean. (Detach usually beat us here.)
@@ -261,15 +272,19 @@ func (m *Manager) Abandon(id string) bool {
 	if td.detach != nil {
 		td.detach()
 	}
+
 	if td.master != nil {
 		td.master.Close()
 	}
+
 	if td.cmd != nil && td.cmd.Process != nil {
 		td.cmd.Process.Kill()
 	}
+
 	if td.c != nil {
 		m.pool.Discard(td.c)
 	}
+
 	return true
 }
 

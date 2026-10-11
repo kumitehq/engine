@@ -10,7 +10,7 @@ build: assets
   mkdir -p builds
   go build -ldflags='-s -w' -trimpath -o builds/tpg ./cmd/tpg
 
-stage:
+stage: base_image
   docker build -t local/tpg-stage:latest .
   # TODO: this is mac only.
   kill $(cat /tmp/tpg-socat.pid) 2>/dev/null || true
@@ -30,5 +30,5 @@ assets:
   cd public/assets && deno task build
 
 # builds the base image for use in all contsiners.
-image:
+base_image:
   docker build -t tpg/base:latest -f ./container/data/Dockerfile.default .
