@@ -34,16 +34,22 @@ func main() {
 	// TODO: auth
 	mux.Group(func(m *flow.Mux) {
 		m.Use(middleware.SetHeader("content-type", "application/json"))
-		m.HandleFunc("/api/v1/scenarios", h.LoadScenarios)
+		m.HandleFunc("/api/v1/tasks", h.ListTasks)
+		m.HandleFunc("/api/v1/task/:id", h.GetTask)
+		m.HandleFunc("/api/v1/task/:id/hints/:n", h.GetHint)
+		m.HandleFunc("/api/v1/paths", h.ListPaths)
+		m.HandleFunc("/api/v1/path/:id", h.GetPath)
+		m.HandleFunc("/api/v1/task/:id/check", h.FinishTask, "POST")
 		m.HandleFunc("/api/v1/sessions/reset", h.ResetSession, "POST")
 	})
 
-	mux.HandleFunc("/scenarios", h.LoadScenarios, "GET")
 	mux.HandleFunc("/ws", h.WS)
 
 	s := http.Server{
-		Addr:    ":" + env("TP_PORT", "8000"),
-		Handler: mux,
+		Addr:         env("TP_BIND_ADDR", "0.0.0.0:8000"),
+		Handler:      mux,
+		ReadTimeout:  5 * time.Minute,
+		WriteTimeout: 5 * time.Minute,
 	}
 
 	log.Infof("Starting server on %s", s.Addr)
@@ -54,10 +60,6 @@ func main() {
 		}
 	}()
 
-	// SIGINT (Ctrl+C) and SIGTERM (air reloads, docker stop) trigger
-	// graceful shutdown. SIGKILL cannot be caught — containers orphaned
-	// that way must be cleaned with:
-	//   docker ps -q --filter name=tp-user- | xargs docker rm -f
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
 
@@ -70,7 +72,7 @@ func main() {
 	if err := s.Shutdown(ctx); err != nil {
 		log.Errorf("shutdown: %v", err)
 	}
-	h.Close()
+	h.Shutdown()
 }
 
 func env(name, fallback string) string {

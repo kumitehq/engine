@@ -66,7 +66,7 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 // serveResume pipes a new connection onto a live shell for token.
 // Reports whether it resumed (false = no live shell, caller goes fresh).
 func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token string) bool {
-	s, epoch, prev, ok := h.sm.Reattach(token, conn)
+	s, epoch, prev, ok := h.manager.Reattach(token, conn)
 	if !ok {
 		return false
 	}
@@ -83,7 +83,7 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token st
 	// master reader, so no stale reader can eat the redraw.
 	_, _ = s.Master.Write([]byte{0x0c})
 	proxy.WriteLoop(ctx, conn, s.Master)
-	h.sm.Detach(token, epoch)
+	h.manager.Detach(token, epoch)
 	return true
 }
 
@@ -91,7 +91,7 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token st
 // Disconnect detaches (grace hold), it does not recycle — the sweeper
 // recycles after GracePeriod.
 func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token string, env []string, rows, cols uint16) {
-	sess, err := h.sm.Create(token)
+	sess, err := h.manager.Create(token)
 	if err != nil {
 		// At capacity: turn the client away with "try again later"
 		// rather than oversubscribing the host. Frontend shows the
@@ -119,11 +119,11 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 	if err != nil {
 		conn.Close(websocket.StatusInternalError, "proxy error")
 		log.Errorf("ws: proxy start: %v", err)
-		h.sm.Done(token) // shell never started: recycle container now
+		h.manager.Done(token) // shell never started: recycle container now
 		return
 	}
 
-	epoch, ok := h.sm.AttachShell(token, cmd, master, conn)
+	epoch, ok := h.manager.AttachShell(token, cmd, master, conn)
 	if !ok {
 		// Record vanished mid-start (shutdown raced us): tear down.
 		// No pool action — Close already handled the container.
@@ -138,10 +138,10 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 
 	go func() {
 		cmd.Wait()
-		h.sm.ShellDied(token, cmd)
+		h.manager.ShellDied(token, cmd)
 	}()
 
-	h.sm.PumpShell(sess)
+	h.manager.PumpShell(sess)
 	proxy.WriteLoop(ctx, conn, master)
-	h.sm.Detach(token, epoch)
+	h.manager.Detach(token, epoch)
 }

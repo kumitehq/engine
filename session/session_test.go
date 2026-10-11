@@ -12,7 +12,7 @@ import (
 func testManager() *Manager {
 	// New starts the sweeper (30s tick): harmless here, it no-ops
 	// on an empty map long before any assertion runs.
-	return New(5)
+	return NewManager(5)
 }
 
 func TestReattachStealsAndBumpsEpoch(t *testing.T) {

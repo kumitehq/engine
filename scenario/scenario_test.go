@@ -1,0 +1,186 @@
+package scenario
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func writeYAML(t *testing.T, dir, name, content string) {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLoadNestedLayout(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "free"), "b.yaml", `
+linux-second:
+  title: "Second"
+  instructions: "do b"
+  order: 2
+linux-first:
+  title: "First"
+  instructions: "do a"
+  order: 1
+`)
+	writeYAML(t, filepath.Join(root, "docker", "free"), "a.yaml", `
+docker-run:
+  title: "Run"
+  instructions: "do c"
+  order: 1
+`)
+
+	s, err := Load(root)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(s) != 3 {
+		t.Fatalf("loaded %d scenarios, want 3", len(s))
+	}
+
+	// path + tier derived from location, never typed
+	for _, sc := range s {
+		wantPath := map[string]string{"linux-first": "linux", "linux-second": "linux", "docker-run": "docker"}[sc.ID]
+		if sc.Path != wantPath {
+			t.Errorf("%s path = %q, want %q", sc.ID, sc.Path, wantPath)
+		}
+		if sc.Tier != "free" {
+			t.Errorf("%s tier = %q, want free", sc.ID, sc.Tier)
+		}
+	}
+
+	// Get hit + miss
+	got, err := s.Get("linux-first")
+	if err != nil || got.Title != "First" {
+		t.Errorf("Get(linux-first) = (%v, %v), want First", got, err)
+	}
+	if _, err := s.Get("nope"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Get(nope) = %v, want ErrNotFound", err)
+	}
+
+	// ByPath ordering (file order is second,first — order field wins)
+	linux := s.ByPath("linux")
+	if len(linux) != 2 || linux[0].ID != "linux-first" || linux[1].ID != "linux-second" {
+		t.Errorf("ByPath(linux) = %v, want [linux-first linux-second]", linux)
+	}
+
+	// Task strips answers but keeps navigation context
+	task := got.Task()
+	if task.ID != "linux-first" || task.Path != "linux" || task.Order != 1 {
+		t.Errorf("Task() = %+v, want id/path/order carried", task)
+	}
+}
+
+func TestLoadTierFromLocation(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n")
+	writeYAML(t, filepath.Join(root, "linux", "pro"), "b.yaml", "y:\n  title: B\n  order: 1\n")
+
+	s, err := Load(root)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	tiers := map[string]string{}
+	for _, sc := range s {
+		tiers[sc.ID] = sc.Tier
+	}
+	if tiers["x"] != "free" || tiers["y"] != "pro" {
+		t.Errorf("tiers = %v, want x=free y=pro", tiers)
+	}
+}
+
+func TestLoadBadTierDir(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "por"), "a.yaml", "x:\n  title: A\n  order: 1\n")
+
+	if _, err := Load(root); err == nil {
+		t.Error("Load with typo tier dir: got nil error, want error")
+	}
+}
+
+func TestLoadMissingTierLevel(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux"), "a.yaml", "x:\n  title: A\n  order: 1\n")
+
+	if _, err := Load(root); err == nil {
+		t.Error("Load with task outside path/tier dirs: got nil error, want error")
+	}
+}
+
+func TestLoadDuplicateID(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "dup:\n  title: A\n  order: 1\n")
+	writeYAML(t, filepath.Join(root, "docker", "free"), "b.yaml", "dup:\n  title: B\n  order: 1\n")
+
+	if _, err := Load(root); err == nil {
+		t.Error("Load with duplicate id across paths: got nil error, want error")
+	}
+}
+
+func TestLoadDuplicateOrder(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\ny:\n  title: B\n  order: 1\n")
+
+	if _, err := Load(root); err == nil {
+		t.Error("Load with duplicate order in track: got nil error, want error")
+	}
+
+	// same order in different paths is fine
+	root2 := t.TempDir()
+	writeYAML(t, filepath.Join(root2, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n")
+	writeYAML(t, filepath.Join(root2, "docker", "free"), "b.yaml", "y:\n  title: B\n  order: 1\n")
+
+	if _, err := Load(root2); err != nil {
+		t.Errorf("Load with same order across paths: %v, want nil", err)
+	}
+
+	// same order in different tiers of one path is fine (separate tracks)
+	root3 := t.TempDir()
+	writeYAML(t, filepath.Join(root3, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n")
+	writeYAML(t, filepath.Join(root3, "linux", "pro"), "b.yaml", "y:\n  title: B\n  order: 1\n")
+
+	if _, err := Load(root3); err != nil {
+		t.Errorf("Load with same order across tiers: %v, want nil", err)
+	}
+}
+
+func TestLoadRepeatable(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n")
+
+	if _, err := Load(root); err != nil {
+		t.Fatalf("first Load: %v", err)
+	}
+	// global lookup reset: second load must not see ghosts or false dupes
+	s, err := Load(root)
+	if err != nil {
+		t.Fatalf("second Load: %v", err)
+	}
+	if _, err := s.Get("x"); err != nil {
+		t.Errorf("Get after reload: %v", err)
+	}
+}
+
+func TestKeyIsCanonicalID(t *testing.T) {
+	root := t.TempDir()
+	// stale inner id: ignored, map key wins — one identifier per task
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "real:\n  id: stale\n  title: A\n  order: 1\n")
+
+	s, err := Load(root)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	got, err := s.Get("real")
+	if err != nil || got.ID != "real" {
+		t.Errorf("Get(real) = (%v, %v), want ID real", got, err)
+	}
+	if _, err := s.Get("stale"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Get(stale) = %v, want ErrNotFound (inner id ignored)", err)
+	}
+}

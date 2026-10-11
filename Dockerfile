@@ -17,7 +17,7 @@ COPY --from=deno /app/dist ./public/assets/dist
 RUN go build -o builds/tpg -ldflags="-s -w -X main.version=${VERSION} -X main.build=${BUILD}" -trimpath ./cmd/tpg
 
 FROM docker.io/alpine:3
-ENV TP_PORT=:8000
+ENV TP_BIND_ADDR=0.0.0.0:8000
 ENV TP_DATA_PATH=/app/var
 WORKDIR /app
 COPY --from=builder /app/builds/tpg .

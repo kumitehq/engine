@@ -13,8 +13,8 @@ import (
 type m map[string]any
 
 type Handler struct {
-	sm        *session.Manager
-	scenarios []scenario.Scenario
+	manager   *session.Manager
+	scenarios scenario.Scenarios
 }
 
 var log = logger.New("handlers")
@@ -26,15 +26,15 @@ func New(dataRoot string) *Handler {
 	}
 
 	return &Handler{
-		sm:        session.New(20),
+		manager:   session.NewManager(20),
 		scenarios: s,
 	}
 }
 
-// Close kills all containers owned by the session manager.
+// Shutdown kills all containers owned by the session manager.
 // Call on server shutdown.
-func (h *Handler) Close() {
-	h.sm.Close()
+func (h *Handler) Shutdown() {
+	h.manager.KillAll()
 }
 
 func render(w http.ResponseWriter, name string, data m) {

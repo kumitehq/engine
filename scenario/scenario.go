@@ -1,34 +1,95 @@
 package scenario
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
 
-// Scenario defines a terminal exercise.
-type Scenario struct {
-	ID               string      `yaml:"id" json:"id"`
-	Title            string      `yaml:"title" json:"title"`
-	Type             string      `yaml:"type" json:"type"`
-	Tier             string      `yaml:"tier" json:"tier"`
-	Instructions     string      `yaml:"instructions" json:"instructions"`
-	Hints            []string    `yaml:"hints" json:"hints"`
-	RequiredCommands []string    `yaml:"required_commands" json:"required_commands"`
-	WorkspaceCheck   []FileCheck `yaml:"workspace_check" json:"workspace_check"`
-}
+type (
+	// Scenario defines a terminal exercise.
+	// ID comes from the YAML map key, never from the document itself —
+	// one identifier per task, no duplication to drift.
+	Scenario struct {
+		ID               string      `yaml:"-" json:"id"`
+		Title            string      `yaml:"title" json:"title"`
+		Instructions     string      `yaml:"instructions" json:"instructions"`
+		Hints            []string    `yaml:"hints" json:"hints"`
+		RequiredCommands []string    `yaml:"required_commands" json:"required_commands"`
+		WorkspaceCheck   []FileCheck `yaml:"workspace_check" json:"workspace_check"`
+		Order            int         `yaml:"order" json:"order"`
+		// Path and Tier are derived from location (root/<path>/<tier>/),
+		// never typed — premium content can never leak into free by typo.
+		Path string `yaml:"-" json:"path"`
+		Tier string `yaml:"-" json:"tier"`
+	}
+
+	Scenarios []Scenario
+
+	// Task defines one scenario to be handled by the user.
+	// It deliberately leaves out all stuff one could cheat with.
+	Task struct {
+		ID           string `json:"id"`
+		Title        string `json:"title"`
+		Tier         string `json:"tier"`
+		Instructions string `json:"instructions"`
+		// Checkable reports whether the task has anything to check: the
+		// frontend shows the check button only then (unchecked tasks would
+		// always read valid).
+		Checkable bool   `json:"checkable"`
+		Path      string `json:"path"`
+		Order     int    `json:"order"`
+	}
+
+	// Summary is the cheat-free list view of a scenario: enough to
+	// navigate, nothing to solve with. Used by list and path endpoints.
+	Summary struct {
+		ID    string `json:"id"`
+		Title string `json:"title"`
+		Tier  string `json:"tier"`
+		Path  string `json:"path"`
+		Order int    `json:"order"`
+	}
+
+	// Path groups scenarios into a track (linux, docker, ...).
+	Path struct {
+		ID    string `json:"id"`
+		Title string `json:"title"`
+		Count int    `json:"count"`
+	}
+
+	// Hint is a single numbered hint. Clients walk n = 1..Total;
+	// past-the-end 404s, which is how the client learns the count.
+	Hint struct {
+		N     int    `json:"n"`
+		Text  string `json:"text"`
+		Total int    `json:"total"`
+	}
+)
 
 type FileCheck struct {
 	Path     string `yaml:"path" json:"path"`
 	Contains string `yaml:"contains" json:"contains"`
 }
 
-// Load reads all YAML scenarios from a directory.
-func Load(rootDir string) ([]Scenario, error) {
-	var scenarios []Scenario
+var (
+	lookup      = make(map[string]int)
+	ErrNotFound = errors.New("scenario not found")
+)
+
+// Load reads all YAML scenarios below rootDir. Each file holds a map of
+// id → scenario; the scenario path comes from the file's directory
+// relative to rootDir. Duplicate ids or duplicate orders within a path
+// are load errors: content mistakes must fail startup, not ship silently.
+func Load(rootDir string) (Scenarios, error) {
+	var scenarios Scenarios
+	lookup = make(map[string]int) // reset: Load must be repeatable (tests)
 
 	err := filepath.WalkDir(rootDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".yaml" {
@@ -40,14 +101,176 @@ func Load(rootDir string) ([]Scenario, error) {
 			return fmt.Errorf("read %s: %w", path, err)
 		}
 
-		var s Scenario
-		if err := yaml.Unmarshal(b, &s); err != nil {
+		var docs map[string]Scenario
+		if err := yaml.Unmarshal(b, &docs); err != nil {
 			return fmt.Errorf("parse %s: %w", path, err)
 		}
 
-		scenarios = append(scenarios, s)
+		keys := make([]string, 0, len(docs))
+		for k := range docs {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys) // deterministic load order
+
+		for _, key := range keys {
+			s := docs[key]
+			s.ID = key // map key is the canonical id
+			if _, dup := lookup[s.ID]; dup {
+				return fmt.Errorf("duplicate scenario id %q (%s)", s.ID, path)
+			}
+
+			// path and tier come from location only — never typed, so
+			// premium content can never leak into free by typo.
+			p, tier, err := dirTier(rootDir, path)
+			if err != nil {
+				return err
+			}
+			s.Path, s.Tier = p, tier
+
+			scenarios = append(scenarios, s)
+			lookup[s.ID] = len(scenarios) - 1
+		}
+
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return scenarios, err
+	if err := checkOrder(scenarios); err != nil {
+		return nil, err
+	}
+
+	return scenarios, nil
+}
+
+// dirTier returns the scenario path and tier from the file location:
+// root/<path>/<tier>/.... Both segments are required and tier must be
+// free or pro — anything else is a content mistake that must fail
+// startup, not ship silently (a misplaced premium task is either given
+// away or invisible).
+func dirTier(rootDir, file string) (path, tier string, err error) {
+	rel, err := filepath.Rel(rootDir, filepath.Dir(file))
+	if err != nil {
+		return "", "", err
+	}
+	segs := strings.Split(rel, string(filepath.Separator))
+	if len(segs) < 2 || segs[0] == "" || segs[0] == "." {
+		return "", "", fmt.Errorf("task outside path/tier dirs: %s", file)
+	}
+	if segs[1] != "free" && segs[1] != "pro" {
+		return "", "", fmt.Errorf("unknown tier dir %q (%s): want free or pro", segs[1], file)
+	}
+	return segs[0], segs[1], nil
+}
+
+// checkOrder rejects duplicate orders within a path+tier track:
+// progression must be unambiguous, and a copy-paste mistake should fail
+// startup, not ship. Same order across tracks is fine.
+func checkOrder(scenarios Scenarios) error {
+	seen := make(map[string]map[int]string) // "path/tier" -> order -> id
+	for _, s := range scenarios {
+		track := s.Path + "/" + s.Tier
+		orders, ok := seen[track]
+		if !ok {
+			orders = make(map[int]string)
+			seen[track] = orders
+		}
+		if prev, dup := orders[s.Order]; dup {
+			return fmt.Errorf("duplicate order %d in %s (%s and %s)", s.Order, track, prev, s.ID)
+		}
+		orders[s.Order] = s.ID
+	}
+	return nil
+}
+
+func (s Scenario) Task() *Task {
+	return &Task{
+		ID:           s.ID,
+		Title:        s.Title,
+		Tier:         s.Tier,
+		Instructions: s.Instructions,
+		Path:         s.Path,
+		Order:        s.Order,
+		Checkable:    len(s.WorkspaceCheck) > 0,
+	}
+}
+
+// Summary returns the cheat-free list view: navigation only.
+func (s Scenario) Summary() Summary {
+	return Summary{
+		ID:    s.ID,
+		Title: s.Title,
+		Tier:  s.Tier,
+		Path:  s.Path,
+		Order: s.Order,
+	}
+}
+
+// Summaries returns all scenarios as summaries, path-then-order stable.
+func (s Scenarios) Summaries() []Summary {
+	out := make([]Summary, 0, len(s))
+	for _, sc := range s {
+		out = append(out, sc.Summary())
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Path != out[j].Path {
+			return out[i].Path < out[j].Path
+		}
+		if out[i].Order != out[j].Order {
+			return out[i].Order < out[j].Order
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out
+}
+
+// Paths returns path metadata derived from loaded scenarios, sorted by
+// id. Titles are title-cased ids — no separate registry to drift.
+func (s Scenarios) Paths() []Path {
+	counts := make(map[string]int)
+	for _, sc := range s {
+		counts[sc.Path]++
+	}
+	out := make([]Path, 0, len(counts))
+	for id, n := range counts {
+		title := id
+		if title == "" {
+			title = "general"
+		} else {
+			title = strings.ToUpper(title[:1]) + title[1:]
+		}
+		out = append(out, Path{ID: id, Title: title, Count: n})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+// ByPath returns the scenarios of one path ordered for progression
+// (order ascending, id tie-break). No index: linear filter is plenty
+// at this scale, and there's nothing to keep in sync.
+func (s Scenarios) ByPath(path string) Scenarios {
+	var out Scenarios
+	for _, sc := range s {
+		if sc.Path == path {
+			out = append(out, sc)
+		}
+	}
+
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Order != out[j].Order {
+			return out[i].Order < out[j].Order
+		}
+		return out[i].ID < out[j].ID
+	})
+
+	return out
+}
+
+// Get returns a specific scenario by id or ErrNotFound.
+func (s Scenarios) Get(id string) (*Scenario, error) {
+	if i, ok := lookup[id]; ok {
+		return &s[i], nil
+	}
+	return nil, ErrNotFound
 }

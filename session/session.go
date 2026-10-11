@@ -52,9 +52,9 @@ type Manager struct {
 	mu       sync.Mutex
 }
 
-// New creates a session manager with a pool of `size` containers
+// NewManager creates a session manager with a pool of `size` containers
 // and starts the grace sweeper.
-func New(size int) *Manager {
+func NewManager(size int) *Manager {
 	m := &Manager{
 		pool:     container.NewPool(size),
 		sessions: make(map[string]*Session),
@@ -135,6 +135,17 @@ func (m *Manager) AttachShell(id string, cmd *exec.Cmd, master *os.File, conn *w
 	s.detached = false
 
 	return 1, true
+}
+
+// Lookup returns the session record for id, attached or detached —
+// files persist in the container either way, so checks don't care.
+// Use it for read-only operations (validation); never for piping.
+func (m *Manager) Lookup(id string) (*Session, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	s, ok := m.sessions[id]
+	return s, ok
 }
 
 // Detach marks a session detached (grace hold starts) — but only if epoch
@@ -329,10 +340,10 @@ func (m *Manager) sweepOnce(now time.Time) {
 	}
 }
 
-// Close kills all containers the manager knows about: idle ones in the
+// KillAll kills all containers the manager knows about: idle ones in the
 // pool plus containers still checked out by sessions.
 // Call on shutdown; the process is exiting, so no session survives anyway.
-func (m *Manager) Close() {
+func (m *Manager) KillAll() {
 	type teardown struct {
 		detach func()
 		cmd    *exec.Cmd
