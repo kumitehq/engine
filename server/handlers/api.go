@@ -1,12 +1,10 @@
 package handlers
 
 import (
-	"bytes"
 	"encoding/json/v2"
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/tjblackheart/tpg/scenario"
 	"github.com/tjblackheart/tpg/tools"
@@ -101,28 +99,9 @@ func (h Handler) CheckTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	valid := true
-	for _, check := range s.Checks {
-		// log.Infof("running check: '%s'", strings.Join(check.Run, " "))
-		out, err := sess.Container.ExecNoninteractive(check.Run...).CombinedOutput()
-		if err != nil {
-			log.Errorf("check failed: %v", err)
-			valid = false
-			break
-		}
+	verdict := scenario.Verdict{Valid: s.Validate(sess.Container)}
 
-		if check.Equals != "" {
-			// log.Infof("running check: equals '%s'", check.Equals)
-			out = []byte(strings.Trim(string(out), " \n"))
-			if !bytes.Equal([]byte(check.Equals), out) {
-				log.Errorf("failed: got %v, want %v", err, check.Equals)
-				valid = false
-				break
-			}
-		}
-	}
-
-	writeJSON(w, scenario.Verdict{Valid: valid}, http.StatusOK)
+	writeJSON(w, verdict, http.StatusOK)
 }
 
 // ResetSession immediately destroys the caller's session: shell killed,

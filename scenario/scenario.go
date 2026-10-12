@@ -1,6 +1,7 @@
 package scenario
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -9,6 +10,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/tjblackheart/tpg/container"
+	"github.com/tjblackheart/tpg/logger"
 	"gopkg.in/yaml.v3"
 )
 
@@ -83,6 +86,7 @@ type (
 )
 
 var (
+	log         = logger.New("scenario")
 	lookup      = make(map[string]int)
 	ErrNotFound = errors.New("scenario not found")
 )
@@ -214,6 +218,33 @@ func (s Scenario) Summary() Summary {
 		Path:  s.Path,
 		Order: s.Order,
 	}
+}
+
+func (s Scenario) Validate(c *container.Container) bool {
+	if c == nil {
+		log.Warnf("validate: container is nil, cannot validate")
+		return false
+	}
+
+	for _, check := range s.Checks {
+		// log.Infof("running check: '%s'", strings.Join(check.Run, " "))
+		out, err := c.ExecNoninteractive(check.Run...).CombinedOutput()
+		if err != nil {
+			// log.Errorf("check failed: %v", err)
+			return false
+		}
+
+		if check.Equals != "" {
+			// log.Infof("running check: equals '%s'", check.Equals)
+			out = []byte(strings.Trim(string(out), " \r\n\t"))
+			if !bytes.Equal([]byte(check.Equals), out) {
+				// log.Errorf("failed: got %v, want %v", out, check.Equals)
+				return false
+			}
+		}
+	}
+
+	return true
 }
 
 // Summaries returns all scenarios as summaries, path-then-order stable.
