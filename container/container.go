@@ -70,6 +70,15 @@ func (c *Container) Exec(env []string, args ...string) *exec.Cmd {
 	return exec.Command("docker", parts...)
 }
 
+// ExecNoninteractive execs a command without an interactive shell.
+// Use it to call the validations.
+func (c *Container) ExecNoninteractive(args ...string) *exec.Cmd {
+	parts := []string{"exec"}
+	parts = append(parts, c.ID)
+	parts = append(parts, args...)
+	return exec.Command("docker", parts...)
+}
+
 // Kill terminates and removes the container.
 func (c *Container) Kill() error {
 	exec.Command("docker", "kill", c.ID).Run()

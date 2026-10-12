@@ -22,6 +22,7 @@ func testHandler(t *testing.T) *Handler {
 			t.Fatal(err)
 		}
 	}
+
 	write("linux/free", "a.yaml", `
 first:
   title: "First"
@@ -36,24 +37,27 @@ second:
   hints: []
   order: 2
 `)
+
 	write("docker/free", "b.yaml", `
 run:
   title: "Run"
   instructions: "do c"
   order: 1
 `)
+
 	s, err := scenario.Load(root)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
+
 	return &Handler{scenarios: s}
 }
 
 func TestListTasksLeaksNothing(t *testing.T) {
-	h := testHandler(t)
-
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("GET", "/api/v1/task", nil)
+
+	h := testHandler(t)
 	h.ListTasks(w, r)
 
 	body := w.Body.String()
@@ -62,6 +66,7 @@ func TestListTasksLeaksNothing(t *testing.T) {
 			t.Errorf("list response leaks %q", leak)
 		}
 	}
+
 	for _, want := range []string{"first", "second", "run", "linux", "docker"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("list response missing %q", want)
@@ -72,6 +77,7 @@ func TestListTasksLeaksNothing(t *testing.T) {
 	w = httptest.NewRecorder()
 	r = httptest.NewRequest("GET", "/api/v1/task?path=docker", nil)
 	h.ListTasks(w, r)
+
 	body = w.Body.String()
 	if !strings.Contains(body, "run") || strings.Contains(body, "first") {
 		t.Errorf("path filter broken: %s", body)
@@ -93,6 +99,7 @@ func TestGetHintBounds(t *testing.T) {
 		{"first", "x", 404, ""},
 		{"missing", "1", 404, ""},
 	}
+
 	for _, tc := range cases {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("GET", "/api/v1/task/"+tc.id+"/hints/"+tc.n, nil)
@@ -103,6 +110,7 @@ func TestGetHintBounds(t *testing.T) {
 		if w.Code != tc.code {
 			t.Errorf("hint %s/%s = %d, want %d", tc.id, tc.n, w.Code, tc.code)
 		}
+
 		if tc.want != "" && !strings.Contains(w.Body.String(), tc.want) {
 			t.Errorf("hint %s/%s body %q missing %q", tc.id, tc.n, w.Body.String(), tc.want)
 		}
@@ -113,6 +121,7 @@ func TestGetHintBounds(t *testing.T) {
 	r := httptest.NewRequest("GET", "/api/v1/task/first/hints/1", nil)
 	r.SetPathValue("id", "first")
 	r.SetPathValue("n", "1")
+
 	h.GetHint(w, r)
 	if !strings.Contains(w.Body.String(), `"total":2`) {
 		t.Errorf("hint response missing total: %s", w.Body.String())

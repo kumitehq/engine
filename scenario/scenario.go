@@ -17,13 +17,13 @@ type (
 	// ID comes from the YAML map key, never from the document itself —
 	// one identifier per task, no duplication to drift.
 	Scenario struct {
-		ID               string      `yaml:"-" json:"id"`
-		Title            string      `yaml:"title" json:"title"`
-		Instructions     string      `yaml:"instructions" json:"instructions"`
-		Hints            []string    `yaml:"hints" json:"hints"`
-		RequiredCommands []string    `yaml:"required_commands" json:"required_commands"`
-		WorkspaceCheck   []FileCheck `yaml:"workspace_check" json:"workspace_check"`
-		Order            int         `yaml:"order" json:"order"`
+		ID               string   `yaml:"-" json:"id"`
+		Title            string   `yaml:"title" json:"title"`
+		Instructions     string   `yaml:"instructions" json:"instructions"`
+		Hints            []string `yaml:"hints" json:"hints"`
+		RequiredCommands []string `yaml:"required_commands" json:"required_commands"`
+		Checks           []Check  `yaml:"checks" json:"-"`
+		Order            int      `yaml:"order" json:"order"`
 		// Path and Tier are derived from location (root/<path>/<tier>/),
 		// never typed — premium content can never leak into free by typo.
 		Path string `yaml:"-" json:"path"`
@@ -71,12 +71,16 @@ type (
 		Text  string `json:"text"`
 		Total int    `json:"total"`
 	}
-)
 
-type FileCheck struct {
-	Path     string `yaml:"path" json:"path"`
-	Contains string `yaml:"contains" json:"contains"`
-}
+	Check struct {
+		Run    []string `yaml:"run"`
+		Equals string   `yaml:"equals"`
+	}
+
+	Verdict struct {
+		Valid bool `json:"valid"`
+	}
+)
 
 var (
 	lookup      = make(map[string]int)
@@ -154,14 +158,17 @@ func dirTier(rootDir, file string) (path, tier string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	segs := strings.Split(rel, string(filepath.Separator))
-	if len(segs) < 2 || segs[0] == "" || segs[0] == "." {
+
+	parts := strings.Split(rel, string(filepath.Separator))
+	if len(parts) < 2 || parts[0] == "" || parts[0] == "." {
 		return "", "", fmt.Errorf("task outside path/tier dirs: %s", file)
 	}
-	if segs[1] != "free" && segs[1] != "pro" {
-		return "", "", fmt.Errorf("unknown tier dir %q (%s): want free or pro", segs[1], file)
+
+	if parts[1] != "free" && parts[1] != "pro" {
+		return "", "", fmt.Errorf("unknown tier dir %q (%s): want free or pro", parts[1], file)
 	}
-	return segs[0], segs[1], nil
+
+	return parts[0], parts[1], nil
 }
 
 // checkOrder rejects duplicate orders within a path+tier track:
@@ -176,23 +183,25 @@ func checkOrder(scenarios Scenarios) error {
 			orders = make(map[int]string)
 			seen[track] = orders
 		}
+
 		if prev, dup := orders[s.Order]; dup {
 			return fmt.Errorf("duplicate order %d in %s (%s and %s)", s.Order, track, prev, s.ID)
 		}
+
 		orders[s.Order] = s.ID
 	}
 	return nil
 }
 
-func (s Scenario) Task() *Task {
-	return &Task{
+func (s Scenario) Task() Task {
+	return Task{
 		ID:           s.ID,
 		Title:        s.Title,
 		Tier:         s.Tier,
 		Instructions: s.Instructions,
 		Path:         s.Path,
 		Order:        s.Order,
-		Checkable:    len(s.WorkspaceCheck) > 0,
+		Checkable:    len(s.Checks) > 0,
 	}
 }
 
@@ -213,6 +222,7 @@ func (s Scenarios) Summaries() []Summary {
 	for _, sc := range s {
 		out = append(out, sc.Summary())
 	}
+
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Path != out[j].Path {
 			return out[i].Path < out[j].Path
@@ -222,6 +232,7 @@ func (s Scenarios) Summaries() []Summary {
 		}
 		return out[i].ID < out[j].ID
 	})
+
 	return out
 }
 
@@ -232,6 +243,7 @@ func (s Scenarios) Paths() []Path {
 	for _, sc := range s {
 		counts[sc.Path]++
 	}
+
 	out := make([]Path, 0, len(counts))
 	for id, n := range counts {
 		title := id
@@ -242,13 +254,14 @@ func (s Scenarios) Paths() []Path {
 		}
 		out = append(out, Path{ID: id, Title: title, Count: n})
 	}
+
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+
 	return out
 }
 
 // ByPath returns the scenarios of one path ordered for progression
-// (order ascending, id tie-break). No index: linear filter is plenty
-// at this scale, and there's nothing to keep in sync.
+// (order ascending, id tie-break).
 func (s Scenarios) ByPath(path string) Scenarios {
 	var out Scenarios
 	for _, sc := range s {

@@ -1,10 +1,12 @@
 package handlers
 
 import (
+	"bytes"
 	"encoding/json/v2"
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/tjblackheart/tpg/scenario"
 	"github.com/tjblackheart/tpg/tools"
@@ -77,13 +79,8 @@ func (h Handler) GetHint(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, scenario.Hint{N: n, Text: s.Hints[n-1], Total: len(s.Hints)}, http.StatusOK)
 }
 
-// FinishTask validates the current state against the scenario solution.
-// It looks up the caller's *existing* session (never creates one —
-// checks must run where the user worked, and creating per check would
-// leak sessions past the pool cap) and runs read-only probes inside its
-// container. No shell is involved: every probe is a single binary
-// invocation, so there is nothing to inject through.
-func (h Handler) FinishTask(w http.ResponseWriter, r *http.Request) {
+// CheckTask validates the current state against the scenario solution.
+func (h Handler) CheckTask(w http.ResponseWriter, r *http.Request) {
 	s, err := h.scenarios.Get(r.PathValue("id"))
 	if err != nil && errors.Is(err, scenario.ErrNotFound) {
 		w.WriteHeader(http.StatusNotFound)
@@ -92,36 +89,40 @@ func (h Handler) FinishTask(w http.ResponseWriter, r *http.Request) {
 
 	token := r.URL.Query().Get("token")
 	if !tools.ValidToken(token) {
+		log.Error("checktask: invalid session token")
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
 	sess, ok := h.manager.Lookup(token)
 	if !ok || sess.Container == nil {
-		// Session gone (expired, reset, never existed): nothing to check
-		// against. Frontend treats this like "reconnect first".
+		log.Errorf("checktask: no container for token %q", token)
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
 
-	type verdict struct {
-		Valid bool `json:"valid"`
-	}
-
 	valid := true
-	for _, fc := range s.WorkspaceCheck {
-		if sess.Container.Exec(nil, "test", "-e", fc.Path).Run() != nil {
+	for _, check := range s.Checks {
+		// log.Infof("running check: '%s'", strings.Join(check.Run, " "))
+		out, err := sess.Container.ExecNoninteractive(check.Run...).CombinedOutput()
+		if err != nil {
+			log.Errorf("check failed: %v", err)
 			valid = false
 			break
 		}
 
-		if fc.Contains != "" && sess.Container.Exec(nil, "grep", "-qF", fc.Contains, fc.Path).Run() != nil {
-			valid = false
-			break
+		if check.Equals != "" {
+			// log.Infof("running check: equals '%s'", check.Equals)
+			out = []byte(strings.Trim(string(out), " \n"))
+			if !bytes.Equal([]byte(check.Equals), out) {
+				log.Errorf("failed: got %v, want %v", err, check.Equals)
+				valid = false
+				break
+			}
 		}
 	}
 
-	writeJSON(w, verdict{Valid: valid}, http.StatusOK)
+	writeJSON(w, scenario.Verdict{Valid: valid}, http.StatusOK)
 }
 
 // ResetSession immediately destroys the caller's session: shell killed,

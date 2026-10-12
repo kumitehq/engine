@@ -39,7 +39,7 @@ func main() {
 		m.HandleFunc("/api/v1/task/:id/hints/:n", h.GetHint)
 		m.HandleFunc("/api/v1/paths", h.ListPaths)
 		m.HandleFunc("/api/v1/path/:id", h.GetPath)
-		m.HandleFunc("/api/v1/task/:id/check", h.FinishTask, "POST")
+		m.HandleFunc("/api/v1/task/:id/check", h.CheckTask, "POST")
 		m.HandleFunc("/api/v1/sessions/reset", h.ResetSession, "POST")
 	})
 
