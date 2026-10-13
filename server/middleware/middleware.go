@@ -97,24 +97,6 @@ func SetHeader(key, value string) func(http.Handler) http.Handler {
 	}
 }
 
-// func RequireAuth(a *auth.Auth) func(http.Handler) http.Handler {
-// 	return func(next http.Handler) http.Handler {
-// 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-// 			token, err := a.Authenticate(r)
-// 			if err != nil {
-// 				w.Header().Set("content-type", "application/json")
-// 				w.WriteHeader(http.StatusUnauthorized)
-// 				w.Write([]byte(`{"error": "Unauthorized"}`))
-// 				return
-// 			}
-
-// 			ctx := context.WithValue(r.Context(), Key("token"), token)
-
-// 			next.ServeHTTP(w, r.WithContext(ctx))
-// 		})
-// 	}
-// }
-
 // func NoCache(next http.Handler) http.Handler {
 // 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 // 		w.Header().Set("cache-control", "no-cache, no-store, must-revalidate")
@@ -140,21 +122,4 @@ func SetHeader(key, value string) func(http.Handler) http.Handler {
 // 			next.ServeHTTP(w, r.WithContext(ctx))
 // 		})
 // 	}
-// }
-
-// func CORS(next http.Handler) http.Handler {
-// 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-// 		if o := r.Header.Get("Origin"); strings.Contains(o, "localhost") {
-// 			w.Header().Set("Access-Control-Allow-Origin", o)
-// 			w.Header().Set("Vary", "Origin")
-// 		}
-// 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-// 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-// 		w.Header().Set("Access-Control-Max-Age", "86400")
-// 		if r.Method == http.MethodOptions {
-// 			w.WriteHeader(http.StatusNoContent)
-// 			return
-// 		}
-// 		next.ServeHTTP(w, r)
-// 	})
 // }
