@@ -7,7 +7,21 @@ import (
 )
 
 func (h Handler) Landing(w http.ResponseWriter, r *http.Request) {
-	render(w, "index", nil)
+	render(w, "pages/index.gohtml", nil)
+}
+
+func (h Handler) App(w http.ResponseWriter, r *http.Request) {
+	s, err := h.scenarios.Get("linux-1") // TODO: automate path
+	if err != nil {
+		h.NotFound(w, r) // TODO
+		return
+	}
+	render(w, "pages/app.gohtml", m{"task": s.Task()})
+}
+
+func (h Handler) NotFound(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(404)
+	render(w, "pages/error.gohtml", m{"code": 404, "message": http.StatusText(404)})
 }
 
 func (h Handler) Assets(w http.ResponseWriter, r *http.Request) {

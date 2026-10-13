@@ -139,6 +139,10 @@ body {
   color: var(--ember);
 }
 
+.runbook li {
+  margin-left: 20px !important;
+}
+
 .hints {
   list-style: none;
   margin-bottom: 1rem;
@@ -183,6 +187,29 @@ body {
   margin-top: 0.75rem;
   color: var(--faint);
   font-size: 0.75rem;
+}
+
+.error {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.error h1 {
+  font-size: 6rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ember);
+}
+
+.error h2 {
+  margin-top: 0.75rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--faint);
 }
 
 #terminal {

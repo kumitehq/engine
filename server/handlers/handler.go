@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"path/filepath"
+	"strings"
 
 	"github.com/tjblackheart/tpg/logger"
 	"github.com/tjblackheart/tpg/public"
@@ -20,6 +21,10 @@ type Handler struct {
 var log = logger.New("handlers")
 
 func New(dataRoot string) *Handler {
+	if err := public.ParseTemplates(); err != nil {
+		log.Fatalf("public: %v", err)
+	}
+
 	s, err := scenario.Load(filepath.Join(dataRoot, "scenarios"))
 	if err != nil {
 		log.Fatalf("load scenarios: %s", err)
@@ -46,6 +51,21 @@ func render(w http.ResponseWriter, name string, data m) {
 	}
 
 	if err := page.ExecuteTemplate(w, "base", data); err != nil {
+		log.Errorf("render: execute: %s", err)
+		http.Error(w, http.StatusText(500), 500)
+	}
+}
+
+func renderPartial(w http.ResponseWriter, name string, data m) {
+	p, err := public.GetPartial(name)
+	if err != nil {
+		log.Errorf("render: getpartial: %s", err)
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+
+	define := strings.TrimSuffix(filepath.Base(name), ".gohtml")
+	if err := p.ExecuteTemplate(w, define, data); err != nil {
 		log.Errorf("render: execute: %s", err)
 		http.Error(w, http.StatusText(500), 500)
 	}

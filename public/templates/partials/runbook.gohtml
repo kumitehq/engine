@@ -1,0 +1,15 @@
+{{ define "runbook" }}
+<aside class="runbook">
+  <h2>Runbook</h2>
+  <h3> {{ .task.Title }} </h3>
+  <div> {{ md .task.Instructions }} </div>
+  <hr />
+  <ul class="hints" id="hints">
+    <!--<li hidden>Use <code>cd</code> to change directories</li>
+    <li hidden>Use <code>ls -la</code> for detailed listing</li>
+    <li hidden>Use <code>ls -lhS</code> to sort by size</li>-->
+  </ul>
+  <button id="hint-btn" type="button">Reveal next hint</button>
+  <div class="meta">Commands: <span id="cmd-count">0</span></div>
+</aside>
+{{ end }}

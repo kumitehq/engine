@@ -1,9 +1,13 @@
 import "~/css/main.css";
+// import htmx from "htmx.org";
 
 import { Terminal } from "@xterm/xterm";
 import { AttachAddon } from "@xterm/addon-attach";
 import { FitAddon } from "@xterm/addon-fit";
 import { ClipboardAddon } from "@xterm/addon-clipboard";
+
+const ls = window.localStorage;
+const storageKey = "tpg-session";
 
 // https://shiqimei.github.io/posts/xterm-remote-terminal-clipboard-ux
 const browserClipboard = {
@@ -70,7 +74,8 @@ const setConnectionStr = (live: boolean) => {
 const setDimensions = (fit: FitAddon) => {
   const dims = fit.proposeDimensions();
   const info = $("sess-info");
-  if (dims && info) info.textContent = `sess — · ubuntu · ${dims.cols}×${dims.rows}`;
+  const token = ls.getItem(storageKey) || "?";
+  if (dims && info) info.textContent = `${token} · Ubuntu 26.04 · ${dims.cols}×${dims.rows}`;
   return dims;
 };
 
@@ -136,19 +141,19 @@ const loadOrMintToken = (): string => {
   // resume token: generated once, stored locally, sent on every connect
   // so reloads reattach to the same shell (sticky sessions).
   try {
-    const saved = localStorage.getItem("tpg-session");
+    const saved = ls.getItem(storageKey);
     if (saved) return saved;
   } catch {
     /* private mode: fall through to minting, no resume */
   }
+
   const b = new Uint8Array(16);
   crypto.getRandomValues(b);
+
   const fresh = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
   try {
-    localStorage.setItem("tpg-session", fresh);
-  } catch {
-    /* private mode */
-  }
+    ls.setItem(storageKey, fresh);
+  } catch {} // private browser mode
   return fresh;
 };
 
@@ -183,7 +188,7 @@ const handleReset = (token: string) => {
       /* unreachable: local reset below still gets a fresh shell */
     }
     try {
-      localStorage.removeItem("tpg-session");
+      ls.removeItem(storageKey);
     } catch {
       /* private mode */
     }

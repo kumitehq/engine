@@ -1,7 +1,6 @@
 {
   "version": "5",
   "specifiers": {
-    "npm:@picocss/pico@^2.1.1": "2.1.1",
     "npm:@types/node@^26.6.4": "26.6.4",
     "npm:@xterm/addon-attach@0.12": "0.12.0",
     "npm:@xterm/addon-clipboard@0.2": "0.2.0",
@@ -9,15 +8,13 @@
     "npm:@xterm/addon-progress@0.2": "0.2.0",
     "npm:@xterm/addon-search@0.16": "0.16.0",
     "npm:@xterm/xterm@6": "6.0.0",
+    "npm:htmx.org@4.0.0": "4.0.0",
     "npm:typescript@~6.0.2": "6.0.3",
     "npm:vite@^8.3.0": "8.3.0_@types+node@26.6.4"
   },
   "npm": {
     "@oxc-project/types@0.149.0": {
       "integrity": "sha512-Efcc+iF0j3Bf67YjEqIqWXbX5XddXoK/Mw4K1/JuXwRCZ8N16VR7iT23nlCc9XrveFVh/E5Rqs2StT0V8v9LdA=="
-    },
-    "@picocss/pico@2.1.1": {
-      "integrity": "sha512-kIDugA7Ps4U+2BHxiNHmvgPIQDWPDU4IeU6TNRdvXQM1uZX+FibqDQT2xUOnnO2yq/LUHcwnGlu1hvf4KfXnMg=="
     },
     "@rolldown/binding-android-arm-eabi@1.2.8": {
       "integrity": "sha512-tN5aztYkKCte4i5SIrrz5yK/HMjEuCqCSCJa418jOV8tZ1cBY3YF2otxB1ktPxzsLA1BeTqwapK0bfjxNvHJVw==",
@@ -140,6 +137,10 @@
       "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
       "os": ["darwin"],
       "scripts": true
+    },
+    "htmx.org@4.0.0": {
+      "integrity": "sha512-T/171FUY93Kdfp8t+DnHdk45QvKRiBhVhhrwSzrXgUi4pHKvhp77dUA/qg8FAjsFWPIHNbmUuIdCrcVHuiZWng==",
+      "bin": true
     },
     "js-base64@3.9.4": {
       "integrity": "sha512-PtOMXpEGuP0RRiRXsjzHzl44dMHxSu2CPvAhinupR1tBa88me+1DPqsobl7eupn5UukjLkln1ZnAOAOXOrYG0Q=="
@@ -300,7 +301,6 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
-        "npm:@picocss/pico@^2.1.1",
         "npm:@types/node@^26.6.4",
         "npm:@xterm/addon-attach@0.12",
         "npm:@xterm/addon-clipboard@0.2",
@@ -308,6 +308,7 @@
         "npm:@xterm/addon-progress@0.2",
         "npm:@xterm/addon-search@0.16",
         "npm:@xterm/xterm@6",
+        "npm:htmx.org@4.0.0",
         "npm:typescript@~6.0.2",
         "npm:vite@^8.3.0"
       ]
