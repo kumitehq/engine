@@ -17,7 +17,10 @@ func TestAppRendersWorkstation(t *testing.T) {
 		t.Fatalf("GetPage: %v", err)
 	}
 
-	m := map[string]any{"task": scenario.Task{Title: "First Steps", Instructions: "Use cd to move"}}
+	m := map[string]any{
+		"task":      scenario.Task{Title: "First Steps", Instructions: "Use cd to move"},
+		"hintTotal": 3,
+	}
 
 	var b strings.Builder
 	if err := p.ExecuteTemplate(&b, "base", m); err != nil {
@@ -68,13 +71,15 @@ func TestRunbookPartialRenders(t *testing.T) {
 		t.Fatalf("GetPartial: %v", err)
 	}
 
-	m := map[string]any{"task": scenario.Task{Title: "First Steps", Instructions: "Use `cd` to move"}}
+	m := map[string]any{
+		"task": scenario.Task{ID: "linux-1", Title: "First Steps", Instructions: "Use `cd` to move"},
+	}
 	var b strings.Builder
 	if err := p.ExecuteTemplate(&b, "runbook", m); err != nil {
 		t.Fatalf("ExecuteTemplate: %v", err)
 	}
 
-	for _, want := range []string{"First Steps", `<code>cd</code>`} {
+	for _, want := range []string{"First Steps", `<code>cd</code>`, `/app/task/linux-1/hints/1`, `hx-sync="this:drop"`} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("runbook missing %q, got %q", want, b.String())
 		}

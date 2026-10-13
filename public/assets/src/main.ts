@@ -1,5 +1,5 @@
 import "~/css/main.css";
-// import htmx from "htmx.org";
+import "htmx.org"; // side-effect: auto-attaches to document on DOMContentLoaded
 
 import { Terminal } from "@xterm/xterm";
 import { AttachAddon } from "@xterm/addon-attach";
@@ -117,26 +117,6 @@ const handleInputs = (term: Terminal) => {
   });
 };
 
-const handleHints = (term: Terminal) => {
-  // progressive hints (cap 3, placeholder content until /scenarios wires up)
-  let hints = 0;
-  const btn = $("hint-btn") as HTMLButtonElement | null;
-  const items = Array.from(document.querySelectorAll<HTMLLIElement>("#hints li"));
-  const count = $("hint-count");
-
-  btn?.addEventListener("click", () => {
-    if (hints >= items.length || !btn) return;
-    items[hints].hidden = false;
-    hints += 1;
-    if (count) count.textContent = `hints ${hints}/3`;
-    if (hints >= items.length) {
-      btn.disabled = true;
-      btn.textContent = "no more hints";
-    }
-    term.focus();
-  });
-};
-
 const loadOrMintToken = (): string => {
   // resume token: generated once, stored locally, sent on every connect
   // so reloads reattach to the same shell (sticky sessions).
@@ -232,7 +212,6 @@ const main = () => {
 
   setDimensions(fit);
   handleInputs(term);
-  handleHints(term);
   handleReset(token);
   handleSocket(term, fit, ws);
 };

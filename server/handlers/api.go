@@ -4,7 +4,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"net/http"
-	"strconv"
 
 	"github.com/tjblackheart/tpg/scenario"
 	"github.com/tjblackheart/tpg/tools"
@@ -62,18 +61,11 @@ func (h Handler) GetPath(w http.ResponseWriter, r *http.Request) {
 // which is how the client learns the count. Hints stay out of every other
 // response so they can't be read ahead.
 func (h Handler) GetHint(w http.ResponseWriter, r *http.Request) {
-	s, err := h.scenarios.Get(r.PathValue("id"))
-	if err != nil && errors.Is(err, scenario.ErrNotFound) {
+	s, n, ok := h.lookupHint(r.PathValue("id"), r.PathValue("n"))
+	if !ok {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
-
-	n, err := strconv.Atoi(r.PathValue("n"))
-	if err != nil || n < 1 || n > len(s.Hints) {
-		w.WriteHeader(http.StatusNotFound)
-		return
-	}
-
 	writeJSON(w, scenario.Hint{N: n, Text: s.Hints[n-1], Total: len(s.Hints)}, http.StatusOK)
 }
 

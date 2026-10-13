@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tjblackheart/tpg/public"
 	"github.com/tjblackheart/tpg/scenario"
 )
 
@@ -125,6 +126,79 @@ func TestGetHintBounds(t *testing.T) {
 	h.GetHint(w, r)
 	if !strings.Contains(w.Body.String(), `"total":2`) {
 		t.Errorf("hint response missing total: %s", w.Body.String())
+	}
+}
+
+func TestGetHintHTMLFragment(t *testing.T) {
+	if err := public.ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+	h := testHandler(t)
+
+	// valid hint renders an <li> fragment as html
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/app/task/first/hints/1", nil)
+	r.SetPathValue("id", "first")
+	r.SetPathValue("n", "1")
+	h.GetHintHTML(w, r)
+
+	body := w.Body.String()
+	if w.Code != 200 {
+		t.Fatalf("hint fragment = %d, want 200", w.Code)
+	}
+	for _, want := range []string{"<li>", "hint one", "</li>"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("hint fragment missing %q: %s", want, body)
+		}
+	}
+	if ct := w.Header().Get("content-type"); ct != "text/html" {
+		t.Errorf("hint fragment content-type = %q, want text/html", ct)
+	}
+
+	// OOB continuation: mid-list fragment advances button + counter
+	for _, want := range []string{
+		`hx-get="/app/task/first/hints/2"`,
+		`hx-swap-oob="true"`,
+		`Hints 1/2`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("hint fragment missing continuation %q: %s", want, body)
+		}
+	}
+	if strings.Contains(body, "disabled") {
+		t.Errorf("hint fragment 1/2 must stay enabled: %s", body)
+	}
+
+	// last hint disables the button instead of advancing
+	w = httptest.NewRecorder()
+	r = httptest.NewRequest("GET", "/app/task/first/hints/2", nil)
+	r.SetPathValue("id", "first")
+	r.SetPathValue("n", "2")
+	h.GetHintHTML(w, r)
+
+	body = w.Body.String()
+	if w.Code != 200 {
+		t.Fatalf("last hint fragment = %d, want 200", w.Code)
+	}
+	for _, want := range []string{"disabled", "No more hints", `Hints 2/2`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("last hint fragment missing %q: %s", want, body)
+		}
+	}
+	if strings.Contains(body, "hx-get=") {
+		t.Errorf("last hint fragment must not advance: %s", body)
+	}
+
+	// past-the-end, unknown ids, and garbage all 404 — same as JSON
+	for _, tc := range [][2]string{{"first", "3"}, {"missing", "1"}, {"first", "x"}} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("GET", "/app/task/x/hints/y", nil)
+		r.SetPathValue("id", tc[0])
+		r.SetPathValue("n", tc[1])
+		h.GetHintHTML(w, r)
+		if w.Code != 404 {
+			t.Errorf("hint fragment %s/%s = %d, want 404", tc[0], tc[1], w.Code)
+		}
 	}
 }
 

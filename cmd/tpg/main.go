@@ -29,6 +29,7 @@ func main() {
 	h := handlers.New(env("TP_DATA_PATH", "var"))
 	mux.HandleFunc("/", h.Landing, "GET")
 	mux.HandleFunc("/app", h.App, "GET")
+	mux.HandleFunc("/app/task/:id/hints/:n", h.GetHintHTML)
 	mux.HandleFunc("/assets/manifest.json", http.NotFound)
 	mux.HandleFunc("/assets/...", h.Assets, "GET")
 	mux.NotFound = http.HandlerFunc(h.NotFound)

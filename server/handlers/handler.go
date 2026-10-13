@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/tjblackheart/tpg/logger"
@@ -69,4 +70,18 @@ func renderPartial(w http.ResponseWriter, name string, data m) {
 		log.Errorf("render: execute: %s", err)
 		http.Error(w, http.StatusText(500), 500)
 	}
+}
+
+func (h Handler) lookupHint(id, raw string) (s *scenario.Scenario, n int, ok bool) {
+	s, err := h.scenarios.Get(id)
+	if err != nil {
+		return nil, 0, false
+	}
+
+	n, err = strconv.Atoi(raw)
+	if err != nil || n < 1 || n > len(s.Hints) {
+		return nil, 0, false
+	}
+
+	return s, n, true
 }

@@ -1,0 +1,17 @@
+{{ define "hint" }}
+<li>{{ md .hint }}</li>
+{{ if .hasNext }}
+<button
+  id="hint-btn"
+  type="button"
+  hx-swap-oob="true"
+  hx-get="/app/task/{{ .taskID }}/hints/{{ .next }}"
+  hx-target="#hints"
+  hx-swap="beforeend"
+  hx-sync="this:drop"
+>Reveal next hint</button>
+{{ else }}
+<button id="hint-btn" type="button" hx-swap-oob="true" disabled>No more hints</button>
+{{ end }}
+<span id="hint-count" hx-swap-oob="true">Hints {{ .shown }}/{{ .total }}</span>
+{{ end }}
