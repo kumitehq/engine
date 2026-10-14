@@ -25,8 +25,8 @@ func (h Handler) NotFound(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) GetHintHTML(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	s, n, ok := h.lookupHint(id, r.PathValue("n"))
+	taskID := r.PathValue("id")
+	s, n, ok := h.lookup(taskID, r.PathValue("n"))
 	if !ok {
 		w.WriteHeader(http.StatusNotFound)
 		return
@@ -35,7 +35,7 @@ func (h Handler) GetHintHTML(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("content-type", "text/html")
 	renderPartial(w, "partials/hint.gohtml", m{
 		"hint":    s.Hints[n-1],
-		"taskID":  r.PathValue("id"),
+		"taskID":  taskID,
 		"next":    n + 1,
 		"hasNext": n < len(s.Hints),
 		"shown":   n,

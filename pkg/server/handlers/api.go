@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/tjblackheart/tpg/scenario"
-	"github.com/tjblackheart/tpg/tools"
+	"github.com/tjblackheart/tpg/pkg/scenario"
+	"github.com/tjblackheart/tpg/pkg/tools"
 )
 
 // GetTask returns one task.
@@ -61,7 +61,7 @@ func (h Handler) GetPath(w http.ResponseWriter, r *http.Request) {
 // which is how the client learns the count. Hints stay out of every other
 // response so they can't be read ahead.
 func (h Handler) GetHint(w http.ResponseWriter, r *http.Request) {
-	s, n, ok := h.lookupHint(r.PathValue("id"), r.PathValue("n"))
+	s, n, ok := h.lookup(r.PathValue("id"), r.PathValue("n"))
 	if !ok {
 		w.WriteHeader(http.StatusNotFound)
 		return

@@ -10,8 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tjblackheart/tpg/container"
-	"github.com/tjblackheart/tpg/logger"
+	"github.com/tjblackheart/tpg/pkg/container"
+	"github.com/tjblackheart/tpg/pkg/logger"
 	"gopkg.in/yaml.v3"
 )
 

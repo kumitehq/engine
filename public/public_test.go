@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tjblackheart/tpg/scenario"
+	"github.com/tjblackheart/tpg/pkg/scenario"
 )
 
 func TestAppRendersWorkstation(t *testing.T) {

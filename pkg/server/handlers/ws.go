@@ -7,9 +7,9 @@ import (
 	"strconv"
 
 	"github.com/coder/websocket"
-	"github.com/tjblackheart/tpg/container"
-	"github.com/tjblackheart/tpg/proxy"
-	"github.com/tjblackheart/tpg/tools"
+	"github.com/tjblackheart/tpg/pkg/container"
+	"github.com/tjblackheart/tpg/pkg/proxy"
+	"github.com/tjblackheart/tpg/pkg/tools"
 )
 
 // dim parses a dimension query param, clamped to a sane range.

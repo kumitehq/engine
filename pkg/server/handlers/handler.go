@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tjblackheart/tpg/logger"
+	"github.com/tjblackheart/tpg/pkg/logger"
+	"github.com/tjblackheart/tpg/pkg/scenario"
+	"github.com/tjblackheart/tpg/pkg/session"
 	"github.com/tjblackheart/tpg/public"
-	"github.com/tjblackheart/tpg/scenario"
-	"github.com/tjblackheart/tpg/session"
 )
 
 type m map[string]any
@@ -52,7 +52,7 @@ func render(w http.ResponseWriter, name string, data m) {
 	}
 
 	if err := page.ExecuteTemplate(w, "base", data); err != nil {
-		log.Errorf("render: execute: %s", err)
+		log.Errorf("render: page: execute: %s", err)
 		http.Error(w, http.StatusText(500), 500)
 	}
 }
@@ -65,20 +65,21 @@ func renderPartial(w http.ResponseWriter, name string, data m) {
 		return
 	}
 
-	define := strings.TrimSuffix(filepath.Base(name), ".gohtml")
-	if err := p.ExecuteTemplate(w, define, data); err != nil {
-		log.Errorf("render: execute: %s", err)
+	block := strings.TrimSuffix(filepath.Base(name), ".gohtml")
+	if err := p.ExecuteTemplate(w, block, data); err != nil {
+		log.Errorf("render: partial: execute: %s", err)
 		http.Error(w, http.StatusText(500), 500)
 	}
 }
 
-func (h Handler) lookupHint(id, raw string) (s *scenario.Scenario, n int, ok bool) {
+// lookup fetches a scenario by the given taskid and hint number.
+func (h Handler) lookup(id, hintN string) (s *scenario.Scenario, n int, ok bool) {
 	s, err := h.scenarios.Get(id)
 	if err != nil {
 		return nil, 0, false
 	}
 
-	n, err = strconv.Atoi(raw)
+	n, err = strconv.Atoi(hintN)
 	if err != nil || n < 1 || n > len(s.Hints) {
 		return nil, 0, false
 	}

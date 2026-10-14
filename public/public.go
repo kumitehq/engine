@@ -7,7 +7,7 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/tjblackheart/tpg/logger"
+	"github.com/tjblackheart/tpg/pkg/logger"
 	"github.com/yuin/goldmark"
 )
 

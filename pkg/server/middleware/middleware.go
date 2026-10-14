@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tjblackheart/tpg/logger"
+	"github.com/tjblackheart/tpg/pkg/logger"
 )
 
 type Key string

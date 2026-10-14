@@ -11,7 +11,7 @@
   hx-sync="this:drop"
 >Reveal next hint</button>
 {{ else }}
-<button id="hint-btn" type="button" hx-swap-oob="true" disabled>No more hints</button>
+<button id="hint-btn" type="button" hx-swap-oob="true" disabled>No more hints.</button>
 {{ end }}
 <span id="hint-count" hx-swap-oob="true">Hints {{ .shown }}/{{ .total }}</span>
 {{ end }}

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/tjblackheart/tpg/container"
+	"github.com/tjblackheart/tpg/pkg/container"
 )
 
 func testManager() *Manager {

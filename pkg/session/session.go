@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/tjblackheart/tpg/container"
+	"github.com/tjblackheart/tpg/pkg/container"
 )
 
 // GracePeriod is how long a disconnected session's shell is held for

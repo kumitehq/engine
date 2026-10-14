@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tjblackheart/tpg/pkg/scenario"
 	"github.com/tjblackheart/tpg/public"
-	"github.com/tjblackheart/tpg/scenario"
 )
 
 func testHandler(t *testing.T) *Handler {

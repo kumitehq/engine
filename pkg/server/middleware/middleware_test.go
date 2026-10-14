@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tjblackheart/tpg/logger"
-	"github.com/tjblackheart/tpg/server/middleware"
+	"github.com/tjblackheart/tpg/pkg/logger"
+	"github.com/tjblackheart/tpg/pkg/server/middleware"
 )
 
 func TestHeartbeat(t *testing.T) {
