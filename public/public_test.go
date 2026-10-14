@@ -186,9 +186,31 @@ func TestLandingRenders(t *testing.T) {
 	if err := p.ExecuteTemplate(&b, "base", nil); err != nil {
 		t.Fatalf("ExecuteTemplate: %v", err)
 	}
+	out := b.String()
 
-	if !strings.Contains(b.String(), "landing") {
-		t.Errorf("landing page missing content, got %q", b.String())
+	for _, want := range []string{
+		"LeetCode for", "DevOps interviews.", // headline (accent span splits it)
+		`href="/app"`,                        // the one action, repeated
+		"term-bar",                           // terminal mock window chrome
+		"sorted.txt",                         // terminal mock transcript
+		"wd\">notes",                         // prompt coloring spans
+		"Free drills", "Real terminal", "No signup", // timeless stat strip
+		"sheet",                           // sample screening report
+		"paper-trail",                     // report cites a real drill
+		"Free", "Packs", "Pro",            // pricing tiers
+		"Live now", "personal onboarding", "Planned for v1.0", // honest badges
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("landing page missing %q", want)
+		}
+	}
+
+	// no nav, no dead buy-links: every CTA resolves today
+	// ("no checkout yet" is honest copy, not a dead link)
+	for _, bad := range []string{"<nav", "buy now", "add to cart"} {
+		if strings.Contains(strings.ToLower(out), bad) {
+			t.Errorf("landing page must not contain %q", bad)
+		}
 	}
 }
 

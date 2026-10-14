@@ -291,3 +291,296 @@ body {
     transition: none;
   }
 }
+
+/* landing: dark centered single column (index only — the workstation
+   rules above stay fullscreen). System sans for prose; monospace lives
+   only inside the terminal mock. One reading order, one action. */
+.landing {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3rem;
+  padding: 4rem 1rem 3rem;
+  text-align: center;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.landing .hero {
+  max-width: 44rem;
+}
+
+/* flex items in a scroll container can still shrink: pin every section
+   at content height so no future block collapses the way .term did. */
+.landing > * {
+  flex-shrink: 0;
+}
+
+.landing h1 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 1rem;
+}
+
+.landing h1 .accent {
+  color: var(--ember);
+}
+
+.landing section h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.75rem;
+}
+
+.landing .lede {
+  color: var(--faint);
+  max-width: 32rem;
+  margin: 0 auto 1.5rem;
+}
+
+.landing .hero > p {
+  color: var(--faint);
+  font-size: 1rem;
+  max-width: 34rem;
+  margin: 0 auto 1.5rem;
+}
+
+.landing .stats {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 1.75rem;
+}
+
+.landing .stats span {
+  color: var(--paper);
+  font-size: 0.8125rem;
+}
+
+.landing .btn {
+  display: inline-block;
+  font: inherit;
+  text-decoration: none;
+  border-radius: 5px;
+  padding: 0.55rem 1.5rem;
+  cursor: pointer;
+}
+
+.landing .btn.primary {
+  background: var(--ember);
+  border: 1px solid var(--ember);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.landing .btn.primary:hover,
+.landing .btn.primary:focus-visible {
+  color: var(--ink);
+  outline: 1px solid var(--paper);
+  outline-offset: 2px;
+}
+
+.landing .term {
+  width: 100%;
+  max-width: 44rem;
+  flex-shrink: 0;
+  background: #16191e;
+  border: 1px solid #565f89;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.landing .term-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid #565f89;
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.landing .term-bar .live {
+  color: var(--ember);
+}
+
+.landing .term pre {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.8;
+  white-space: pre;
+  padding: 1rem 1.25rem;
+  margin: 0;
+  overflow-x: auto;
+}
+
+.landing .term pre .ar {
+  color: #9ece6a;
+}
+
+.landing .term pre .wd {
+  color: #7aa2f7;
+}
+
+.landing .term .ok {
+  color: var(--ember);
+}
+
+.landing .about,
+.landing .pricing {
+  width: 100%;
+  max-width: 44rem;
+}
+
+.landing .about {
+  max-width: 36rem;
+  text-align: left;
+}
+
+.landing .about ul {
+  list-style: none;
+  margin-bottom: 1.5rem;
+}
+
+.landing .about ul li {
+  margin-bottom: 0.6rem;
+}
+
+.landing .about ul span {
+  color: var(--ember);
+  font-family: var(--mono);
+}
+
+.landing .about ol {
+  list-style: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.landing .steps li {
+  display: flex;
+  gap: 0.9rem;
+  align-items: baseline;
+  text-align: left;
+}
+
+.landing .steps .n {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ember);
+  flex: 0 0 1.75rem;
+}
+
+.landing .report {
+  width: 100%;
+  max-width: 36rem;
+}
+
+.landing .report .lede {
+  color: var(--faint);
+  max-width: 30rem;
+  margin: 0 auto 1.5rem;
+}
+
+.landing .sheet {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  overflow: hidden;
+  text-align: left;
+}
+
+.landing .sheet-bar {
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--edge);
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-family: var(--mono);
+}
+
+.landing .sheet dl {
+  padding: 0.75rem 1.25rem 1rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.landing .sheet dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+}
+
+.landing .sheet dt {
+  flex: 0 0 7rem;
+  color: var(--faint);
+}
+
+.landing .sheet dd {
+  margin: 0;
+}
+
+.landing .sheet .ok {
+  color: var(--ember);
+}
+
+.landing .tiers {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gap);
+  text-align: left;
+}
+
+@media (min-width: 720px) {
+  .landing .tiers {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.landing .tier {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+}
+
+.landing .tier h3 {
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.landing .tier h3 span {
+  display: block;
+  font-weight: 400;
+  color: var(--faint);
+  font-size: 0.75rem;
+  margin-top: 0.15rem;
+}
+
+.landing .tier h3 .live {
+  color: var(--ember);
+}
+
+.landing .tier p {
+  color: var(--faint);
+  font-size: 0.8125rem;
+  margin-bottom: 0.5rem;
+}
+
+.landing .tier p:last-child {
+  margin-bottom: 0;
+}
+
+.landing footer {
+  color: var(--faint);
+  font-size: 0.75rem;
+}
