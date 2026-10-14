@@ -202,6 +202,17 @@ const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket) => {
   });
 };
 
+const handleCheck = (token: string) => {
+  // Check button: the server validates the caller's live container, so the
+  // fragment URL needs the same resume token the WS uses (?token=). The
+  // template can't know the client-minted token — stamp it on load. htmx
+  // reads attributes at request time, so late stamping works.
+  const btn = $("check-btn");
+  if (!btn) return; // uncheckable task: no button rendered
+  const base = btn.getAttribute("hx-post")?.split("?")[0];
+  if (base) btn.setAttribute("hx-post", `${base}?token=${encodeURIComponent(token)}`);
+};
+
 const main = () => {
   const io = initTerminal();
   if (!io) return; // no #terminal element: nothing to attach to
@@ -213,6 +224,7 @@ const main = () => {
   setDimensions(fit);
   handleInputs(term);
   handleReset(token);
+  handleCheck(token);
   handleSocket(term, fit, ws);
 };
 

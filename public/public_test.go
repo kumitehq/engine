@@ -31,6 +31,7 @@ func TestAppRendersWorkstation(t *testing.T) {
 	for _, want := range []string{
 		"topbar", "runbook", "statusbar", // layout regions
 		"hint-btn", "Hints 0/3", // hints UI
+		"verdict",                        // check verdict mount
 		"/assets/app-", "/assets/style-", // resolved asset paths, not empty
 	} {
 		if !strings.Contains(out, want) {
@@ -83,6 +84,91 @@ func TestRunbookPartialRenders(t *testing.T) {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("runbook missing %q, got %q", want, b.String())
 		}
+	}
+}
+
+func TestVerdictPartialRenders(t *testing.T) {
+	if err := ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+
+	p, err := GetPartial("partials/verdict.gohtml")
+	if err != nil {
+		t.Fatalf("GetPartial: %v", err)
+	}
+
+	for _, tc := range []struct {
+		name       string
+		valid      bool
+		nextID     string
+		want       []string
+		wantAbsent []string
+	}{
+		{"solved with next", true, "linux-2",
+			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Next stage", `href="/app?task=linux-2"`},
+			nil},
+		{"solved at end of path", true, "",
+			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Path complete"},
+			[]string{"Next stage", "href="}},
+		{"unsolved keeps button", false, "",
+			[]string{"verdict open", "Not yet"},
+			[]string{"check-btn", "Next stage"}},
+	} {
+		var b strings.Builder
+		m := map[string]any{"valid": tc.valid, "nextID": tc.nextID}
+		if err := p.ExecuteTemplate(&b, "verdict", m); err != nil {
+			t.Fatalf("%s: ExecuteTemplate: %v", tc.name, err)
+		}
+		for _, want := range tc.want {
+			if !strings.Contains(b.String(), want) {
+				t.Errorf("%s: verdict missing %q, got %q", tc.name, want, b.String())
+			}
+		}
+		for _, absent := range tc.wantAbsent {
+			if strings.Contains(b.String(), absent) {
+				t.Errorf("%s: verdict must not contain %q, got %q", tc.name, absent, b.String())
+			}
+		}
+	}
+}
+
+func TestRunbookCheckButton(t *testing.T) {
+	if err := ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+
+	p, err := GetPartial("partials/runbook.gohtml")
+	if err != nil {
+		t.Fatalf("GetPartial: %v", err)
+	}
+
+	// checkable task: button + verdict mount, htmx double-click guard
+	var b strings.Builder
+	m := map[string]any{
+		"task": scenario.Task{ID: "linux-1", Title: "First", Instructions: "do a", Checkable: true},
+	}
+	if err := p.ExecuteTemplate(&b, "runbook", m); err != nil {
+		t.Fatalf("ExecuteTemplate: %v", err)
+	}
+	for _, want := range []string{`id="verdict"`, `id="check-btn"`, `hx-post="/app/task/linux-1/check"`, `hx-target="#verdict"`, `hx-sync="this:drop"`} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("runbook (checkable) missing %q, got %q", want, b.String())
+		}
+	}
+
+	// uncheckable task: no button (would always read valid), mount stays
+	b.Reset()
+	m = map[string]any{
+		"task": scenario.Task{ID: "plain", Title: "Plain", Instructions: "read me"},
+	}
+	if err := p.ExecuteTemplate(&b, "runbook", m); err != nil {
+		t.Fatalf("ExecuteTemplate: %v", err)
+	}
+	if strings.Contains(b.String(), "check-btn") {
+		t.Errorf("runbook (uncheckable) must not render check button, got %q", b.String())
+	}
+	if !strings.Contains(b.String(), `id="verdict"`) {
+		t.Errorf("runbook (uncheckable) missing verdict mount, got %q", b.String())
 	}
 }
 

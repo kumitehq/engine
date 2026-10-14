@@ -188,10 +188,57 @@ body {
   cursor: default;
 }
 
+/* fragment-swapped next-stage link: same chrome as the buttons it
+   replaces (the OOB swap keeps the #check-btn id on an anchor). Plain
+   navigation reloads the page so the terminal boots cleanly. */
+.runbook a.btn {
+  display: inline-block;
+  font: inherit;
+  color: var(--paper);
+  background: transparent;
+  border: 1px solid var(--faint);
+  border-radius: 5px;
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.runbook a.btn:hover,
+.runbook a.btn:focus-visible {
+  background: var(--ember);
+  border-color: var(--ember);
+  color: var(--ink);
+  outline: none;
+}
+
 .runbook .meta {
   margin-top: 0.75rem;
   color: var(--faint);
   font-size: 0.75rem;
+}
+
+#verdict {
+  margin-top: 0.75rem;
+}
+
+#verdict:empty {
+  display: none;
+}
+
+.verdict {
+  background: var(--edge);
+  border-left: 2px solid var(--faint);
+  border-radius: 0 4px 4px 0;
+  padding: 0.4rem 0.5rem 0.4rem 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.verdict.solved {
+  border-left-color: var(--ember);
+}
+
+#check-btn {
+  margin-top: 0.75rem;
 }
 
 .error {

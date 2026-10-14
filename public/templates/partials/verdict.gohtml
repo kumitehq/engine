@@ -1,0 +1,12 @@
+{{ define "verdict" }}
+{{ if .valid }}
+<div class="verdict solved">Solved — nice work.</div>
+{{ else }}
+<div class="verdict open">Not yet — keep going.</div>
+{{ end }}
+{{ if and .valid .nextID }}
+<a id="check-btn" class="btn" hx-swap-oob="true" href="/app?task={{ .nextID }}">Next stage →</a>
+{{ else if .valid }}
+<button id="check-btn" type="button" hx-swap-oob="true" disabled>Path complete.</button>
+{{ end }}
+{{ end }}

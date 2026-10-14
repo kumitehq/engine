@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/tjblackheart/tpg/pkg/scenario"
+	"github.com/tjblackheart/tpg/pkg/session"
 	"github.com/tjblackheart/tpg/public"
 )
 
@@ -51,7 +52,8 @@ run:
 		t.Fatalf("Load: %v", err)
 	}
 
-	return &Handler{scenarios: s}
+	// real manager, no containers: Lookup misses cleanly, no docker touched
+	return &Handler{manager: session.NewManager(1), scenarios: s}
 }
 
 func TestListTasksLeaksNothing(t *testing.T) {
@@ -140,7 +142,7 @@ func TestGetHintHTMLFragment(t *testing.T) {
 	r := httptest.NewRequest("GET", "/app/task/first/hints/1", nil)
 	r.SetPathValue("id", "first")
 	r.SetPathValue("n", "1")
-	h.GetHintHTML(w, r)
+	h.GetHintPartial(w, r)
 
 	body := w.Body.String()
 	if w.Code != 200 {
@@ -174,7 +176,7 @@ func TestGetHintHTMLFragment(t *testing.T) {
 	r = httptest.NewRequest("GET", "/app/task/first/hints/2", nil)
 	r.SetPathValue("id", "first")
 	r.SetPathValue("n", "2")
-	h.GetHintHTML(w, r)
+	h.GetHintPartial(w, r)
 
 	body = w.Body.String()
 	if w.Code != 200 {
@@ -195,10 +197,65 @@ func TestGetHintHTMLFragment(t *testing.T) {
 		r := httptest.NewRequest("GET", "/app/task/x/hints/y", nil)
 		r.SetPathValue("id", tc[0])
 		r.SetPathValue("n", tc[1])
-		h.GetHintHTML(w, r)
+		h.GetHintPartial(w, r)
 		if w.Code != 404 {
 			t.Errorf("hint fragment %s/%s = %d, want 404", tc[0], tc[1], w.Code)
 		}
+	}
+}
+
+func TestCheckTaskHTMLErrors(t *testing.T) {
+	if err := public.ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+	h := testHandler(t)
+
+	cases := []struct {
+		id, token string
+		code      int
+	}{
+		{"missing", "abcdef0123456789", 404}, // unknown id
+		{"first", "!!!", 400},                // malformed token
+		{"first", "", 400},                   // absent token
+		{"first", "abcdef0123456789", 404},   // well-formed but no session/container
+	}
+
+	for _, tc := range cases {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("POST", "/app/task/"+tc.id+"/check?token="+tc.token, nil)
+		r.SetPathValue("id", tc.id)
+		h.CheckTaskPartial(w, r)
+
+		if w.Code != tc.code {
+			t.Errorf("check fragment %s/token=%q = %d, want %d", tc.id, tc.token, w.Code, tc.code)
+		}
+		if ct := w.Header().Get("content-type"); ct == "text/html" {
+			t.Errorf("check fragment %s/token=%q must not render HTML on error", tc.id, tc.token)
+		}
+	}
+}
+
+func TestAppTaskParam(t *testing.T) {
+	if err := public.ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+	h := testHandler(t)
+
+	// ?task= renders the requested drill's runbook…
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/app?task=second", nil)
+	h.App(w, r)
+
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Second") {
+		t.Errorf("app ?task=second = %d, want 200 with Second runbook", w.Code)
+	}
+
+	// …unknown ids 404, and the default drill is untouched by the param
+	w = httptest.NewRecorder()
+	r = httptest.NewRequest("GET", "/app?task=nope", nil)
+	h.App(w, r)
+	if w.Code != 404 {
+		t.Errorf("app ?task=nope = %d, want 404", w.Code)
 	}
 }
 

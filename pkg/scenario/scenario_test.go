@@ -167,6 +167,44 @@ func TestLoadRepeatable(t *testing.T) {
 	}
 }
 
+func TestNextInPath(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", `
+linux-1:
+  title: One
+  order: 1
+linux-2:
+  title: Two
+  order: 2
+`)
+	writeYAML(t, filepath.Join(root, "docker", "free"), "b.yaml", `
+docker-1:
+  title: Run
+  order: 1
+`)
+
+	s, err := Load(root)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+
+	next := s.NextInPath("linux-1")
+	if next == nil || next.ID != "linux-2" {
+		t.Errorf("NextInPath(linux-1) = %v, want linux-2", next)
+	}
+
+	// end of track: no next, and tracks never cross into docker
+	if next := s.NextInPath("linux-2"); next != nil {
+		t.Errorf("NextInPath(linux-2) = %v, want nil (end of path)", next.ID)
+	}
+	if next := s.NextInPath("docker-1"); next != nil {
+		t.Errorf("NextInPath(docker-1) = %v, want nil", next.ID)
+	}
+	if next := s.NextInPath("missing"); next != nil {
+		t.Errorf("NextInPath(missing) = %v, want nil", next.ID)
+	}
+}
+
 func TestKeyIsCanonicalID(t *testing.T) {
 	root := t.TempDir()
 	// stale inner id: ignored, map key wins — one identifier per task

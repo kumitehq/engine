@@ -14,5 +14,17 @@
     hx-sync="this:drop"
   >Reveal next hint</button>
   <div class="meta">Commands: <span id="cmd-count">0</span></div>
+  <hr />
+  <div id="verdict"></div>
+  {{ if .task.Checkable }}
+  <button
+    id="check-btn"
+    type="button"
+    hx-post="/app/task/{{ .task.ID }}/check"
+    hx-target="#verdict"
+    hx-swap="innerHTML"
+    hx-sync="this:drop"
+  >Check my work</button>
+  {{ end }}
 </aside>
 {{ end }}

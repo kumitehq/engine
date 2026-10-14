@@ -311,6 +311,26 @@ func (s Scenarios) ByPath(path string) Scenarios {
 	return out
 }
 
+// NextInPath returns the scenario following id in its own path track
+// (order ascending), or nil at the end of the path or for unknown ids.
+// Tracks never cross: the last linux task has no next even if other
+// paths hold higher orders.
+func (s Scenarios) NextInPath(id string) *Scenario {
+	cur, err := s.Get(id)
+	if err != nil {
+		return nil
+	}
+
+	for _, sc := range s.ByPath(cur.Path) {
+		if sc.Order > cur.Order {
+			next := sc
+			return &next
+		}
+	}
+
+	return nil
+}
+
 // Get returns a specific scenario by id or ErrNotFound.
 func (s Scenarios) Get(id string) (*Scenario, error) {
 	if i, ok := lookup[id]; ok {

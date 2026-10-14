@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"path/filepath"
 	"strconv"
@@ -9,6 +10,7 @@ import (
 	"github.com/tjblackheart/tpg/pkg/logger"
 	"github.com/tjblackheart/tpg/pkg/scenario"
 	"github.com/tjblackheart/tpg/pkg/session"
+	"github.com/tjblackheart/tpg/pkg/tools"
 	"github.com/tjblackheart/tpg/public"
 )
 
@@ -72,7 +74,7 @@ func renderPartial(w http.ResponseWriter, name string, data m) {
 	}
 }
 
-// lookup fetches a scenario by the given taskid and hint number.
+// lookup fetches a scenario by the given taskid and hint number. shared between api and partial handlers.
 func (h Handler) lookup(id, hintN string) (s *scenario.Scenario, n int, ok bool) {
 	s, err := h.scenarios.Get(id)
 	if err != nil {
@@ -85,4 +87,26 @@ func (h Handler) lookup(id, hintN string) (s *scenario.Scenario, n int, ok bool)
 	}
 
 	return s, n, true
+}
+
+// verdict validates a task. shared between handlers.
+func (h Handler) verdict(r *http.Request) (bool, int) {
+	s, err := h.scenarios.Get(r.PathValue("id"))
+	if err != nil && errors.Is(err, scenario.ErrNotFound) {
+		return false, http.StatusNotFound
+	}
+
+	token := r.URL.Query().Get("token")
+	if !tools.ValidToken(token) {
+		log.Error("verdict: invalid session token")
+		return false, http.StatusBadRequest
+	}
+
+	sess, ok := h.manager.Lookup(token)
+	if !ok || sess.Container == nil {
+		log.Errorf("verdict: no container for token %q", token)
+		return false, http.StatusNotFound
+	}
+
+	return s.Validate(sess.Container), http.StatusOK
 }

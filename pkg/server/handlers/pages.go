@@ -11,7 +11,15 @@ func (h Handler) Landing(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) App(w http.ResponseWriter, r *http.Request) {
-	s, err := h.scenarios.Get("linux-1") // TODO: automate path
+	// ?task= selects the rendered drill (runbook + buttons); the live
+	// terminal reattaches to the same container, so switching drills is
+	// just a page load. Default stays linux-1. Fixtures per drill
+	// (pre-loaded broken state) come later with the WS-side ?task=.
+	id := r.URL.Query().Get("task")
+	if id == "" {
+		id = "linux-1"
+	}
+	s, err := h.scenarios.Get(id)
 	if err != nil {
 		h.NotFound(w, r) // TODO
 		return
@@ -22,25 +30,6 @@ func (h Handler) App(w http.ResponseWriter, r *http.Request) {
 func (h Handler) NotFound(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(404)
 	render(w, "pages/error.gohtml", m{"code": 404, "message": http.StatusText(404)})
-}
-
-func (h Handler) GetHintHTML(w http.ResponseWriter, r *http.Request) {
-	taskID := r.PathValue("id")
-	s, n, ok := h.lookup(taskID, r.PathValue("n"))
-	if !ok {
-		w.WriteHeader(http.StatusNotFound)
-		return
-	}
-
-	w.Header().Set("content-type", "text/html")
-	renderPartial(w, "partials/hint.gohtml", m{
-		"hint":    s.Hints[n-1],
-		"taskID":  taskID,
-		"next":    n + 1,
-		"hasNext": n < len(s.Hints),
-		"shown":   n,
-		"total":   len(s.Hints),
-	})
 }
 
 func (h Handler) Assets(w http.ResponseWriter, r *http.Request) {

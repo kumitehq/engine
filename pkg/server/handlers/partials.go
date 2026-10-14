@@ -1,0 +1,44 @@
+package handlers
+
+import "net/http"
+
+func (h Handler) GetHintPartial(w http.ResponseWriter, r *http.Request) {
+	taskID := r.PathValue("id")
+	s, n, ok := h.lookup(taskID, r.PathValue("n"))
+	if !ok {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("content-type", "text/html")
+	renderPartial(w, "partials/hint.gohtml", m{
+		"hint":    s.Hints[n-1],
+		"taskID":  taskID,
+		"next":    n + 1,
+		"hasNext": n < len(s.Hints),
+		"shown":   n,
+		"total":   len(s.Hints),
+	})
+}
+
+func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
+	valid, code := h.verdict(r)
+	if code != http.StatusOK {
+		w.WriteHeader(code)
+		return
+	}
+
+	var nextID string
+	if valid {
+		if n := h.scenarios.NextInPath(r.PathValue("id")); n != nil {
+			nextID = n.ID
+		}
+	}
+
+	w.Header().Set("content-type", "text/html")
+	renderPartial(w, "partials/verdict.gohtml", m{
+		"valid":  valid,
+		"nextID": nextID,
+		"taskID": r.PathValue("id"),
+	})
+}

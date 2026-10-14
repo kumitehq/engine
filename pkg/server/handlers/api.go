@@ -71,29 +71,13 @@ func (h Handler) GetHint(w http.ResponseWriter, r *http.Request) {
 
 // CheckTask validates the current state against the scenario solution.
 func (h Handler) CheckTask(w http.ResponseWriter, r *http.Request) {
-	s, err := h.scenarios.Get(r.PathValue("id"))
-	if err != nil && errors.Is(err, scenario.ErrNotFound) {
-		w.WriteHeader(http.StatusNotFound)
+	valid, code := h.verdict(r)
+	if code != http.StatusOK {
+		w.WriteHeader(code)
 		return
 	}
 
-	token := r.URL.Query().Get("token")
-	if !tools.ValidToken(token) {
-		log.Error("checktask: invalid session token")
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-
-	sess, ok := h.manager.Lookup(token)
-	if !ok || sess.Container == nil {
-		log.Errorf("checktask: no container for token %q", token)
-		w.WriteHeader(http.StatusNotFound)
-		return
-	}
-
-	verdict := scenario.Verdict{Valid: s.Validate(sess.Container)}
-
-	writeJSON(w, verdict, http.StatusOK)
+	writeJSON(w, scenario.Verdict{Valid: valid}, http.StatusOK)
 }
 
 // ResetSession immediately destroys the caller's session: shell killed,
