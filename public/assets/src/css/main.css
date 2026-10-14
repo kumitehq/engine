@@ -1,12 +1,12 @@
 @import url("@xterm/xterm/css/xterm.css");
 
-/* TokyoNight Night, orange-led */
+/* TokyoNight Night, green-led */
 :root {
   --ink: #101218;      /* page base, darker step */
   --panel: #16191e;    /* panels + terminal */
   --edge: #232839;     /* hint wash */
   --paper: #c0caf5;    /* night fg */
-  --ember: #ff9e64;    /* night orange — the one accent */
+  --accent: #00895a;   /* jade green — the one accent */
   --faint: #565f89;    /* night comment — secondary text */
   --alarm: #f7768e;    /* night red — errors only */
   --sel: #33467c;      /* night bg_visual — selection */
@@ -35,8 +35,6 @@ body {
   line-height: 1.6;
   display: flex;
   flex-direction: column;
-  gap: var(--gap);
-  padding: var(--gap);
   overflow: hidden;
 }
 
@@ -58,7 +56,7 @@ body {
 
 .topbar .live,
 .statusbar .live {
-  color: var(--ember);
+  color: var(--accent);
 }
 
 .topbar .dead,
@@ -79,7 +77,7 @@ body {
 
 .statusbar button:hover,
 .statusbar button:focus-visible {
-  color: var(--ember);
+  color: var(--accent);
   border-color: var(--faint);
   outline: none;
 }
@@ -90,6 +88,17 @@ body {
   min-height: 0;
   display: flex;
   gap: var(--gap);
+  margin: var(--gap);
+}
+
+/* workstation inset lives on the chrome, not the body,
+   so full-bleed pages (landing) reach the viewport edges */
+body > .topbar {
+  margin: var(--gap) var(--gap) 0;
+}
+
+body > .statusbar {
+  margin: 0 var(--gap) var(--gap);
 }
 
 .runbook {
@@ -136,7 +145,7 @@ body {
 }
 
 .runbook code {
-  color: var(--ember);
+  color: var(--accent);
 }
 
 .runbook li {
@@ -150,7 +159,7 @@ body {
 
 .hints li {
   background: var(--edge);
-  border-left: 2px solid var(--ember);
+  border-left: 2px solid var(--accent);
   border-radius: 0 4px 4px 0;
   padding: 0.4rem 0.5rem 0.4rem 0.6rem;
   margin-bottom: 0.5rem;
@@ -177,9 +186,9 @@ body {
 
 .runbook button:hover:not(:disabled),
 .runbook button:focus-visible:not(:disabled) {
-  background: var(--ember);
-  border-color: var(--ember);
-  color: var(--ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
   outline: none;
 }
 
@@ -205,9 +214,9 @@ body {
 
 .runbook a.btn:hover,
 .runbook a.btn:focus-visible {
-  background: var(--ember);
-  border-color: var(--ember);
-  color: var(--ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
   outline: none;
 }
 
@@ -234,7 +243,7 @@ body {
 }
 
 .verdict.solved {
-  border-left-color: var(--ember);
+  border-left-color: var(--accent);
 }
 
 #check-btn {
@@ -254,7 +263,7 @@ body {
   font-size: 6rem;
   font-weight: 700;
   line-height: 1;
-  color: var(--ember);
+  color: var(--accent);
 }
 
 .error h2 {
@@ -282,7 +291,7 @@ body {
 }
 
 #terminal:focus-visible {
-  outline: 1px solid var(--ember);
+  outline: 1px solid var(--accent);
   outline-offset: -1px;
 }
 
@@ -305,6 +314,10 @@ body {
   padding: 4rem 1rem 3rem;
   text-align: center;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--accent) 5%, var(--ink)) 0%,
+    var(--ink) 25%,
+    var(--ink) 100%);
 }
 
 .landing .hero {
@@ -326,7 +339,8 @@ body {
 }
 
 .landing h1 .accent {
-  color: var(--ember);
+  color: var(--accent);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .landing section h2 {
@@ -371,15 +385,15 @@ body {
 }
 
 .landing .btn.primary {
-  background: var(--ember);
-  border: 1px solid var(--ember);
-  color: var(--ink);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #fff;
   font-weight: 600;
 }
 
 .landing .btn.primary:hover,
 .landing .btn.primary:focus-visible {
-  color: var(--ink);
+  color: #fff;
   outline: 1px solid var(--paper);
   outline-offset: 2px;
 }
@@ -406,7 +420,7 @@ body {
 }
 
 .landing .term-bar .live {
-  color: var(--ember);
+  color: var(--accent);
 }
 
 .landing .term pre {
@@ -429,7 +443,7 @@ body {
 }
 
 .landing .term .ok {
-  color: var(--ember);
+  color: var(--accent);
 }
 
 .landing .about,
@@ -453,7 +467,7 @@ body {
 }
 
 .landing .about ul span {
-  color: var(--ember);
+  color: var(--accent);
   font-family: var(--mono);
 }
 
@@ -475,7 +489,7 @@ body {
 .landing .steps .n {
   font-family: var(--mono);
   font-size: 0.75rem;
-  color: var(--ember);
+  color: var(--accent);
   flex: 0 0 1.75rem;
 }
 
@@ -529,7 +543,7 @@ body {
 }
 
 .landing .sheet .ok {
-  color: var(--ember);
+  color: var(--accent);
 }
 
 .landing .tiers {
@@ -567,7 +581,7 @@ body {
 }
 
 .landing .tier h3 .live {
-  color: var(--ember);
+  color: var(--accent);
 }
 
 .landing .tier p {
