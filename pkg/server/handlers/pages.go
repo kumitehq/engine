@@ -11,19 +11,21 @@ func (h Handler) Landing(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) App(w http.ResponseWriter, r *http.Request) {
-	// ?task= selects the rendered drill (runbook + buttons); the live
-	// terminal reattaches to the same container, so switching drills is
-	// just a page load. Default stays linux-1. Fixtures per drill
-	// (pre-loaded broken state) come later with the WS-side ?task=.
-	id := r.URL.Query().Get("task")
-	if id == "" {
-		id = "linux-1"
+	// Progress corridor: read sealed cookie, fallback to linux-1.
+	// Drop ?task= query to prevent bypass.
+	id := "linux-1"
+	if cookie, err := r.Cookie("tpg-progress"); err == nil {
+		if unsealed, ok := unsealCookie(cookie.Value); ok {
+			id = unsealed
+		}
 	}
+
 	s, err := h.scenarios.Get(id)
 	if err != nil {
-		h.NotFound(w, r) // TODO
+		h.NotFound(w, r)
 		return
 	}
+
 	render(w, "pages/app.gohtml", m{"task": s.Task(), "hintTotal": len(s.Hints)})
 }
 

@@ -17,14 +17,17 @@
   <hr />
   <div id="verdict"></div>
   {{ if .task.Checkable }}
-  <button
-    id="check-btn"
-    type="button"
-    hx-post="/app/task/{{ .task.ID }}/check"
-    hx-target="#verdict"
-    hx-swap="innerHTML"
-    hx-sync="this:drop"
-  >Check my work</button>
+  <div id="check-container">
+    <button
+      id="check-btn-main"
+      type="button"
+      hx-post="/app/task/{{ .task.ID }}/check"
+      hx-vals='js:{token: localStorage.getItem("tpg-session")}'
+      hx-target="#verdict"
+      hx-swap="innerHTML"
+      hx-sync="this:drop"
+    >Check my work</button>
+  </div>
   {{ end }}
 </aside>
 {{ end }}

@@ -40,7 +40,7 @@ const initTerminal = () => {
       selectionBackground: "#33467c",
       black: "#15161e",
       red: "#f7768e",
-      green: "#9ece6a",
+      green: "#00895a",
       yellow: "#e0af68",
       blue: "#7aa2f7",
       magenta: "#bb9af7",

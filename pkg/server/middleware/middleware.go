@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"time"
@@ -95,6 +96,19 @@ func SetHeader(key, value string) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// SessionToken will extract a session token from the request
+// and set it on the request context.
+func SessionToken(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		token := r.FormValue("token")
+		if token == "" {
+			token = r.URL.Query().Get("token")
+		}
+		ctx := context.WithValue(r.Context(), Key("token"), token)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
 }
 
 // func NoCache(next http.Handler) http.Handler {

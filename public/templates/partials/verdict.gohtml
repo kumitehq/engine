@@ -1,12 +1,16 @@
 {{ define "verdict" }}
 {{ if .valid }}
-<div class="verdict solved">Solved — nice work.</div>
+<div id="check-container" hx-swap-oob="true">
+  <div class="verdict solved">Solved — nice work.</div>
+  {{ if .nextID }}
+  <form hx-post="/app/task/{{ .taskID }}/next" hx-vals='js:{token: localStorage.getItem("tpg-session")}' style="display: inline;">
+    <button id="check-btn-next" class="btn primary">Next stage →</button>
+  </form>
+  {{ else }}
+  <button id="check-btn-done" type="button" disabled>Path complete.</button>
+  {{ end }}
+</div>
 {{ else }}
 <div class="verdict open">Not yet — keep going.</div>
-{{ end }}
-{{ if and .valid .nextID }}
-<a id="check-btn" class="btn" hx-swap-oob="true" href="/app?task={{ .nextID }}">Next stage →</a>
-{{ else if .valid }}
-<button id="check-btn" type="button" hx-swap-oob="true" disabled>Path complete.</button>
 {{ end }}
 {{ end }}

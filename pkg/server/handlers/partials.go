@@ -1,6 +1,36 @@
 package handlers
 
-import "net/http"
+import (
+	"net/http"
+)
+
+func (h Handler) Continue(w http.ResponseWriter, r *http.Request) {
+	solved, status := h.verdict(r)
+	if !solved {
+		w.WriteHeader(status)
+		return
+	}
+
+	cur := r.PathValue("id")
+	next := h.scenarios.NextInPath(cur)
+	if next == nil {
+		// end of path
+		w.WriteHeader(http.StatusConflict)
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "tpg-progress",
+		Value:    sealCookie(next.ID),
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   86400 * 7, // 1 week
+	})
+
+	w.Header().Set("HX-Redirect", "/app")
+	w.WriteHeader(http.StatusNoContent)
+}
 
 func (h Handler) GetHintPartial(w http.ResponseWriter, r *http.Request) {
 	taskID := r.PathValue("id")

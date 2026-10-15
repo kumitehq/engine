@@ -7,7 +7,7 @@
   --edge: #232839;     /* hint wash */
   --paper: #c0caf5;    /* night fg */
   --accent: #00895a;   /* jade green — the one accent */
-  --faint: #565f89;    /* night comment — secondary text */
+  --faint: #7a86b4;    /* lightened from #565f89 for better contrast */
   --alarm: #f7768e;    /* night red — errors only */
   --sel: #33467c;      /* night bg_visual — selection */
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -35,7 +35,76 @@ body {
   line-height: 1.6;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-x: hidden;
+}
+
+/* navigation bar */
+.nav-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background: transparent !important;
+  border-bottom: none !important;
+  font-family: system-ui, -apple-system, sans-serif;
+  position: relative;
+  z-index: 10;
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+}
+
+.logo-img {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.logo-text {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--paper);
+  letter-spacing: -0.02em;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: var(--faint);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.nav-links a:hover {
+  color: var(--paper);
+}
+
+.nav-btn {
+  background: var(--accent);
+  color: #fff !important;
+  padding: 0.4rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  font-weight: 600 !important;
+}
+
+.nav-btn:hover {
+  background: var(--accent);
+  color: #fff !important;
+  outline: 1px solid var(--paper);
+  outline-offset: 2px;
 }
 
 /* thin chrome bars as floating panels */
@@ -314,14 +383,11 @@ body > .statusbar {
   padding: 4rem 1rem 3rem;
   text-align: center;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: linear-gradient(to bottom,
-    color-mix(in srgb, var(--accent) 5%, var(--ink)) 0%,
-    var(--ink) 25%,
-    var(--ink) 100%);
+  background: transparent;
 }
 
 .landing .hero {
-  max-width: 44rem;
+  max-width: 56rem;
 }
 
 /* flex items in a scroll container can still shrink: pin every section
@@ -340,7 +406,11 @@ body > .statusbar {
 
 .landing h1 .accent {
   color: var(--accent);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.landing h1 .accent-alt {
+  color: var(--accent-alt);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--accent-alt) 35%, transparent);
 }
 
 .landing section h2 {
@@ -357,10 +427,50 @@ body > .statusbar {
 }
 
 .landing .hero > p {
-  color: var(--faint);
+  color: var(--paper);
   font-size: 1rem;
   max-width: 34rem;
   margin: 0 auto 1.5rem;
+  opacity: 0.9;
+}
+
+.landing .trust {
+  color: var(--paper);
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin: -0.5rem auto 1.5rem;
+  max-width: 44rem;
+  opacity: 0.8;
+}
+
+.landing .journey {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin: 1rem auto 2rem;
+  font-size: 0.85rem;
+  color: var(--faint);
+}
+
+.landing .journey .step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.2rem;
+}
+
+.landing .journey .step strong {
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.landing .hero > p {
+  color: var(--paper);
+  font-size: 1rem;
+  max-width: 34rem;
+  margin: 0 auto 1.5rem;
+  opacity: 0.9;
 }
 
 .landing .stats {
@@ -387,13 +497,13 @@ body > .statusbar {
 .landing .btn.primary {
   background: var(--accent);
   border: 1px solid var(--accent);
-  color: #fff;
+  color: #fff !important;
   font-weight: 600;
 }
 
 .landing .btn.primary:hover,
 .landing .btn.primary:focus-visible {
-  color: #fff;
+  color: #fff !important;
   outline: 1px solid var(--paper);
   outline-offset: 2px;
 }
@@ -447,9 +557,10 @@ body > .statusbar {
 }
 
 .landing .about,
-.landing .pricing {
+.landing .pricing,
+.landing .scenarios {
   width: 100%;
-  max-width: 44rem;
+  max-width: 56rem;
 }
 
 .landing .about {
@@ -597,4 +708,112 @@ body > .statusbar {
 .landing footer {
   color: var(--faint);
   font-size: 0.75rem;
+}
+
+/* Product Mockups: CSS-based "screenshots" for a high-end feel */
+.landing .mock-window {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+  overflow: hidden;
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+}
+
+.landing .mock-header {
+  background: #1c212b;
+  padding: 0.6rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-bottom: 1px solid var(--edge);
+}
+
+.landing .mock-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.landing .dot-r { background: #ff5f56; }
+.landing .dot-y { background: #ffbd2e; }
+.landing .dot-g { background: #27c93f; }
+
+.landing .mock-body {
+  display: flex;
+  height: 420px;
+  background: var(--ink);
+}
+
+.landing .mock-sidebar {
+  width: 260px;
+  border-right: 1px solid var(--edge);
+  padding: 1.25rem;
+  font-size: 0.75rem;
+  color: var(--faint);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.landing .mock-main {
+  flex: 1;
+  padding: 1.5rem;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--paper);
+  overflow: hidden;
+}
+
+.landing .mock-line {
+  margin-bottom: 0.5rem;
+  display: flex;
+  gap: 0.5rem;
+  line-height: 1.5;
+}
+
+.landing .mock-cmd { color: #00895a; font-weight: 600; }
+.landing .mock-dir { color: #7aa2f7; }
+.landing .mock-res { color: var(--paper); opacity: 0.8; }
+.landing .mock-ok { color: var(--accent); font-weight: 700; }
+
+
+.landing .scenarios {
+  width: 100%;
+  max-width: 44rem;
+  text-align: center;
+}
+
+.landing .scenarios .grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.landing .scenarios .card {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  text-align: left;
+  transition: border-color 0.2s ease;
+}
+
+.landing .scenarios .card:hover {
+  border-color: var(--accent);
+}
+
+.landing .scenarios .card strong {
+  display: block;
+  color: var(--paper);
+  font-size: 0.9rem;
+  margin-bottom: 0.4rem;
+}
+
+.landing .scenarios .card p {
+  color: var(--faint);
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
