@@ -19,14 +19,16 @@ func (h Handler) Continue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.SetCookie(w, &http.Cookie{
+	c := &http.Cookie{
 		Name:     "tpg-progress",
-		Value:    sealCookie(next.ID),
 		Path:     "/",
+		Value:    h.sealer.Seal(next.ID),
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   86400 * 7, // 1 week
-	})
+	}
+
+	http.SetCookie(w, c)
 
 	w.Header().Set("HX-Redirect", "/app")
 	w.WriteHeader(http.StatusNoContent)

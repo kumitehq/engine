@@ -1,4 +1,4 @@
-package tools
+package utils
 
 import (
 	"crypto/rand"
@@ -6,9 +6,6 @@ import (
 	"regexp"
 )
 
-// validResumeToken bounds session tokens: long hex only, so the id is
-// unguessable (it doubles as the resume capability) and safe for
-// docker --name. Anything else gets a fresh server-side id (no resume).
 var tokenRx = regexp.MustCompile(`^[0-9a-fA-F]{8,64}$`)
 
 // NewToken returns an unguessable random hex token (16 bytes = 128 bits).

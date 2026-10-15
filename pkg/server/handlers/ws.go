@@ -9,7 +9,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/tjblackheart/tpg/pkg/container"
 	"github.com/tjblackheart/tpg/pkg/proxy"
-	"github.com/tjblackheart/tpg/pkg/tools"
+	"github.com/tjblackheart/tpg/pkg/utils"
 )
 
 // dim parses a dimension query param, clamped to a sane range.
@@ -41,8 +41,8 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	// Resume token doubles as the session id (client-generated, validated
 	// above). Same token + live shell = reattach, no new container.
 	token := r.URL.Query().Get("resume")
-	if !tools.ValidToken(token) {
-		token = tools.NewToken()
+	if !utils.ValidToken(token) {
+		token = utils.NewToken()
 	}
 
 	// Terminal dimensions from the browser (fit at connect). They sync

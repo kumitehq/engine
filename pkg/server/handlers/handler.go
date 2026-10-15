@@ -1,11 +1,7 @@
 package handlers
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
-	"fmt"
 	"net/http"
 	"path/filepath"
 	"strconv"
@@ -15,21 +11,23 @@ import (
 	"github.com/tjblackheart/tpg/pkg/scenario"
 	"github.com/tjblackheart/tpg/pkg/server/middleware"
 	"github.com/tjblackheart/tpg/pkg/session"
-	"github.com/tjblackheart/tpg/pkg/tools"
+	"github.com/tjblackheart/tpg/pkg/utils"
 	"github.com/tjblackheart/tpg/public"
 )
 
 type m map[string]any
 
-// Progress sealed cookie: "id.mac" where mac is HMAC-SHA256(id, secret)
-var progressSecret = []byte("tpg-progress-secret-2026")
-
 type Handler struct {
 	manager   *session.Manager
 	scenarios scenario.Scenarios
+	secret    string
+	sealer    *utils.ValueSealer
 }
 
-var log = logger.New("handlers")
+var (
+	log    = logger.New("handlers")
+	secret = utils.Env("TP_SECRET", utils.Secret())
+)
 
 func New(dataRoot string) *Handler {
 	if err := public.ParseTemplates(); err != nil {
@@ -44,6 +42,7 @@ func New(dataRoot string) *Handler {
 	return &Handler{
 		manager:   session.NewManager(20),
 		scenarios: s,
+		sealer:    utils.NewSealer([]byte(secret)),
 	}
 }
 
@@ -106,7 +105,7 @@ func (h Handler) verdict(r *http.Request) (bool, int) {
 
 	token, _ := r.Context().Value(middleware.Key("token")).(string)
 
-	if !tools.ValidToken(token) {
+	if !utils.ValidToken(token) {
 		log.Error("verdict: invalid session token")
 		return false, http.StatusBadRequest
 	}
@@ -118,24 +117,4 @@ func (h Handler) verdict(r *http.Request) (bool, int) {
 	}
 
 	return s.Validate(sess.Container), http.StatusOK
-}
-
-func sealCookie(id string) string {
-	mac := hmac.New(sha256.New, progressSecret)
-	mac.Write([]byte(id))
-	return fmt.Sprintf("%s.%s", id, hex.EncodeToString(mac.Sum(nil)))
-}
-
-func unsealCookie(sealed string) (string, bool) {
-	id, _, ok := strings.Cut(sealed, ".")
-	if !ok {
-		return "", false
-	}
-
-	expected := sealCookie(id)
-	if sealed != expected {
-		return "", false
-	}
-
-	return id, true
 }

@@ -6,7 +6,7 @@ import (
 	"github.com/alexedwards/flow"
 	"github.com/tjblackheart/tpg/pkg/server/handlers"
 	"github.com/tjblackheart/tpg/pkg/server/middleware"
-	"github.com/tjblackheart/tpg/pkg/tools"
+	"github.com/tjblackheart/tpg/pkg/utils"
 )
 
 type Mux struct {
@@ -25,7 +25,7 @@ func New() *Mux {
 		middleware.SessionToken,
 	)
 
-	h := handlers.New(tools.Env("TP_DATA_PATH", "var"))
+	h := handlers.New(utils.Env("TP_DATA_PATH", "var"))
 	m.HandleFunc("/", h.Landing, "GET")
 	m.HandleFunc("/app", h.App, "GET")
 	m.HandleFunc("/app/task/:id/hints/:n", h.GetHintPartial)

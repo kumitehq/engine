@@ -11,11 +11,9 @@ func (h Handler) Landing(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) App(w http.ResponseWriter, r *http.Request) {
-	// Progress corridor: read sealed cookie, fallback to linux-1.
-	// Drop ?task= query to prevent bypass.
 	id := "linux-1"
 	if cookie, err := r.Cookie("tpg-progress"); err == nil {
-		if unsealed, ok := unsealCookie(cookie.Value); ok {
+		if unsealed, ok := h.sealer.Unseal(cookie.Value); ok {
 			id = unsealed
 		}
 	}

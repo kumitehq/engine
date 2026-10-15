@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/tjblackheart/tpg/pkg/scenario"
-	"github.com/tjblackheart/tpg/pkg/tools"
+	"github.com/tjblackheart/tpg/pkg/utils"
 )
 
 // GetTask returns one task.
@@ -93,7 +93,7 @@ func (h Handler) ResetSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !tools.ValidToken(body["token"]) {
+	if !utils.ValidToken(body["token"]) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}

@@ -11,7 +11,7 @@ import (
 
 	"github.com/tjblackheart/tpg/pkg/logger"
 	"github.com/tjblackheart/tpg/pkg/server/mux"
-	"github.com/tjblackheart/tpg/pkg/tools"
+	"github.com/tjblackheart/tpg/pkg/utils"
 )
 
 type Server struct {
@@ -24,7 +24,7 @@ func Start() {
 	m := mux.New()
 
 	s := http.Server{
-		Addr:         tools.Env("TP_BIND_ADDR", "0.0.0.0:8000"),
+		Addr:         utils.Env("TP_BIND_ADDR", "0.0.0.0:8000"),
 		Handler:      m,
 		ReadTimeout:  5 * time.Minute,
 		WriteTimeout: 5 * time.Minute,
