@@ -32,7 +32,8 @@ const initTerminal = () => {
     drawBoldTextInBrightColors: true,
     fontSize: 13,
     lineHeight: 1.2,
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    fontFamily:
+      "ui-monospace, 'JetBrains Mono Regular', SFMono-Regular, Menlo, Consolas, monospace",
     theme: {
       background: "#16191e",
       foreground: "#c0caf5",
@@ -58,7 +59,7 @@ const initTerminal = () => {
   term.open(el);
   fit.fit();
   term.focus();
-  term.writeln("connecting...");
+  term.writeln("Connecting...");
 
   return { term, fit };
 };
@@ -66,7 +67,7 @@ const initTerminal = () => {
 const setConnectionStr = (live: boolean) => {
   const conn = $("conn");
   if (conn) {
-    conn.textContent = live ? "● live" : "● dead";
+    conn.textContent = live ? "● LIVE" : "● DEAD";
     conn.className = live ? "live" : "dead";
   }
 };

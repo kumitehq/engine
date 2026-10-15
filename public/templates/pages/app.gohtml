@@ -1,9 +1,13 @@
 {{ define "content" }}
 <div class="topbar">
-  <span> {{ .task.Title }} </span>
   <span>
-    <span id="hint-count">Hints 0/{{ .hintTotal }}</span>&nbsp;&nbsp;
-    <span id="conn" class="live">● LIVE</span>
+    <strong>
+      ➜ {{ .task.Path }}/{{ .task.Tier }}/{{ .task.Order }} $
+    </strong>
+  </span>
+  <span>
+    <span id="hint-count">Hints: 0/{{ .hintTotal }}</span> &middot;
+    Connection: <span id="conn" class="live">● live</span>
   </span>
 </div>
 <div class="workbench">
@@ -11,7 +15,7 @@
   <div id="terminal" tabindex="0"></div>
 </div>
 <div class="statusbar">
-  <span id="sess-info">sess — · ubuntu · 80×24</span>
+  <span id="sess-info"> ? </span>
   <span>
     <button
       id="reset-btn"
