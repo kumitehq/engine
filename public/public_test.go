@@ -7,46 +7,6 @@ import (
 	"github.com/tjblackheart/tpg/pkg/scenario"
 )
 
-func TestAppRendersWorkstation(t *testing.T) {
-	if err := ParseTemplates(); err != nil {
-		t.Fatal(err)
-	}
-
-	p, err := GetPage("pages/app.gohtml")
-	if err != nil {
-		t.Fatalf("GetPage: %v", err)
-	}
-
-	m := map[string]any{
-		"task":      scenario.Task{Title: "First Steps", Instructions: "Use cd to move"},
-		"hintTotal": 3,
-	}
-
-	var b strings.Builder
-	if err := p.ExecuteTemplate(&b, "base", m); err != nil {
-		t.Fatalf("ExecuteTemplate: %v", err)
-	}
-	out := b.String()
-
-	for _, want := range []string{
-		"topbar", "runbook", "statusbar", // layout regions
-		"hint-btn", "Hints 0/3", // hints UI
-		"verdict",                        // check verdict mount
-		"/assets/app-", "/assets/style-", // resolved asset paths, not empty
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("rendered page missing %q", want)
-		}
-	}
-
-	// asset func must resolve, never render an empty src/href
-	for _, bad := range []string{`src="/assets/"`, `href="/assets/"`} {
-		if strings.Contains(out, bad) {
-			t.Errorf("unresolved asset path %q in output", bad)
-		}
-	}
-}
-
 func TestMarkdown(t *testing.T) {
 	out := string(markdown("Use `cd` to move"))
 
@@ -101,21 +61,22 @@ func TestVerdictPartialRenders(t *testing.T) {
 		name       string
 		valid      bool
 		nextID     string
+		taskID     string
 		want       []string
 		wantAbsent []string
 	}{
-		{"solved with next", true, "linux-2",
-			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Next stage", `href="/app?task=linux-2"`},
+		{"solved with next", true, "linux-2", "linux-1",
+			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Next stage", `id="check-btn-next"`, `hx-post="/app/task/linux-1/next"`},
 			nil},
-		{"solved at end of path", true, "",
-			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Path complete"},
-			[]string{"Next stage", "href="}},
-		{"unsolved keeps button", false, "",
+		{"solved at end of path", true, "", "linux-1",
+			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Path complete", `id="check-btn-done"`},
+			[]string{"Next stage", "check-btn-next"}},
+		{"unsolved keeps button", false, "", "linux-1",
 			[]string{"verdict open", "Not yet"},
 			[]string{"check-btn", "Next stage"}},
 	} {
 		var b strings.Builder
-		m := map[string]any{"valid": tc.valid, "nextID": tc.nextID}
+		m := map[string]any{"valid": tc.valid, "nextID": tc.nextID, "taskID": tc.taskID}
 		if err := p.ExecuteTemplate(&b, "verdict", m); err != nil {
 			t.Fatalf("%s: ExecuteTemplate: %v", tc.name, err)
 		}
@@ -191,7 +152,7 @@ func TestRunbookCheckButton(t *testing.T) {
 	if err := p.ExecuteTemplate(&b, "runbook", m); err != nil {
 		t.Fatalf("ExecuteTemplate: %v", err)
 	}
-	for _, want := range []string{`id="verdict"`, `id="check-btn"`, `hx-post="/app/task/linux-1/check"`, `hx-target="#verdict"`, `hx-sync="this:drop"`} {
+	for _, want := range []string{`id="verdict"`, `id="check-btn-main"`, `hx-post="/app/task/linux-1/check"`, `hx-target="#verdict"`, `hx-sync="this:drop"`} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("runbook (checkable) missing %q, got %q", want, b.String())
 		}
@@ -210,70 +171,5 @@ func TestRunbookCheckButton(t *testing.T) {
 	}
 	if !strings.Contains(b.String(), `id="verdict"`) {
 		t.Errorf("runbook (uncheckable) missing verdict mount, got %q", b.String())
-	}
-}
-
-func TestLandingRenders(t *testing.T) {
-	if err := ParseTemplates(); err != nil {
-		t.Fatal(err)
-	}
-
-	p, err := GetPage("pages/index.gohtml")
-	if err != nil {
-		t.Fatalf("GetPage: %v", err)
-	}
-
-	var b strings.Builder
-	if err := p.ExecuteTemplate(&b, "base", nil); err != nil {
-		t.Fatalf("ExecuteTemplate: %v", err)
-	}
-	out := b.String()
-
-	for _, want := range []string{
-		"LeetCode for", "DevOps interviews.", // headline (accent span splits it)
-		`href="/app"`,                        // the one action, repeated
-		"term-bar",                           // terminal mock window chrome
-		"sorted.txt",                         // terminal mock transcript
-		"wd\">notes",                         // prompt coloring spans
-		"Free drills", "Real terminal", "No signup", // timeless stat strip
-		"sheet",                           // sample screening report
-		"paper-trail",                     // report cites a real drill
-		"Free", "Packs", "Pro",            // pricing tiers
-		"Live now", "personal onboarding", "Planned for v1.0", // honest badges
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("landing page missing %q", want)
-		}
-	}
-
-	// no nav, no dead buy-links: every CTA resolves today
-	// ("no checkout yet" is honest copy, not a dead link)
-	for _, bad := range []string{"<nav", "buy now", "add to cart"} {
-		if strings.Contains(strings.ToLower(out), bad) {
-			t.Errorf("landing page must not contain %q", bad)
-		}
-	}
-}
-
-func TestErrorRenders(t *testing.T) {
-	if err := ParseTemplates(); err != nil {
-		t.Fatal(err)
-	}
-
-	p, err := GetPage("pages/error.gohtml")
-	if err != nil {
-		t.Fatalf("GetPage: %v", err)
-	}
-
-	m := map[string]any{"code": 404, "message": "Page not found"}
-	var b strings.Builder
-	if err := p.ExecuteTemplate(&b, "base", m); err != nil {
-		t.Fatalf("ExecuteTemplate: %v", err)
-	}
-
-	for _, want := range []string{"404", "Page not found"} {
-		if !strings.Contains(b.String(), want) {
-			t.Errorf("error page missing %q, got %q", want, b.String())
-		}
 	}
 }

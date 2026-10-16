@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 )
+
 func TestPoolDonePopFIFO(t *testing.T) {
 	p := NewPool(3)
 

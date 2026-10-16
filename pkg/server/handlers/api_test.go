@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -8,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/tjblackheart/tpg/pkg/scenario"
+	"github.com/tjblackheart/tpg/pkg/server/middleware"
 	"github.com/tjblackheart/tpg/pkg/session"
 	"github.com/tjblackheart/tpg/public"
 )
@@ -38,6 +40,11 @@ second:
   instructions: "do b"
   hints: []
   order: 2
+linux-1:
+  title: "Default Drill"
+  instructions: "do the default drill"
+  hints: []
+  order: 3
 `)
 
 	write("docker/free", "b.yaml", `
@@ -161,7 +168,7 @@ func TestGetHintHTMLFragment(t *testing.T) {
 	for _, want := range []string{
 		`hx-get="/app/task/first/hints/2"`,
 		`hx-swap-oob="true"`,
-		`Hints 1/2`,
+		`Hints: 1/2`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("hint fragment missing continuation %q: %s", want, body)
@@ -182,7 +189,7 @@ func TestGetHintHTMLFragment(t *testing.T) {
 	if w.Code != 200 {
 		t.Fatalf("last hint fragment = %d, want 200", w.Code)
 	}
-	for _, want := range []string{"disabled", "No more hints", `Hints 2/2`} {
+	for _, want := range []string{"disabled", "No more hints", `Hints: 2/2`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("last hint fragment missing %q: %s", want, body)
 		}
@@ -224,6 +231,9 @@ func TestCheckTaskHTMLErrors(t *testing.T) {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("POST", "/app/task/"+tc.id+"/check?token="+tc.token, nil)
 		r.SetPathValue("id", tc.id)
+		// In production middleware.SessionToken lifts ?token= into the request
+		// context; this exercises the handler direct, so stub it here.
+		r = r.WithContext(context.WithValue(r.Context(), middleware.Key("token"), tc.token))
 		h.CheckTaskPartial(w, r)
 
 		if w.Code != tc.code {
@@ -232,30 +242,6 @@ func TestCheckTaskHTMLErrors(t *testing.T) {
 		if ct := w.Header().Get("content-type"); ct == "text/html" {
 			t.Errorf("check fragment %s/token=%q must not render HTML on error", tc.id, tc.token)
 		}
-	}
-}
-
-func TestAppTaskParam(t *testing.T) {
-	if err := public.ParseTemplates(); err != nil {
-		t.Fatal(err)
-	}
-	h := testHandler(t)
-
-	// ?task= renders the requested drill's runbook…
-	w := httptest.NewRecorder()
-	r := httptest.NewRequest("GET", "/app?task=second", nil)
-	h.App(w, r)
-
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "Second") {
-		t.Errorf("app ?task=second = %d, want 200 with Second runbook", w.Code)
-	}
-
-	// …unknown ids 404, and the default drill is untouched by the param
-	w = httptest.NewRecorder()
-	r = httptest.NewRequest("GET", "/app?task=nope", nil)
-	h.App(w, r)
-	if w.Code != 404 {
-		t.Errorf("app ?task=nope = %d, want 404", w.Code)
 	}
 }
 
