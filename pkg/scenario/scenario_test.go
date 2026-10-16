@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -202,6 +203,68 @@ docker-1:
 	}
 	if next := s.NextInPath("missing"); next != nil {
 		t.Errorf("NextInPath(missing) = %v, want nil", next.ID)
+	}
+}
+
+func TestMissingCommands(t *testing.T) {
+	lines := []string{
+		"cd /workspace",
+		"mkdir notes && cd notes",
+		"FOO=1 echo hello playground",
+		"cp a b",
+		"  mv b c  ",
+		"wc -l < sorted.txt",
+		"",
+		"grep -rn needle /workspace",
+	}
+
+	tests := []struct {
+		name     string
+		required []string
+		lines    []string
+		want     []string
+	}{
+		{
+			name:     "every required command seen",
+			required: []string{"mkdir", "echo", "cp", "mv", "wc", "grep"},
+			lines:    lines,
+			want:     nil,
+		},
+		{
+			name:     "unseen commands are reported, in scenario order",
+			required: []string{"mkdir", "sort", "rm"},
+			lines:    lines,
+			want:     []string{"sort", "rm"},
+		},
+		{
+			name:     "flags and arguments never change the verdict",
+			required: []string{"sed"},
+			lines:    []string{"sed -i 's/a/b/' lines.txt"},
+			want:     nil,
+		},
+		{
+			name:     "no requirements means nothing is missing",
+			required: nil,
+			lines:    []string{"ls"},
+			want:     nil,
+		},
+		{
+			name:     "nothing captured misses everything required",
+			required: []string{"cp", "rm"},
+			lines:    nil,
+			want:     []string{"cp", "rm"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &Scenario{RequiredCommands: tt.required}
+			got := s.MissingCommands(tt.lines)
+
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("MissingCommands(%v) = %v, want %v", tt.lines, got, tt.want)
+			}
+		})
 	}
 }
 

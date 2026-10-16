@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/tjblackheart/tpg/pkg/container"
 	"github.com/tjblackheart/tpg/pkg/logger"
@@ -16,9 +17,10 @@ import (
 )
 
 type (
-	// Scenario defines a terminal exercise.
-	// ID comes from the YAML map key, never from the document itself —
-	// one identifier per task, no duplication to drift.
+	// Scenario defines one exercise.
+	// ID is derived from the YAML map key, never from the document itself, so
+	// there is one identifier per task and no duplication to drift.
+	// TODO: refactor to DB storage and define on import.
 	Scenario struct {
 		ID               string   `yaml:"-" json:"id"`
 		Title            string   `yaml:"title" json:"title"`
@@ -27,8 +29,7 @@ type (
 		RequiredCommands []string `yaml:"required_commands" json:"required_commands"`
 		Checks           []Check  `yaml:"checks" json:"-"`
 		Order            int      `yaml:"order" json:"order"`
-		// Path and Tier are derived from location (root/<path>/<tier>/),
-		// never typed — premium content can never leak into free by typo.
+		// Path and Tier are derived from location, i.e. "root/<path>/<tier>"
 		Path string `yaml:"-" json:"path"`
 		Tier string `yaml:"-" json:"tier"`
 	}
@@ -36,7 +37,7 @@ type (
 	Scenarios []Scenario
 
 	// Task defines one scenario to be handled by the user.
-	// It deliberately leaves out all stuff one could cheat with.
+	// It only contains data needed to get started, but not the solution.
 	Task struct {
 		ID           string `json:"id"`
 		Title        string `json:"title"`
@@ -45,6 +46,7 @@ type (
 		// Checkable reports whether the task has anything to check: the
 		// frontend shows the check button only then (unchecked tasks would
 		// always read valid).
+		// TODO: as of now every task is checkable. still needed?
 		Checkable bool   `json:"checkable"`
 		Path      string `json:"path"`
 		Order     int    `json:"order"`
@@ -75,11 +77,13 @@ type (
 		Total int    `json:"total"`
 	}
 
+	// Check defines what is needed to verdict a scenario.
 	Check struct {
 		Run    []string `yaml:"run"`
 		Equals string   `yaml:"equals"`
 	}
 
+	// Verdict is the end result on check.
 	Verdict struct {
 		Valid bool `json:"valid"`
 	}
@@ -97,7 +101,7 @@ var (
 // are load errors: content mistakes must fail startup, not ship silently.
 func Load(rootDir string) (Scenarios, error) {
 	var scenarios Scenarios
-	lookup = make(map[string]int) // reset: Load must be repeatable (tests)
+	lookup = make(map[string]int) // reset for tests
 
 	err := filepath.WalkDir(rootDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(path) != ".yaml" {
@@ -127,8 +131,6 @@ func Load(rootDir string) (Scenarios, error) {
 				return fmt.Errorf("duplicate scenario id %q (%s)", s.ID, path)
 			}
 
-			// path and tier come from location only — never typed, so
-			// premium content can never leak into free by typo.
 			p, tier, err := dirTier(rootDir, path)
 			if err != nil {
 				return err
@@ -220,30 +222,96 @@ func (s Scenario) Summary() Summary {
 	}
 }
 
-func (s Scenario) Validate(c *container.Container) bool {
+// ValidateSolution validates a scenario solution in a given container.
+func (s Scenario) ValidateSolution(c *container.Container) bool {
 	if c == nil {
 		log.Warnf("validate: container is nil, cannot validate")
 		return false
 	}
 
 	for _, check := range s.Checks {
-		// log.Infof("running check: '%s'", strings.Join(check.Run, " "))
 		out, err := c.ExecNoninteractive(check.Run...).CombinedOutput()
 		if err != nil {
-			// log.Errorf("check failed: %v", err)
 			return false
 		}
 
 		if check.Equals != "" {
-			// log.Infof("running check: equals '%s'", check.Equals)
 			out = []byte(strings.Trim(string(out), " \r\n\t"))
 			if !bytes.Equal([]byte(check.Equals), out) {
-				// log.Errorf("failed: got %v, want %v", out, check.Equals)
 				return false
 			}
 		}
 	}
 
+	return true
+}
+
+// MissingCommands returns the required commands that never appear in the
+// captured input lines. A requirement is met by the command word alone:
+// flags, paths and arguments are ignored, so any invocation counts. A line
+// may hold several simple commands (shell separators split it), and leading
+// VAR=value assignments are skipped to reach the command.
+//
+// Advisory only: the verdict is the end-state checks (ValidateSolution).
+// This feeds the "you got there without ..." note, it never gates.
+func (s Scenario) MissingCommands(lines []string) []string {
+	if len(s.RequiredCommands) == 0 {
+		return nil
+	}
+
+	seen := make(map[string]struct{})
+	for _, line := range lines {
+		for _, cmd := range commandWords(line) {
+			seen[cmd] = struct{}{}
+		}
+	}
+
+	var missed []string
+	for _, req := range s.RequiredCommands {
+		req = strings.TrimSpace(req)
+		if req == "" {
+			continue
+		}
+		if _, ok := seen[req]; !ok {
+			missed = append(missed, req)
+		}
+	}
+
+	return missed
+}
+
+// commandWords extracts the command word of every simple command in a line.
+// Shell separators split a line into simple commands; a leading run of
+// VAR=value assignments is discarded, since the command follows them.
+func commandWords(line string) []string {
+	var words []string
+
+	for _, part := range strings.FieldsFunc(line, func(r rune) bool {
+		return r == '\n' || r == ';' || r == '|' || r == '&'
+	}) {
+		fields := strings.Fields(part)
+		for len(fields) > 0 && isAssignment(fields[0]) {
+			fields = fields[1:]
+		}
+		if len(fields) > 0 {
+			words = append(words, fields[0])
+		}
+	}
+
+	return words
+}
+
+// isAssignment reports whether f is a leading VAR=value assignment.
+func isAssignment(f string) bool {
+	name, _, ok := strings.Cut(f, "=")
+	if !ok || name == "" {
+		return false
+	}
+	for _, r := range name {
+		if r != '_' && !unicode.IsLetter(r) && !unicode.IsDigit(r) {
+			return false
+		}
+	}
 	return true
 }
 
@@ -267,8 +335,7 @@ func (s Scenarios) Summaries() []Summary {
 	return out
 }
 
-// Paths returns path metadata derived from loaded scenarios, sorted by
-// id. Titles are title-cased ids — no separate registry to drift.
+// Paths returns path metadata derived from loaded scenarios, sorted by id.
 func (s Scenarios) Paths() []Path {
 	counts := make(map[string]int)
 	for _, sc := range s {
@@ -291,8 +358,7 @@ func (s Scenarios) Paths() []Path {
 	return out
 }
 
-// ByPath returns the scenarios of one path ordered for progression
-// (order ascending, id tie-break).
+// ByPath returns the scenarios of one path ordered for progression.
 func (s Scenarios) ByPath(path string) Scenarios {
 	var out Scenarios
 	for _, sc := range s {

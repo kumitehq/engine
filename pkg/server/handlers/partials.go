@@ -5,8 +5,8 @@ import (
 )
 
 func (h Handler) Continue(w http.ResponseWriter, r *http.Request) {
-	solved, status := h.verdict(r)
-	if !solved {
+	result, status := h.verdict(r)
+	if !result.solved {
 		w.WriteHeader(status)
 		return
 	}
@@ -29,6 +29,10 @@ func (h Handler) Continue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.SetCookie(w, c)
+
+	// Advance: drop the drill's captured commands so the next drill's
+	// solve note starts from its own typing.
+	h.resetLines(r)
 
 	w.Header().Set("HX-Redirect", "/app")
 	w.WriteHeader(http.StatusNoContent)
@@ -54,14 +58,14 @@ func (h Handler) GetHintPartial(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
-	valid, code := h.verdict(r)
+	result, code := h.verdict(r)
 	if code != http.StatusOK {
 		w.WriteHeader(code)
 		return
 	}
 
 	var nextID string
-	if valid {
+	if result.solved {
 		if n := h.scenarios.NextInPath(r.PathValue("id")); n != nil {
 			nextID = n.ID
 		}
@@ -69,8 +73,9 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("content-type", "text/html")
 	renderPartial(w, "partials/verdict.gohtml", m{
-		"valid":  valid,
-		"nextID": nextID,
-		"taskID": r.PathValue("id"),
+		"valid":   result.solved,
+		"missing": result.missing,
+		"nextID":  nextID,
+		"taskID":  r.PathValue("id"),
 	})
 }

@@ -33,23 +33,22 @@ func Start() {
 	log.Infof("Starting server on %s", s.Addr)
 
 	go func() {
-		if err := s.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Fatalf("serve: %v", err)
+		sigC := make(chan os.Signal, 1)
+		signal.Notify(sigC, syscall.SIGINT, syscall.SIGTERM)
+
+		sig := <-sigC
+		log.Infof("got %v, shutting down", sig)
+
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		m.Handlers.Shutdown()
+		if err := s.Shutdown(ctx); err != nil {
+			log.Errorf("shutdown: %v", err)
 		}
 	}()
 
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
-
-	v := <-sig
-	log.Infof("got %v, shutting down", v)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	if err := s.Shutdown(ctx); err != nil {
-		log.Errorf("shutdown: %v", err)
+	if err := s.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatalf("start: %v", err)
 	}
-
-	m.Handlers.Shutdown()
 }

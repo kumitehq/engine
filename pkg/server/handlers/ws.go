@@ -66,7 +66,7 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 // serveResume pipes a new connection onto a live shell for token.
 // Reports whether it resumed (false = no live shell, caller goes fresh).
 func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token string) bool {
-	s, epoch, prev, ok := h.manager.Reattach(token, conn)
+	sess, epoch, prev, ok := h.manager.Reattach(token, conn)
 	if !ok {
 		return false
 	}
@@ -81,9 +81,11 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token st
 	// Ctrl+L reprints the prompt without executing anything — no history
 	// entry, no log noise. Reliable now: the session pump is the only
 	// master reader, so no stale reader can eat the redraw.
-	_, _ = s.Master.Write([]byte{0x0c})
-	proxy.WriteLoop(ctx, conn, s.Master)
+	_, _ = sess.Master.Write([]byte{0x0c})
+
+	proxy.WriteLoop(ctx, conn, sess.Master, sess.AppendLine)
 	h.manager.Detach(token, epoch)
+
 	return true
 }
 
@@ -142,6 +144,6 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 	}()
 
 	h.manager.PumpShell(sess)
-	proxy.WriteLoop(ctx, conn, master)
+	proxy.WriteLoop(ctx, conn, master, sess.AppendLine)
 	h.manager.Detach(token, epoch)
 }

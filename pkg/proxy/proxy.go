@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
+	"strings"
+	"unicode"
 
 	"github.com/coder/websocket"
 	"github.com/creack/pty/v2"
@@ -17,7 +20,10 @@ const (
 	ptyCols = 80
 )
 
-var log = logger.New("proxy")
+var (
+	log        = logger.New("proxy")
+	charFilter = regexp.MustCompile(`\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))`)
+)
 
 // Proxy tunnels a *exec.Cmd between a host-side PTY and a
 // WebSocket connection. The command is expected to run attached to the
@@ -41,29 +47,79 @@ func New(cmd *exec.Cmd, rows, cols uint16) *Proxy {
 }
 
 // WriteLoop forwards browser input to an already-running master until the
-// connection dies. Reading is owned by the session pump — never read the
+// connection dies. Reading is owned by the session pump. Never read the
 // master here, or output splits across readers.
-func WriteLoop(ctx context.Context, ws *websocket.Conn, master *os.File) {
-	lastLine := ""
+func WriteLoop(ctx context.Context, ws *websocket.Conn, master *os.File, onRecv func(string)) {
+	var buf lineBuffer
+
 	for {
 		_, msg, err := ws.Read(ctx)
-		// TODO: clean, trim, validate, verdict
-		if len(msg) > 0 {
-			if msg[0] != '\r' {
-				lastLine += string(msg)
-			} else {
-				log.Infof("got line: %s", lastLine)
-				lastLine = ""
-			}
-		}
-
 		if err != nil {
 			return
 		}
+
+		for _, line := range buf.feed(msg) {
+			onRecv(line)
+		}
+
 		if _, err := master.Write(msg); err != nil {
 			return
 		}
 	}
+}
+
+// lineBuffer reconstructs the command lines a user types from raw terminal
+// input. The tty delivers bytes exactly as typed, so this mirrors the editing
+// keys that change the line (backspace, Ctrl+W) and the ones that abandon it
+// (Ctrl+C, Ctrl+U).
+//
+// It does not track a cursor, so Home/End and arrow-key edits mid-line are
+// not reflected: their escape sequences are stripped, but the insertion point
+// is lost. Tab completion is applied by the shell, so the buffer only ever
+// holds the pre-completion text. That is fine for first-token matching,
+// which is what the advisory note uses.
+type lineBuffer struct {
+	line []byte
+}
+
+// feed consumes a chunk of input and returns the command lines completed in
+// it. A chunk may split a line or hold several; state carries across calls.
+func (b *lineBuffer) feed(msg []byte) []string {
+	var out []string
+
+	for _, c := range msg {
+		switch c {
+		case '\r', '\n':
+			if s := cleanup(string(b.line)); s != "" {
+				out = append(out, s)
+			}
+			b.line = b.line[:0]
+		case 0x03, 0x15: // Ctrl+C, Ctrl+U: abandon the line
+			b.line = b.line[:0]
+		case 0x17: // Ctrl+W: delete the previous word
+			b.line = trimWord(b.line)
+		case 0x7f, 0x08: // backspace
+			if len(b.line) > 0 {
+				b.line = b.line[:len(b.line)-1]
+			}
+		default:
+			b.line = append(b.line, c)
+		}
+	}
+
+	return out
+}
+
+// trimWord deletes the word before the cursor and the whitespace separating
+// it from the previous word (Ctrl+W).
+func trimWord(line []byte) []byte {
+	for len(line) > 0 && line[len(line)-1] != ' ' {
+		line = line[:len(line)-1]
+	}
+	for len(line) > 0 && line[len(line)-1] == ' ' {
+		line = line[:len(line)-1]
+	}
+	return line
 }
 
 // Start allocates the PTY, attaches the command's stdio to its tty end,
@@ -96,4 +152,17 @@ func (p *Proxy) Start() (*os.File, error) {
 	tty.Close()
 
 	return ptmx, nil
+}
+
+func cleanup(s string) string {
+	line := charFilter.ReplaceAllString(s, "")
+
+	var b strings.Builder
+	for _, r := range line {
+		if unicode.IsPrint(r) {
+			b.WriteRune(r)
+		}
+	}
+
+	return b.String()
 }

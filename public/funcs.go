@@ -7,6 +7,11 @@ import (
 
 // this file keeps template funcs.
 
+// join joins a []string with sep, for template lists (e.g. command names).
+func join(items []string, sep string) string {
+	return strings.Join(items, sep)
+}
+
 func asset(key string) any {
 	if manifest == nil {
 		log.Errorf("manifest: asset: cannot lookup: manifest is nil")

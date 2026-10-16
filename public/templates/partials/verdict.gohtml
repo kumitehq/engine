@@ -2,6 +2,9 @@
 {{ if .valid }}
   <div class="verdict solved">
     <span style="color: var(--accent); margin-right: 0.5rem;">✓</span> Solved — nice work.
+    {{ if .missing }}
+    <div class="verdict-note">This drill expects you to use {{ join .missing ", " }}; you got there without them.</div>
+    {{ end }}
   </div>
   <div id="check-container" hx-swap-oob="true">
     {{ if .nextID }}
@@ -15,7 +18,7 @@
   </div>
 {{ else }}
   <div class="verdict open">
-    <span style="color: var(--alarm); margin-right: 0.5rem;">✗</span> Not yet — keep going.
+    <span style="color: var(--alarm); margin-right: 0.5rem;">✗</span> Not yet: the expected result isn't in place yet.
   </div>
 {{ end }}
 {{ end }}

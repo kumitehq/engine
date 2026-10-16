@@ -96,25 +96,54 @@ func (h Handler) lookup(id, hintN string) (s *scenario.Scenario, n int, ok bool)
 	return s, n, true
 }
 
-// verdict validates a task. shared between handlers.
-func (h Handler) verdict(r *http.Request) (bool, int) {
+// verdictResult is what a check produced: the end-state verdict, plus the
+// required commands the user never ran. The commands are advisory: they
+// feed the solve note, they never gate.
+type verdictResult struct {
+	solved  bool
+	missing []string
+}
+
+// verdict checks a task. The end-state is the verdict (ValidateSolution);
+// the missing required commands are advisory info for the solve note.
+// Shared between the check and next handlers.
+func (h Handler) verdict(r *http.Request) (verdictResult, int) {
 	s, err := h.scenarios.Get(r.PathValue("id"))
 	if err != nil && errors.Is(err, scenario.ErrNotFound) {
-		return false, http.StatusNotFound
+		return verdictResult{}, http.StatusNotFound
 	}
 
 	token, _ := r.Context().Value(middleware.Key("token")).(string)
 
 	if !utils.ValidToken(token) {
 		log.Error("verdict: invalid session token")
-		return false, http.StatusBadRequest
+		return verdictResult{}, http.StatusBadRequest
 	}
 
 	sess, ok := h.manager.Lookup(token)
 	if !ok || sess.Container == nil {
 		log.Errorf("verdict: no container for token %q", token)
-		return false, http.StatusNotFound
+		return verdictResult{}, http.StatusNotFound
 	}
 
-	return s.Validate(sess.Container), http.StatusOK
+	// A failed end-state is the blocker: don't second-guess it with the
+	// (advisory) command list: naming commands here would misdirect.
+	if !s.ValidateSolution(sess.Container) {
+		return verdictResult{}, http.StatusOK
+	}
+
+	return verdictResult{solved: true, missing: s.MissingCommands(sess.Lines())}, http.StatusOK
+}
+
+// resetLines clears the session's captured input. Called on advance so the
+// next drill's solve note reflects only its own commands.
+func (h Handler) resetLines(r *http.Request) {
+	token, _ := r.Context().Value(middleware.Key("token")).(string)
+
+	sess, ok := h.manager.Lookup(token)
+	if !ok {
+		return
+	}
+
+	sess.ResetLines()
 }

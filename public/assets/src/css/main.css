@@ -315,6 +315,12 @@ body > .statusbar {
   border-left-color: var(--accent);
 }
 
+.verdict-note {
+  margin-top: 0.25rem;
+  color: var(--faint);
+  font-size: 0.9em;
+}
+
 #check-btn {
   margin-top: 0.75rem;
 }

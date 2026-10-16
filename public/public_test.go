@@ -132,6 +132,47 @@ func TestVerdictPartialRenders(t *testing.T) {
 	}
 }
 
+func TestVerdictSolveNote(t *testing.T) {
+	if err := ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+
+	p, err := GetPartial("partials/verdict.gohtml")
+	if err != nil {
+		t.Fatalf("GetPartial: %v", err)
+	}
+
+	render := func(t *testing.T, m map[string]any) string {
+		t.Helper()
+		var b strings.Builder
+		if err := p.ExecuteTemplate(&b, "verdict", m); err != nil {
+			t.Fatalf("ExecuteTemplate: %v", err)
+		}
+		return b.String()
+	}
+
+	// solved with skipped commands: the note names them, joined
+	out := render(t, map[string]any{"valid": true, "missing": []string{"cp", "mv", "rm"}})
+	if !strings.Contains(out, "This drill expects you to use cp, mv, rm; you got there without them.") {
+		t.Errorf("solve note missing/wrong, got %q", out)
+	}
+
+	// solved clean: no note at all
+	out = render(t, map[string]any{"valid": true})
+	if strings.Contains(out, "got there without them") {
+		t.Errorf("clean solve must not show a note, got %q", out)
+	}
+
+	// unsolved: generic reason, no command names
+	out = render(t, map[string]any{"valid": false, "missing": []string{"rm"}})
+	if !strings.Contains(out, "the expected result isn't in place yet") {
+		t.Errorf("unsolved reason missing, got %q", out)
+	}
+	if strings.Contains(out, "got there without them") {
+		t.Errorf("unsolved must not mention skipped commands, got %q", out)
+	}
+}
+
 func TestRunbookCheckButton(t *testing.T) {
 	if err := ParseTemplates(); err != nil {
 		t.Fatal(err)

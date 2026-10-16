@@ -83,6 +83,7 @@ func walk(root string, dst map[string]*template.Template, parts []string) error 
 		funcs := template.FuncMap{
 			"asset": asset,
 			"md":    markdown,
+			"join":  join,
 		}
 
 		t, err := template.New(name).Funcs(funcs).ParseFS(templates, patterns...)

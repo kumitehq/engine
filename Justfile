@@ -31,4 +31,4 @@ assets:
 
 # builds the base image for use in all contsiners.
 base_image:
-  docker build -t tpg/base:latest -f ./container/data/Dockerfile.default .
+  docker build -t tpg/base:latest -f ./pkg/container/data/Dockerfile.default .

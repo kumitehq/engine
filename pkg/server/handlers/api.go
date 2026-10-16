@@ -71,13 +71,13 @@ func (h Handler) GetHint(w http.ResponseWriter, r *http.Request) {
 
 // CheckTask validates the current state against the scenario solution.
 func (h Handler) CheckTask(w http.ResponseWriter, r *http.Request) {
-	valid, code := h.verdict(r)
+	result, code := h.verdict(r)
 	if code != http.StatusOK {
 		w.WriteHeader(code)
 		return
 	}
 
-	writeJSON(w, scenario.Verdict{Valid: valid}, http.StatusOK)
+	writeJSON(w, scenario.Verdict{Valid: result.solved}, http.StatusOK)
 }
 
 // ResetSession immediately destroys the caller's session: shell killed,
