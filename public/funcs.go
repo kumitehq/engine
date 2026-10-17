@@ -7,7 +7,6 @@ import (
 
 // this file keeps template funcs.
 
-// join joins a []string with sep, for template lists (e.g. command names).
 func join(items []string, sep string) string {
 	return strings.Join(items, sep)
 }
@@ -26,11 +25,18 @@ func asset(key string) any {
 	return s
 }
 
-func markdown(src string) template.HTML {
+func markdown(s string) template.HTML {
 	var b strings.Builder
-	if err := md.Convert([]byte(src), &b); err != nil {
+	if err := md.Convert([]byte(s), &b); err != nil {
 		log.Errorf("md: convert: %s", err)
-		return template.HTML(template.HTMLEscapeString(src))
+		return template.HTML(template.HTMLEscapeString(s))
 	}
 	return template.HTML(b.String())
+}
+
+func pluralize(list []string) string {
+	if len(list) == 1 {
+		return "it"
+	}
+	return "them"
 }

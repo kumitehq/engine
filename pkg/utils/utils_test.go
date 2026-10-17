@@ -5,13 +5,9 @@ import (
 )
 
 func TestEnv(t *testing.T) {
-	// Test fallback
 	if got := Env("NON_EXISTENT_VAR_123", "fallback"); got != "fallback" {
 		t.Errorf("Env() = %q, want %q", got, "fallback")
 	}
-
-	// We can't easily set env vars in a way that doesn't affect other tests,
-	// but for a simple utility, this is sufficient.
 }
 
 func TestSecret(t *testing.T) {

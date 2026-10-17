@@ -1,15 +1,17 @@
 {{ define "verdict" }}
 {{ if .valid }}
   <div class="verdict solved">
-    <span style="color: var(--accent); margin-right: 0.5rem;">✓</span> Solved — nice work.
+    <span style="color: var(--accent); margin-right: 0.5rem;">✓</span> Solved! Nice work.
     {{ if .missing }}
-    <div class="verdict-note">This drill expects you to use {{ join .missing ", " }}; you got there without them.</div>
+    <div class="verdict-note">
+      This drill expects you to use {{ join .missing ", " }};
+      you got there without {{ pluralize .missing }}.</div>
     {{ end }}
   </div>
   <div id="check-container" hx-swap-oob="true">
     {{ if .nextID }}
-    <button id="check-btn-next" class="btn primary" 
-      hx-post="/app/task/{{ .taskID }}/next" 
+    <button id="check-btn-next" class="btn primary"
+      hx-post="/app/task/{{ .taskID }}/next"
       hx-vals='js:{token: localStorage.getItem("tpg-session")}'
     >Next stage →</button>
     {{ else }}
@@ -18,7 +20,8 @@
   </div>
 {{ else }}
   <div class="verdict open">
-    <span style="color: var(--alarm); margin-right: 0.5rem;">✗</span> Not yet: the expected result isn't in place yet.
+    <span style="color: var(--alarm); margin-right: 0.5rem;">✗</span>
+    Not yet: the expected result isn't in place yet.
   </div>
 {{ end }}
 {{ end }}

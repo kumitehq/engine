@@ -69,10 +69,12 @@ func (m *Manager) Reattach(id string, conn *websocket.Conn) (s *Session, epoch i
 	if !ok || s.Cmd == nil {
 		return nil, 0, nil, false
 	}
+
 	prev = s.detach
 	s.detach = func() {
 		conn.Close(websocket.StatusGoingAway, "replaced")
 	}
+
 	s.setSink(conn)
 	s.epoch++
 	s.detached = false
@@ -83,8 +85,8 @@ func (m *Manager) Reattach(id string, conn *websocket.Conn) (s *Session, epoch i
 
 // AttachShell registers a freshly started shell on a session record
 // created by Create, with conn as its first sink. Returns false if the
-// record vanished mid-start (shutdown raced us) — caller must tear the
-// shell down itself.
+// record vanished mid-start (shutdown raced us).
+// Caller must tear the shell down itself.
 func (m *Manager) AttachShell(id string, cmd *exec.Cmd, master *os.File, conn *websocket.Conn) (int, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -105,9 +107,10 @@ func (m *Manager) AttachShell(id string, cmd *exec.Cmd, master *os.File, conn *w
 	return 1, true
 }
 
-// Lookup returns the session record for id, attached or detached —
-// files persist in the container either way, so checks don't care.
-// Use it for read-only operations (validation); never for piping.
+// Lookup returns the session record for id, attached or detached.
+// Files persist in the container either way, so checks don't care.
+//
+// Note: Use it for read-only operations (validation), never for piping.
 func (m *Manager) Lookup(id string) (*Session, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -116,7 +119,7 @@ func (m *Manager) Lookup(id string) (*Session, bool) {
 	return s, ok
 }
 
-// Detach marks a session detached (grace hold starts) — but only if epoch
+// Detach marks a session detached (grace hold starts), but only if epoch
 // matches the caller's attachment. Stale handlers (displaced by steal,
 // or racing a teardown) no-op instead of corrupting state.
 func (m *Manager) Detach(id string, epoch int) {
@@ -216,10 +219,11 @@ func (m *Manager) PumpShell(s *Session) {
 
 // Abandon destroys a session immediately: drops the attachment, kills the
 // shell, closes the master, and DISCARDS the container (docker kill+rm)
-// rather than returning it to the pool — a wedged shell's processes (fork
+// rather than returning it to the pool. A wedged shell's processes (fork
 // bombs and friends) survive shell death, so recycling would hand the next
 // user a pre-bricked box. Reports whether a session existed; unknown tokens
 // are not an error (already gone == same outcome for the caller).
+//
 // Never calls cmd.Wait: the serveFresh-spawned Wait goroutine owns reaping
 // and its ShellDied safely no-ops on the deleted record (a second Wait
 // would panic).
@@ -262,6 +266,42 @@ func (m *Manager) Abandon(id string) bool {
 	return true
 }
 
+// KillAll kills all containers the manager knows about: idle ones in the
+// pool plus containers still checked out by sessions.
+// Call on shutdown; the process is exiting, so no session survives anyway.
+func (m *Manager) KillAll() {
+	type teardown struct {
+		detach func()
+		cmd    *exec.Cmd
+		master *os.File
+		c      *container.Container
+	}
+	var tds []teardown
+
+	m.mu.Lock()
+	for _, s := range m.sessions {
+		tds = append(tds, teardown{s.detach, s.Cmd, s.Master, s.Container})
+	}
+	m.sessions = make(map[string]*Session)
+	m.mu.Unlock()
+
+	for _, t := range tds {
+		if t.detach != nil {
+			t.detach()
+		}
+		if t.master != nil {
+			t.master.Close()
+		}
+		if t.cmd != nil && t.cmd.Process != nil {
+			t.cmd.Process.Kill()
+		}
+		if t.c != nil {
+			m.pool.Discard(t.c)
+		}
+	}
+	m.pool.Drain()
+}
+
 // sweepLoop reaps grace holds that nobody resumed in time.
 func (m *Manager) sweepLoop() {
 	t := time.NewTicker(SweepInterval)
@@ -301,40 +341,4 @@ func (m *Manager) sweepOnce(now time.Time) {
 			m.pool.Done(t.c)
 		}
 	}
-}
-
-// KillAll kills all containers the manager knows about: idle ones in the
-// pool plus containers still checked out by sessions.
-// Call on shutdown; the process is exiting, so no session survives anyway.
-func (m *Manager) KillAll() {
-	type teardown struct {
-		detach func()
-		cmd    *exec.Cmd
-		master *os.File
-		c      *container.Container
-	}
-	var tds []teardown
-
-	m.mu.Lock()
-	for _, s := range m.sessions {
-		tds = append(tds, teardown{s.detach, s.Cmd, s.Master, s.Container})
-	}
-	m.sessions = make(map[string]*Session)
-	m.mu.Unlock()
-
-	for _, t := range tds {
-		if t.detach != nil {
-			t.detach()
-		}
-		if t.master != nil {
-			t.master.Close()
-		}
-		if t.cmd != nil && t.cmd.Process != nil {
-			t.cmd.Process.Kill()
-		}
-		if t.c != nil {
-			m.pool.Discard(t.c)
-		}
-	}
-	m.pool.Drain()
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/tjblackheart/tpg/pkg/logger"
 	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/renderer/html"
 )
 
 const (
@@ -28,7 +29,7 @@ var (
 	manifest Manifest
 
 	log = logger.New("public")
-	md  = goldmark.New()
+	md  = goldmark.New(goldmark.WithRendererOptions(html.WithHardWraps()))
 )
 
 func ParseTemplates() error {
@@ -81,9 +82,10 @@ func walk(root string, dst map[string]*template.Template, parts []string) error 
 		name := strings.Replace(path, "templates/", "", 1) // keep nested subdirs
 		patterns := append(append([]string{}, parts...), "templates/"+name)
 		funcs := template.FuncMap{
-			"asset": asset,
-			"md":    markdown,
-			"join":  join,
+			"asset":     asset,
+			"md":        markdown,
+			"join":      join,
+			"pluralize": pluralize,
 		}
 
 		t, err := template.New(name).Funcs(funcs).ParseFS(templates, patterns...)

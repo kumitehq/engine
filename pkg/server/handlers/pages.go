@@ -6,8 +6,16 @@ import (
 	"github.com/tjblackheart/tpg/public"
 )
 
+// freePath is the track the landing page advertises, same default the
+// workstation falls back to (see App).
+const freePath = "linux"
+
 func (h Handler) Landing(w http.ResponseWriter, r *http.Request) {
-	render(w, "pages/index.gohtml", nil)
+	// The landing lists the real drills, not a curated sample, so the page
+	// cannot drift from what /app actually serves. An empty track renders
+	// no list at all rather than a heading over nothing.
+	drills := h.scenarios.ByPath(freePath).Summaries()
+	render(w, "pages/index.gohtml", m{"drills": drills})
 }
 
 func (h Handler) App(w http.ResponseWriter, r *http.Request) {

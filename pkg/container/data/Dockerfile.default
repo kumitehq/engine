@@ -1,8 +1,6 @@
-# the default image that will be used in all containers.
+# the default playground image that will be used in all containers.
 FROM ubuntu:26.04
 
-# minimal images tell dpkg to skip man files — remove that first,
-# otherwise installing manpages installs nothing.
 RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes && \
   apt-get update && apt-get install -y --no-install-recommends \
   man-db manpages manpages-posix \
@@ -20,7 +18,6 @@ RUN cat > /etc/tpg-bashrc <<'EOF'
   alias ..="cd .."
   alias ...="cd ../.."
   PS1='\[\e[32m\]➜ \[\e[34m\]\W \[\e[0m\]$ '
-  # programmable completion (bash-completion installed in layer below)
   if [ -f /usr/share/bash-completion/bash_completion ]; then
     . /usr/share/bash-completion/bash_completion
   fi
@@ -30,21 +27,11 @@ RUN cat > /etc/tpg-bashrc <<'EOF'
   if [ -n "$TP_COLS" ]; then stty cols "$TP_COLS" rows "${TP_ROWS:-24}" 2>/dev/null; fi
 EOF
 
-# minimized image ships /usr/bin/man as a stub pointing at unminimize
-# (real binary: man.REAL), and base-preinstalled packages lack docs.
-# restore the binary + reinstall docs for those packages only.
-# (separate RUN: keeps the big apt layer above cached.)
 RUN if [ -f /usr/bin/man.REAL ]; then mv /usr/bin/man.REAL /usr/bin/man; fi && \
   apt-get update && apt-get install -y --reinstall --no-install-recommends \
   bash bash-completion grep sed gawk findutils procps && \
   rm -rf /var/lib/apt/lists/* && \
   mandb -q
-
-# NOTE: no GNU coreutils reinstall: ubuntu:26.04 ships uutils (Rust) for
-# ls/cp/mv/rm/..., whose man coverage is still growing. POSIX pages +
-# --help cover training needs; reinstalling GNU coreutils would fight the
-# distro (coreutils-from-uutils transitional conflicts) for little gain.
-# Revisit if scenarios need GNU-specific flags documented.
 
 WORKDIR /workspace
 USER playuser

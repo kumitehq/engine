@@ -301,17 +301,19 @@ func commandWords(line string) []string {
 	return words
 }
 
-// isAssignment reports whether f is a leading VAR=value assignment.
-func isAssignment(f string) bool {
-	name, _, ok := strings.Cut(f, "=")
+// isAssignment reports whether s is a leading VAR=value assignment.
+func isAssignment(s string) bool {
+	name, _, ok := strings.Cut(s, "=")
 	if !ok || name == "" {
 		return false
 	}
+
 	for _, r := range name {
 		if r != '_' && !unicode.IsLetter(r) && !unicode.IsDigit(r) {
 			return false
 		}
 	}
+
 	return true
 }
 
