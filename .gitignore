@@ -3,5 +3,5 @@
 tmp
 builds
 node_modules
-var/scenarios
+var/scenarios/*
 !var/scenarios/.keep
