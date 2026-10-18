@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"github.com/tjblackheart/tpg/pkg/scenario"
 	"github.com/tjblackheart/tpg/pkg/server/middleware"
 	"github.com/tjblackheart/tpg/pkg/session"
+	"github.com/tjblackheart/tpg/pkg/utils"
 	"github.com/tjblackheart/tpg/public"
 )
 
@@ -280,5 +282,61 @@ func TestListPaths(t *testing.T) {
 	body := w.Body.String()
 	if !strings.Contains(body, "linux") || !strings.Contains(body, "docker") {
 		t.Errorf("paths = %s, want linux + docker", body)
+	}
+}
+
+func TestResetProgressRewindsToPathHead(t *testing.T) {
+	h := testHandler(t)
+	sealer := utils.NewSealer([]byte("tower"))
+	h.sealer = sealer
+
+	sealed := func(w *httptest.ResponseRecorder) string {
+		t.Helper()
+		for _, c := range w.Result().Cookies() {
+			if c.Name != "tpg-progress" {
+				continue
+			}
+			id, ok := sealer.Unseal(c.Value)
+			if !ok {
+				t.Fatalf("response cookie is not a valid seal: %q", c.Value)
+			}
+			return id
+		}
+		t.Fatal("response carried no tpg-progress cookie")
+		return ""
+	}
+
+	// On "second" (linux, order 2): reset must seal the linux head ("first").
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"abcdef0123456789"}`))
+	r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: sealer.Seal("second")})
+	h.ResetProgress(w, r)
+
+	if w.Code != http.StatusNoContent {
+		t.Fatalf("reset progress = %d, want 204 (%s)", w.Code, w.Body.String())
+	}
+	if got := sealed(w); got != "first" {
+		t.Errorf("reset progress sealed %q, want %q (path head)", got, "first")
+	}
+
+	// No cookie (default drill) still rewinds the default track's head.
+	w = httptest.NewRecorder()
+	r = httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"abcdef0123456789"}`))
+	h.ResetProgress(w, r)
+
+	if got := sealed(w); got != "first" {
+		t.Errorf("reset progress without cookie sealed %q, want %q", got, "first")
+	}
+
+	// A malformed token is refused before touching anything.
+	w = httptest.NewRecorder()
+	r = httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"!!!"}`))
+	h.ResetProgress(w, r)
+
+	if w.Code != http.StatusBadRequest {
+		t.Errorf("reset progress bad token = %d, want 400", w.Code)
+	}
+	if len(w.Result().Cookies()) != 0 {
+		t.Error("reset progress with a bad token must not set a cookie")
 	}
 }

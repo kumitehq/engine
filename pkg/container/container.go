@@ -72,8 +72,12 @@ func (c *Container) Exec(env []string, args ...string) *exec.Cmd {
 
 // ExecNoninteractive execs a command without an interactive shell.
 // Use it to call the validations.
+//
+// -i attaches stdin so callers can pipe data in (fixture files). A nil
+// cmd.Stdin is /dev/null, i.e. immediate EOF, so probes that never read
+// stdin behave exactly as before.
 func (c *Container) ExecNoninteractive(args ...string) *exec.Cmd {
-	parts := []string{"exec"}
+	parts := []string{"exec", "-i"}
 	parts = append(parts, c.ID)
 	parts = append(parts, args...)
 	return exec.Command("docker", parts...)

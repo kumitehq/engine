@@ -106,6 +106,43 @@ func (h Handler) ResetSession(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// ResetProgress rewinds the caller's track to its first drill: the signed
+// progress cookie is re-sealed with the path head, and the session is
+// abandoned so the reconnect seeds a clean container on that first drill.
+// Restore (ResetSession) is the narrower sibling: it rebuilds the current
+// drill and never touches progress.
+//
+// The head comes from the cookie's current drill, so a client cannot name a
+// track; the most it can do is ask to go back to the start of the one it is
+// already on. A missing session is not an error (already gone == same
+// outcome); the cookie is still rewound.
+func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
+	body := make(map[string]string)
+	if err := json.UnmarshalRead(r.Body, &body); err != nil {
+		log.Errorf("progress: reset: %v", err)
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	if !utils.ValidToken(body["token"]) {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	cur := h.currentTaskID(r)
+	head := h.scenarios.FirstInPath(cur)
+	if head == nil {
+		log.Errorf("progress: reset: no head for %q", cur)
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+
+	http.SetCookie(w, h.progressCookie(head.ID))
+	h.manager.Abandon(body["token"])
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func writeJSON(w http.ResponseWriter, data any, code int) {
 	var b []byte
 	var err error

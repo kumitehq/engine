@@ -51,6 +51,7 @@ func New() *Mux {
 		mm.HandleFunc("/api/v1/path/:id", h.GetPath)
 		mm.HandleFunc("/api/v1/task/:id/check", h.CheckTask, "POST")
 		mm.HandleFunc("/api/v1/sessions/reset", h.ResetSession, "POST")
+		mm.HandleFunc("/api/v1/progress/reset", h.ResetProgress, "POST")
 	})
 
 	m.HandleFunc("/ws", h.WS)

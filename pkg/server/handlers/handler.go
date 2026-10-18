@@ -95,6 +95,13 @@ func (h Handler) lookup(id, hintN string) (s *scenario.Scenario, n int, ok bool)
 	return s, n, true
 }
 
+// tokenFrom reads the session token the SessionToken middleware stashed on
+// the request context. It is empty when absent.
+func tokenFrom(r *http.Request) string {
+	token, _ := r.Context().Value(middleware.Key("token")).(string)
+	return token
+}
+
 // verdictResult is what a check produced: the end-state verdict, plus the
 // required commands the user never ran. The commands are advisory: they
 // feed the solve note, they never gate.
@@ -112,7 +119,7 @@ func (h Handler) verdict(r *http.Request) (verdictResult, int) {
 		return verdictResult{}, http.StatusNotFound
 	}
 
-	token, _ := r.Context().Value(middleware.Key("token")).(string)
+	token := tokenFrom(r)
 
 	if !utils.ValidToken(token) {
 		log.Error("verdict: invalid session token")
@@ -135,9 +142,7 @@ func (h Handler) verdict(r *http.Request) (verdictResult, int) {
 // resetLines clears the session's captured input. Called on advance so the
 // next drill's solve note reflects only its own commands.
 func (h Handler) resetLines(r *http.Request) {
-	token, _ := r.Context().Value(middleware.Key("token")).(string)
-
-	sess, ok := h.manager.Lookup(token)
+	sess, ok := h.manager.Lookup(tokenFrom(r))
 	if !ok {
 		return
 	}

@@ -29,9 +29,25 @@ type (
 		RequiredCommands []string `yaml:"required_commands" json:"required_commands"`
 		Checks           []Check  `yaml:"checks" json:"-"`
 		Order            int      `yaml:"order" json:"order"`
+		// Fixtures seed the container before the shell starts. Server-only:
+		// they never leave the backend, exactly like Checks. See seed.go.
+		Files []File   `yaml:"files" json:"-"`
+		Setup []string `yaml:"setup" json:"-"`
+		// Reset controls the pre-seed wipe of /workspace. Absent (nil) means
+		// true: a fresh connect must never inherit a recycled container's
+		// files. A task built on its predecessor's state sets reset: false.
+		Reset *bool `yaml:"reset" json:"-"`
 		// Path and Tier are derived from location, i.e. "root/<path>/<tier>"
 		Path string `yaml:"-" json:"path"`
 		Tier string `yaml:"-" json:"tier"`
+	}
+
+	// File is one fixture written into the container before the shell
+	// starts. Content is piped over exec stdin and never interpolated into
+	// a shell, so arbitrary bytes are safe; only Path is argv-passed.
+	File struct {
+		Path    string `yaml:"path"`
+		Content string `yaml:"content"`
 	}
 
 	Scenarios []Scenario
@@ -136,6 +152,10 @@ func Load(rootDir string) (Scenarios, error) {
 				return err
 			}
 			s.Path, s.Tier = p, tier
+
+			if err := validateFixtures(s); err != nil {
+				return err
+			}
 
 			scenarios = append(scenarios, s)
 			lookup[s.ID] = len(scenarios) - 1
@@ -405,4 +425,22 @@ func (s Scenarios) Get(id string) (*Scenario, error) {
 		return &s[i], nil
 	}
 	return nil, ErrNotFound
+}
+
+// FirstInPath returns the first scenario of id's own path track (order
+// ascending), or nil for unknown ids. It is the reset-progress target and
+// mirrors NextInPath: tracks never cross.
+func (s Scenarios) FirstInPath(id string) *Scenario {
+	cur, err := s.Get(id)
+	if err != nil {
+		return nil
+	}
+
+	byPath := s.ByPath(cur.Path)
+	if len(byPath) == 0 {
+		return nil
+	}
+
+	first := byPath[0]
+	return &first
 }

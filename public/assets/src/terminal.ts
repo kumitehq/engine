@@ -147,16 +147,17 @@ const connectSocket = (fit: FitAddon, token: string): WebSocket => {
   return new WebSocket(`${proto}//${location.host}/ws?${params}`);
 };
 
-const handleReset = (token: string) => {
-  // Reset session: abandon the current one server-side (shell killed,
-  // container destroyed — the only way out of a wedged shell), drop the
-  // token, and reload into a clean session. Any non-2xx (or unreachable
-  // server) still reloads: worst case the old session lingers in grace
-  // and the sweeper recycles it.
-  $("reset-btn")?.addEventListener("click", async (e: Event) => {
+// restart performs the client half of a reset: it posts the token to the
+// given endpoint, drops the local token, and reloads into a fresh session.
+// Any non-2xx (or an unreachable server) still reloads: worst case the old
+// session lingers in grace and the sweeper recycles it. confirmMsg gates
+// the destructive one behind a plain confirm.
+const restart = (token: string, id: string, endpoint: string, confirmMsg?: string) => {
+  $(id)?.addEventListener("click", async (e: Event) => {
     e.preventDefault();
+    if (confirmMsg && !confirm(confirmMsg)) return;
     try {
-      await fetch("/api/v1/sessions/reset", {
+      await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ token }),
@@ -171,6 +172,22 @@ const handleReset = (token: string) => {
     }
     location.reload();
   });
+};
+
+const handleReset = (token: string) => {
+  // Restore: abandon the current session (shell killed, container destroyed,
+  // the only way out of a wedged shell) and reload into a clean one for the
+  // same drill. The progress cookie is untouched.
+  restart(token, "reset-btn", "/api/v1/sessions/reset");
+
+  // Reset progress: rewind the track to its first drill (server re-seals the
+  // cookie) and start clean there. Destructive of your place, so it asks.
+  restart(
+    token,
+    "reset-progress-btn",
+    "/api/v1/progress/reset",
+    "Reset progress back to the first drill in this track?",
+  );
 };
 
 const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket) => {

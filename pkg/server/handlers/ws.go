@@ -56,11 +56,12 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Sticky resume: live shell for this token → pipe the new WS onto
-	// the existing master. No new container, no new shell.
+	// the existing master. No new container, no new shell, no re-seed:
+	// reseeding would wipe work the user is mid-flight on.
 	if h.serveResume(r.Context(), conn, token) {
 		return
 	}
-	h.serveFresh(r.Context(), conn, token, env, rows, cols)
+	h.serveFresh(r.Context(), conn, token, env, rows, cols, h.currentTaskID(r))
 }
 
 // serveResume pipes a new connection onto a live shell for token.
@@ -92,7 +93,11 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token st
 // serveFresh creates a session + shell and pipes until disconnect.
 // Disconnect detaches (grace hold), it does not recycle — the sweeper
 // recycles after GracePeriod.
-func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token string, env []string, rows, cols uint16) {
+//
+// taskID names the drill to seed before the shell starts; failure refuses
+// the connect loudly, since a drill that opens without its fixtures is
+// unsolvable.
+func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token string, env []string, rows, cols uint16, taskID string) {
 	sess, err := h.manager.Create(token)
 	if err != nil {
 		// At capacity: turn the client away with "try again later"
@@ -112,7 +117,22 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 	// NOTE: no Done-on-return anymore — disconnect detaches (grace hold),
 	// it does not recycle. The sweeper recycles after GracePeriod.
 
-	log.Infof("ws: establishing new session %s", sess.ID)
+	s, err := h.scenarios.Get(taskID)
+	if err != nil {
+		log.Errorf("ws: seed: unknown task %q", taskID)
+		conn.Close(websocket.StatusInternalError, "unknown drill")
+		h.manager.Done(token) // never attached: recycle the fresh container
+		return
+	}
+
+	if err := s.Apply(sess.Container, token); err != nil {
+		log.Errorf("ws: seed %s: %v", taskID, err)
+		conn.Close(websocket.StatusInternalError, "could not prepare the drill")
+		h.manager.Done(token)
+		return
+	}
+
+	log.Infof("ws: establishing new session %s (%s)", sess.ID, taskID)
 
 	cmd := sess.Container.Exec(env, "bash", "--rcfile", "/etc/tpg-bashrc", "-i")
 	p := proxy.New(cmd, rows, cols)

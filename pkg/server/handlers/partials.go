@@ -4,6 +4,19 @@ import (
 	"net/http"
 )
 
+// progressCookie is the signed pointer to the current drill. Advance and
+// reset-progress share it so the attributes cannot drift.
+func (h Handler) progressCookie(id string) *http.Cookie {
+	return &http.Cookie{
+		Name:     "tpg-progress",
+		Path:     "/",
+		Value:    h.sealer.Seal(id),
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   86400 * 7, // 1 week
+	}
+}
+
 func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 	result, status := h.verdict(r)
 	if !result.solved {
@@ -19,16 +32,22 @@ func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c := &http.Cookie{
-		Name:     "tpg-progress",
-		Path:     "/",
-		Value:    h.sealer.Seal(next.ID),
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-		MaxAge:   86400 * 7, // 1 week
+	token := tokenFrom(r)
+
+	// Seed the next drill into the live container before the page reloads:
+	// a plain reload reattaches the shell (serveResume) and never seeds, so
+	// advancing is the other entry point. reset: true wipes the workspace
+	// here, exactly as a fresh connect would.
+	if sess, ok := h.manager.Lookup(token); ok && sess.Container != nil {
+		if err := next.Apply(sess.Container, token); err != nil {
+			log.Errorf("advance: seed %s: %v", next.ID, err)
+			// Pointer stays on the solved drill; Next can be retried.
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
 	}
 
-	http.SetCookie(w, c)
+	http.SetCookie(w, h.progressCookie(next.ID))
 
 	// Advance: drop the drill's captured commands so the next drill's
 	// solve note starts from its own typing.

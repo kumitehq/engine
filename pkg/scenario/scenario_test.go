@@ -206,6 +206,46 @@ docker-1:
 	}
 }
 
+func TestFirstInPath(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", `
+linux-1:
+  title: One
+  order: 1
+linux-2:
+  title: Two
+  order: 2
+linux-3:
+  title: Three
+  order: 3
+`)
+	writeYAML(t, filepath.Join(root, "docker", "free"), "b.yaml", `
+docker-1:
+  title: Run
+  order: 1
+`)
+
+	s, err := Load(root)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+
+	// from anywhere in a track, the head is the lowest order of that track
+	if head := s.FirstInPath("linux-3"); head == nil || head.ID != "linux-1" {
+		t.Errorf("FirstInPath(linux-3) = %v, want linux-1", head)
+	}
+	if head := s.FirstInPath("linux-1"); head == nil || head.ID != "linux-1" {
+		t.Errorf("FirstInPath(linux-1) = %v, want itself", head)
+	}
+	// tracks never cross
+	if head := s.FirstInPath("docker-1"); head == nil || head.ID != "docker-1" {
+		t.Errorf("FirstInPath(docker-1) = %v, want docker-1 (not linux-1)", head)
+	}
+	if head := s.FirstInPath("missing"); head != nil {
+		t.Errorf("FirstInPath(missing) = %v, want nil", head.ID)
+	}
+}
+
 func TestMissingCommands(t *testing.T) {
 	lines := []string{
 		"cd /workspace",

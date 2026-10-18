@@ -10,6 +10,10 @@ import (
 // workstation falls back to (see App).
 const freePath = "linux"
 
+// defaultTaskID is the entrypoint drill: what /app renders and the terminal
+// seeds when the progress cookie is missing or forged.
+const defaultTaskID = "linux-1"
+
 // USE_VIDEO gates the hero background clip. Off is the shipped state: the
 // backdrop reads calmer as a still, and the clip is parked rather than removed,
 // CSS and JS included, so turning it back on is this one line. See
@@ -24,15 +28,23 @@ func (h Handler) Landing(w http.ResponseWriter, r *http.Request) {
 	render(w, "pages/index.gohtml", m{"drills": drills, "useVideo": USE_VIDEO})
 }
 
-func (h Handler) App(w http.ResponseWriter, r *http.Request) {
-	id := "linux-1"
+// currentTaskID resolves the drill named by the signed tpg-progress cookie,
+// falling back to defaultTaskID when the cookie is missing or forged. Both
+// App (which renders) and WS (which seeds before the shell starts) call
+// this, so the page and its terminal can never disagree. The task id is
+// never taken from the client: the cookie is the only authority.
+func (h Handler) currentTaskID(r *http.Request) string {
 	if cookie, err := r.Cookie("tpg-progress"); err == nil {
 		if unsealed, ok := h.sealer.Unseal(cookie.Value); ok {
-			id = unsealed
+			return unsealed
 		}
 	}
 
-	s, err := h.scenarios.Get(id)
+	return defaultTaskID
+}
+
+func (h Handler) App(w http.ResponseWriter, r *http.Request) {
+	s, err := h.scenarios.Get(h.currentTaskID(r))
 	if err != nil {
 		h.NotFound(w, r)
 		return
