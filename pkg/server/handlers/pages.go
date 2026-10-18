@@ -10,12 +10,18 @@ import (
 // workstation falls back to (see App).
 const freePath = "linux"
 
+// USE_VIDEO gates the hero background clip. Off is the shipped state: the
+// backdrop reads calmer as a still, and the clip is parked rather than removed,
+// CSS and JS included, so turning it back on is this one line. See
+// docs/FRONTEND.md 9 for what the clip looks like when it is on.
+const USE_VIDEO = false
+
 func (h Handler) Landing(w http.ResponseWriter, r *http.Request) {
 	// The landing lists the real drills, not a curated sample, so the page
 	// cannot drift from what /app actually serves. An empty track renders
 	// no list at all rather than a heading over nothing.
 	drills := h.scenarios.ByPath(freePath).Summaries()
-	render(w, "pages/index.gohtml", m{"drills": drills})
+	render(w, "pages/index.gohtml", m{"drills": drills, "useVideo": USE_VIDEO})
 }
 
 func (h Handler) App(w http.ResponseWriter, r *http.Request) {

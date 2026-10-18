@@ -29,6 +29,6 @@ kill_stage:
 assets:
   cd public/assets && deno task build
 
-# builds the base image for use in all contsiners.
+# builds the base image for use in all containers.
 base_image:
   docker build -t tpg/base:latest -f ./pkg/container/data/Dockerfile.default .

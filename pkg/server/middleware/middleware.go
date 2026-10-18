@@ -111,15 +111,6 @@ func SessionToken(next http.Handler) http.Handler {
 	})
 }
 
-// func NoCache(next http.Handler) http.Handler {
-// 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-// 		w.Header().Set("cache-control", "no-cache, no-store, must-revalidate")
-// 		w.Header().Set("pragma", "no-cache")
-// 		w.Header().Set("expires", "0")
-// 		next.ServeHTTP(w, r)
-// 	})
-// }
-
 // func RequireAuth(a *auth.Auth) func(http.Handler) http.Handler {
 // 	return func(next http.Handler) http.Handler {
 // 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

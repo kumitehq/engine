@@ -532,10 +532,20 @@ body > .statusbar {
   align-items: center;
 }
 
-/* Hero background clip. Assets: public/assets/public/hero.mp4 + hero.jpg
-   (Pexels, free license, no attribution required). Decorative texture behind
-   the copy: full-bleed, dimmed hard, soft top and bottom edges. */
+/* Hero background clip. Assets: public/assets/public/hero.mp4 + hero.jpg, our
+   own render (see docs/FRONTEND.md 9), so no third-party licence is attached.
+   Decorative texture behind the copy: full-bleed, dimmed hard, soft top and
+   bottom edges.
+
+   --hero-dim is the single dim constant for the whole backdrop. The clip gets it
+   as a brightness multiply; the poster underneath wears the equivalent ink wash,
+   because it is what shows before the video paints and what reduced motion shows
+   instead, and it has to come out exactly as dim as the clip does. Dimming it
+   more is a one number change here. */
 .hero-bg {
+  --hero-dim: 0.22;
+  --hero-wash: color-mix(in srgb, var(--ink) calc((1 - var(--hero-dim)) * 100%), transparent);
+
   position: absolute;
   top: -1px;
   bottom: -1px;
@@ -544,7 +554,9 @@ body > .statusbar {
   transform: translateX(-50%);
   z-index: -1;
   overflow: hidden;
-  background: url("/assets/hero.jpg") center / cover no-repeat;
+  background:
+    linear-gradient(var(--hero-wash), var(--hero-wash)),
+    url("/assets/hero.jpg") center / cover no-repeat;
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 55%, transparent 94%);
   mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 55%, transparent 94%);
 }
@@ -557,7 +569,7 @@ body > .statusbar {
      underneath, and a translucent video would let it ghost through. The blur
      that keeps it a texture is baked into the file, so the browser only has
      to scale and dim it. */
-  filter: brightness(0.35) saturate(0.65) contrast(1);
+  filter: brightness(var(--hero-dim)) saturate(0.65) contrast(1);
 }
 
 .hero-bg::after {
@@ -572,15 +584,9 @@ body > .statusbar {
   );
 }
 
-/* Motion off: hide the clip and show the poster under a flat wash that matches
-   the video's dimming (brightness 0.35 equals a 65 percent ink wash). */
+/* Motion off: the poster alone, already dimmed by the wash the background
+   carries, so there is nothing extra to apply here. */
 @media (prefers-reduced-motion: reduce) {
-  .hero-bg {
-    background:
-      linear-gradient(color-mix(in srgb, var(--ink) 65%, transparent), color-mix(in srgb, var(--ink) 65%, transparent)),
-      url("/assets/hero.jpg") center / cover no-repeat;
-  }
-
   .hero-bg video {
     display: none;
   }
