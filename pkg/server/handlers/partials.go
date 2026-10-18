@@ -4,7 +4,7 @@ import (
 	"net/http"
 )
 
-func (h Handler) Continue(w http.ResponseWriter, r *http.Request) {
+func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 	result, status := h.verdict(r)
 	if !result.solved {
 		w.WriteHeader(status)

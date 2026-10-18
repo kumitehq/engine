@@ -47,7 +47,6 @@ func New(dataRoot string) *Handler {
 }
 
 // Shutdown kills all containers owned by the session manager.
-// Call on server shutdown.
 func (h *Handler) Shutdown() {
 	h.manager.KillAll()
 }
@@ -126,8 +125,6 @@ func (h Handler) verdict(r *http.Request) (verdictResult, int) {
 		return verdictResult{}, http.StatusNotFound
 	}
 
-	// A failed end-state is the blocker: don't second-guess it with the
-	// (advisory) command list: naming commands here would misdirect.
 	if !s.ValidateSolution(sess.Container) {
 		return verdictResult{}, http.StatusOK
 	}

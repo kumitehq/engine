@@ -37,7 +37,7 @@ func New() *Mux {
 	m.Group(func(mm *flow.Mux) {
 		m.HandleFunc("/app/task/:id/hints/:n", h.GetHintPartial)
 		m.HandleFunc("/app/task/:id/check", h.CheckTaskPartial, "POST")
-		m.HandleFunc("/app/task/:id/next", h.Continue, "POST")
+		m.HandleFunc("/app/task/:id/next", h.AdvanceProgress, "POST")
 	})
 
 	// json
