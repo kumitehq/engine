@@ -2,9 +2,12 @@
 <aside class="runbook">
   <h2>Runbook</h2>
   <h3> {{ .task.Title }} </h3>
+
   <div> {{ md .task.Instructions }} </div>
   <hr />
+
   <ul class="hints" id="hints"></ul>
+
   <button
     id="hint-btn"
     type="button"
@@ -13,10 +16,12 @@
     hx-swap="beforeend"
     hx-sync="this:drop"
   >Reveal next hint</button>
+
   <div class="meta">Commands: <span id="cmd-count">0</span></div>
   <hr />
+
   <div id="verdict"></div>
-  {{ if .task.Checkable }}
+
   <div id="check-container">
     <button
       id="check-btn-main"
@@ -28,6 +33,6 @@
       hx-sync="this:drop"
     >Check my work</button>
   </div>
-  {{ end }}
+
 </aside>
 {{ end }}

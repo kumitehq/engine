@@ -35,17 +35,19 @@ first:
   instructions: "do a"
   hints: ["hint one", "hint two"]
   required_commands: ["cd"]
-  workspace_check: [{path: /workspace/x, contains: y}]
+  checks: [{run: [ls]}]
   order: 1
 second:
   title: "Second"
   instructions: "do b"
   hints: []
+  checks: [{run: [ls]}]
   order: 2
 linux-1:
   title: "Default Drill"
   instructions: "do the default drill"
   hints: []
+  checks: [{run: [ls]}]
   order: 3
 `)
 
@@ -53,6 +55,7 @@ linux-1:
 run:
   title: "Run"
   instructions: "do c"
+  checks: [{run: [ls]}]
   order: 1
 `)
 
@@ -73,7 +76,7 @@ func TestListTasksLeaksNothing(t *testing.T) {
 	h.ListTasks(w, r)
 
 	body := w.Body.String()
-	for _, leak := range []string{"hints", "required_commands", "workspace_check", "hint one", "\"cd\""} {
+	for _, leak := range []string{"hints", "required_commands", "checks", "hint one", "\"cd\""} {
 		if strings.Contains(body, leak) {
 			t.Errorf("list response leaks %q", leak)
 		}

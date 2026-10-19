@@ -25,16 +25,19 @@ linux-second:
   title: "Second"
   instructions: "do b"
   order: 2
+  checks: [{run: [ls]}]
 linux-first:
   title: "First"
   instructions: "do a"
   order: 1
+  checks: [{run: [ls]}]
 `)
 	writeYAML(t, filepath.Join(root, "docker", "free"), "a.yaml", `
 docker-run:
   title: "Run"
   instructions: "do c"
   order: 1
+  checks: [{run: [ls]}]
 `)
 
 	s, err := Load(root)
@@ -80,8 +83,8 @@ docker-run:
 
 func TestLoadTierFromLocation(t *testing.T) {
 	root := t.TempDir()
-	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n")
-	writeYAML(t, filepath.Join(root, "linux", "pro"), "b.yaml", "y:\n  title: B\n  order: 1\n")
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
+	writeYAML(t, filepath.Join(root, "linux", "pro"), "b.yaml", "y:\n  title: B\n  order: 1\n  checks: [{run: [ls]}]\n")
 
 	s, err := Load(root)
 	if err != nil {
@@ -116,8 +119,8 @@ func TestLoadMissingTierLevel(t *testing.T) {
 
 func TestLoadDuplicateID(t *testing.T) {
 	root := t.TempDir()
-	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "dup:\n  title: A\n  order: 1\n")
-	writeYAML(t, filepath.Join(root, "docker", "free"), "b.yaml", "dup:\n  title: B\n  order: 1\n")
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "dup:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
+	writeYAML(t, filepath.Join(root, "docker", "free"), "b.yaml", "dup:\n  title: B\n  order: 1\n  checks: [{run: [ls]}]\n")
 
 	if _, err := Load(root); err == nil {
 		t.Error("Load with duplicate id across paths: got nil error, want error")
@@ -126,7 +129,7 @@ func TestLoadDuplicateID(t *testing.T) {
 
 func TestLoadDuplicateOrder(t *testing.T) {
 	root := t.TempDir()
-	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\ny:\n  title: B\n  order: 1\n")
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\ny:\n  title: B\n  order: 1\n  checks: [{run: [ls]}]\n")
 
 	if _, err := Load(root); err == nil {
 		t.Error("Load with duplicate order in track: got nil error, want error")
@@ -134,8 +137,8 @@ func TestLoadDuplicateOrder(t *testing.T) {
 
 	// same order in different paths is fine
 	root2 := t.TempDir()
-	writeYAML(t, filepath.Join(root2, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n")
-	writeYAML(t, filepath.Join(root2, "docker", "free"), "b.yaml", "y:\n  title: B\n  order: 1\n")
+	writeYAML(t, filepath.Join(root2, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
+	writeYAML(t, filepath.Join(root2, "docker", "free"), "b.yaml", "y:\n  title: B\n  order: 1\n  checks: [{run: [ls]}]\n")
 
 	if _, err := Load(root2); err != nil {
 		t.Errorf("Load with same order across paths: %v, want nil", err)
@@ -143,8 +146,8 @@ func TestLoadDuplicateOrder(t *testing.T) {
 
 	// same order in different tiers of one path is fine (separate tracks)
 	root3 := t.TempDir()
-	writeYAML(t, filepath.Join(root3, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n")
-	writeYAML(t, filepath.Join(root3, "linux", "pro"), "b.yaml", "y:\n  title: B\n  order: 1\n")
+	writeYAML(t, filepath.Join(root3, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
+	writeYAML(t, filepath.Join(root3, "linux", "pro"), "b.yaml", "y:\n  title: B\n  order: 1\n  checks: [{run: [ls]}]\n")
 
 	if _, err := Load(root3); err != nil {
 		t.Errorf("Load with same order across tiers: %v, want nil", err)
@@ -153,7 +156,7 @@ func TestLoadDuplicateOrder(t *testing.T) {
 
 func TestLoadRepeatable(t *testing.T) {
 	root := t.TempDir()
-	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n")
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
 
 	if _, err := Load(root); err != nil {
 		t.Fatalf("first Load: %v", err)
@@ -174,14 +177,17 @@ func TestNextInPath(t *testing.T) {
 linux-1:
   title: One
   order: 1
+  checks: [{run: [ls]}]
 linux-2:
   title: Two
   order: 2
+  checks: [{run: [ls]}]
 `)
 	writeYAML(t, filepath.Join(root, "docker", "free"), "b.yaml", `
 docker-1:
   title: Run
   order: 1
+  checks: [{run: [ls]}]
 `)
 
 	s, err := Load(root)
@@ -212,17 +218,21 @@ func TestFirstInPath(t *testing.T) {
 linux-1:
   title: One
   order: 1
+  checks: [{run: [ls]}]
 linux-2:
   title: Two
   order: 2
+  checks: [{run: [ls]}]
 linux-3:
   title: Three
   order: 3
+  checks: [{run: [ls]}]
 `)
 	writeYAML(t, filepath.Join(root, "docker", "free"), "b.yaml", `
 docker-1:
   title: Run
   order: 1
+  checks: [{run: [ls]}]
 `)
 
 	s, err := Load(root)
@@ -311,7 +321,7 @@ func TestMissingCommands(t *testing.T) {
 func TestKeyIsCanonicalID(t *testing.T) {
 	root := t.TempDir()
 	// stale inner id: ignored, map key wins — one identifier per task
-	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "real:\n  id: stale\n  title: A\n  order: 1\n")
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "real:\n  id: stale\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
 
 	s, err := Load(root)
 	if err != nil {

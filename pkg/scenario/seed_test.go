@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestValidateFixturesPaths(t *testing.T) {
+func TestValidateScenarioPaths(t *testing.T) {
 	tests := []struct {
 		name    string
 		files   []File
@@ -55,12 +55,25 @@ func TestValidateFixturesPaths(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := Scenario{ID: "x", Files: tt.files, Setup: tt.setup}
-			err := validateFixtures(s)
+			// every scenario carries a check; these cases are about paths
+			s := Scenario{ID: "x", Files: tt.files, Setup: tt.setup, Checks: []Check{{Run: []string{"ls"}}}}
+			err := validateScenario(s)
 			if (err != nil) != tt.wantErr {
-				t.Fatalf("validateFixtures() err = %v, wantErr %v", err, tt.wantErr)
+				t.Fatalf("validateScenario() err = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestScenarioRequiresChecks(t *testing.T) {
+	s := Scenario{ID: "x", Files: []File{{Path: "/workspace/a.txt"}}, Setup: []string{"echo ok"}}
+	if err := validateScenario(s); err == nil {
+		t.Error("validateScenario with no checks: got nil, want error")
+	}
+
+	s.Checks = []Check{{Run: []string{"ls"}}}
+	if err := validateScenario(s); err != nil {
+		t.Errorf("validateScenario with a check: %v, want nil", err)
 	}
 }
 
@@ -115,6 +128,7 @@ func TestLoadParsesFixtures(t *testing.T) {
 linux-1:
   title: "Broken deploy"
   order: 1
+  checks: [{run: [ls]}]
   files:
     - path: /workspace/broken.yaml
       content: |
@@ -153,6 +167,7 @@ func TestLoadRejectsBadFixturePaths(t *testing.T) {
 x:
   title: A
   order: 1
+  checks: [{run: [ls]}]
   files:
     - path: `+path+`
       content: "boom"
@@ -161,5 +176,18 @@ x:
 				t.Errorf("Load with fixture path %q: got nil error, want error", path)
 			}
 		})
+	}
+}
+
+func TestLoadRejectsScenarioWithoutChecks(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", `
+x:
+  title: A
+  order: 1
+`)
+
+	if _, err := Load(root); err == nil {
+		t.Error("Load with no checks: got nil error, want error (a drill must be gradable)")
 	}
 }

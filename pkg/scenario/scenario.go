@@ -59,13 +59,8 @@ type (
 		Title        string `json:"title"`
 		Tier         string `json:"tier"`
 		Instructions string `json:"instructions"`
-		// Checkable reports whether the task has anything to check: the
-		// frontend shows the check button only then (unchecked tasks would
-		// always read valid).
-		// TODO: as of now every task is checkable. still needed?
-		Checkable bool   `json:"checkable"`
-		Path      string `json:"path"`
-		Order     int    `json:"order"`
+		Path         string `json:"path"`
+		Order        int    `json:"order"`
 	}
 
 	// Summary is the cheat-free list view of a scenario: enough to
@@ -153,7 +148,7 @@ func Load(rootDir string) (Scenarios, error) {
 			}
 			s.Path, s.Tier = p, tier
 
-			if err := validateFixtures(s); err != nil {
+			if err := validateScenario(s); err != nil {
 				return err
 			}
 
@@ -227,7 +222,6 @@ func (s Scenario) Task() Task {
 		Instructions: s.Instructions,
 		Path:         s.Path,
 		Order:        s.Order,
-		Checkable:    len(s.Checks) > 0,
 	}
 }
 

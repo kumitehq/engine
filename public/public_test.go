@@ -65,15 +65,21 @@ func TestVerdictPartialRenders(t *testing.T) {
 		want       []string
 		wantAbsent []string
 	}{
-		{"solved with next", true, "linux-2", "linux-1",
+		{
+			"solved with next", true, "linux-2", "linux-1",
 			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Next stage", `id="check-btn-next"`, `hx-post="/app/task/linux-1/next"`},
-			nil},
-		{"solved at end of path", true, "", "linux-1",
+			nil,
+		},
+		{
+			"solved at end of path", true, "", "linux-1",
 			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Path complete", `id="check-btn-done"`},
-			[]string{"Next stage", "check-btn-next"}},
-		{"unsolved keeps button", false, "", "linux-1",
+			[]string{"Next stage", "check-btn-next"},
+		},
+		{
+			"unsolved keeps button", false, "", "linux-1",
 			[]string{"verdict open", "Not yet"},
-			[]string{"check-btn", "Next stage"}},
+			[]string{"check-btn", "Next stage"},
+		},
 	} {
 		var b strings.Builder
 		m := map[string]any{"valid": tc.valid, "nextID": tc.nextID, "taskID": tc.taskID}
@@ -144,32 +150,25 @@ func TestRunbookCheckButton(t *testing.T) {
 		t.Fatalf("GetPartial: %v", err)
 	}
 
-	// checkable task: button + verdict mount, htmx double-click guard
+	// button + verdict mount, htmx double-click guard
 	var b strings.Builder
 	m := map[string]any{
-		"task": scenario.Task{ID: "linux-1", Title: "First", Instructions: "do a", Checkable: true},
-	}
-	if err := p.ExecuteTemplate(&b, "runbook", m); err != nil {
-		t.Fatalf("ExecuteTemplate: %v", err)
-	}
-	for _, want := range []string{`id="verdict"`, `id="check-btn-main"`, `hx-post="/app/task/linux-1/check"`, `hx-target="#verdict"`, `hx-sync="this:drop"`} {
-		if !strings.Contains(b.String(), want) {
-			t.Errorf("runbook (checkable) missing %q, got %q", want, b.String())
-		}
+		"task": scenario.Task{ID: "linux-1", Title: "First", Instructions: "do a"},
 	}
 
-	// uncheckable task: no button (would always read valid), mount stays
-	b.Reset()
-	m = map[string]any{
-		"task": scenario.Task{ID: "plain", Title: "Plain", Instructions: "read me"},
-	}
 	if err := p.ExecuteTemplate(&b, "runbook", m); err != nil {
 		t.Fatalf("ExecuteTemplate: %v", err)
 	}
-	if strings.Contains(b.String(), "check-btn") {
-		t.Errorf("runbook (uncheckable) must not render check button, got %q", b.String())
-	}
-	if !strings.Contains(b.String(), `id="verdict"`) {
-		t.Errorf("runbook (uncheckable) missing verdict mount, got %q", b.String())
+
+	for _, want := range []string{
+		`id="verdict"`,
+		`id="check-btn-main"`,
+		`hx-post="/app/task/linux-1/check"`,
+		`hx-target="#verdict"`,
+		`hx-sync="this:drop"`,
+	} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("runbook missing %q, got %q", want, b.String())
+		}
 	}
 }

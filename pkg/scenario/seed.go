@@ -46,7 +46,8 @@ func (s Scenario) Apply(c *container.Container, sessionNS string) error {
 	}
 
 	if s.ShouldReset() {
-		if _, err := run(c.ExecNoninteractive("find", workspaceDir, "-mindepth", "1", "-depth", "-delete"), nil); err != nil {
+		cmd := c.ExecNoninteractive("find", workspaceDir, "-mindepth", "1", "-depth", "-delete")
+		if _, err := run(cmd, nil); err != nil {
 			return fmt.Errorf("seed %q: wipe %s: %w", s.ID, workspaceDir, err)
 		}
 	}
@@ -75,9 +76,14 @@ func (s Scenario) Apply(c *container.Container, sessionNS string) error {
 	return nil
 }
 
-// validateFixtures rejects fixture mistakes at load: content bugs must fail
-// startup, not ship silently. Paths are confined to the writable roots.
-func validateFixtures(s Scenario) error {
+// validateScenario rejects scenario mistakes at load: all errors here must fail
+// startup, not ship silently. A scenario must be gradable (at least one check),
+// and its fixture paths are confined to the writable roots.
+func validateScenario(s Scenario) error {
+	if len(s.Checks) == 0 {
+		return fmt.Errorf("scenario %q: no checks: a drill must be gradable", s.ID)
+	}
+
 	seen := make(map[string]struct{}, len(s.Files))
 
 	for _, f := range s.Files {
