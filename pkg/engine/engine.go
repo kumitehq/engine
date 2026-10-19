@@ -13,7 +13,7 @@ import (
 	"github.com/tjblackheart/tpg/pkg/logger"
 )
 
-var log = logger.New("app")
+var log = logger.New("engine")
 
 func Start() error {
 	m := mux.New()
