@@ -34,9 +34,9 @@ func New() *Mux {
 	// partials
 	m.Group(func(mm *flow.Mux) {
 		mm.Use(middleware.SetHeader("content-type", "text/html"))
-		mm.HandleFunc("/app/task/:id/hints/:n", h.GetHintPartial)
-		mm.HandleFunc("/app/task/:id/check", h.CheckTaskPartial, "POST")
-		mm.HandleFunc("/app/task/:id/next", h.AdvanceProgress, "POST")
+		mm.HandleFunc("/app/hints/:n", h.GetHintPartial)
+		mm.HandleFunc("/app/check", h.CheckTaskPartial, "POST")
+		mm.HandleFunc("/app/next", h.AdvanceProgress, "POST")
 	})
 
 	// json

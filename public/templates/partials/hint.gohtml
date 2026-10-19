@@ -5,7 +5,7 @@
   id="hint-btn"
   type="button"
   hx-swap-oob="true"
-  hx-get="/app/task/{{ .taskID }}/hints/{{ .next }}"
+  hx-get="/app/hints/{{ .next }}"
   hx-target="#hints"
   hx-swap="beforeend"
   hx-sync="this:drop"

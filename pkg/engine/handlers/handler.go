@@ -108,7 +108,7 @@ func tokenFrom(r *http.Request) string {
 // the missing required commands are advisory info for the solve note.
 // Shared between the check and next handlers.
 func (h Handler) verdict(r *http.Request) (result, int) {
-	s, err := h.scenarios.Get(r.PathValue("id"))
+	s, err := h.scenarios.Get(h.currentTaskID(r))
 	if err != nil && errors.Is(err, scenario.ErrNotFound) {
 		return result{}, http.StatusNotFound
 	}

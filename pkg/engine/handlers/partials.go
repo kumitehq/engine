@@ -22,7 +22,7 @@ func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cur := r.PathValue("id")
+	cur := h.currentTaskID(r)
 	next := h.scenarios.NextInPath(cur)
 	if next == nil {
 		// end of path
@@ -56,8 +56,7 @@ func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) GetHintPartial(w http.ResponseWriter, r *http.Request) {
-	taskID := r.PathValue("id")
-	s, n, ok := h.lookup(taskID, r.PathValue("n"))
+	s, n, ok := h.lookup(h.currentTaskID(r), r.PathValue("n"))
 	if !ok {
 		w.WriteHeader(http.StatusNotFound)
 		return
@@ -66,7 +65,6 @@ func (h Handler) GetHintPartial(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("content-type", "text/html")
 	renderPartial(w, "partials/hint.gohtml", m{
 		"hint":    s.Hints[n-1],
-		"taskID":  taskID,
 		"next":    n + 1,
 		"hasNext": n < len(s.Hints),
 		"shown":   n,
@@ -83,7 +81,7 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 
 	var nextID string
 	if result.solved {
-		if n := h.scenarios.NextInPath(r.PathValue("id")); n != nil {
+		if n := h.scenarios.NextInPath(h.currentTaskID(r)); n != nil {
 			nextID = n.ID
 		}
 	}
@@ -93,6 +91,5 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 		"valid":   result.solved,
 		"missing": result.missing,
 		"nextID":  nextID,
-		"taskID":  r.PathValue("id"),
 	})
 }

@@ -11,7 +11,7 @@
   <button
     id="hint-btn"
     type="button"
-    hx-get="/app/task/{{ .task.ID }}/hints/1"
+    hx-get="/app/hints/1"
     hx-target="#hints"
     hx-swap="beforeend"
     hx-sync="this:drop"
@@ -26,7 +26,7 @@
     <button
       id="check-btn-main"
       type="button"
-      hx-post="/app/task/{{ .task.ID }}/check"
+      hx-post="/app/check"
       hx-vals='js:{token: localStorage.getItem("tpg-session")}'
       hx-target="#verdict"
       hx-swap="innerHTML"

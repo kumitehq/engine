@@ -40,7 +40,7 @@ func TestRunbookPartialRenders(t *testing.T) {
 		t.Fatalf("ExecuteTemplate: %v", err)
 	}
 
-	for _, want := range []string{"First Steps", `<code>cd</code>`, `/app/task/linux-1/hints/1`, `hx-sync="this:drop"`} {
+	for _, want := range []string{"First Steps", `<code>cd</code>`, `/app/hints/1`, `hx-sync="this:drop"`} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("runbook missing %q, got %q", want, b.String())
 		}
@@ -61,28 +61,27 @@ func TestVerdictPartialRenders(t *testing.T) {
 		name       string
 		valid      bool
 		nextID     string
-		taskID     string
 		want       []string
 		wantAbsent []string
 	}{
 		{
-			"solved with next", true, "linux-2", "linux-1",
-			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Next stage", `id="check-btn-next"`, `hx-post="/app/task/linux-1/next"`},
+			"solved with next", true, "linux-2",
+			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Next stage", `id="check-btn-next"`, `hx-post="/app/next"`},
 			nil,
 		},
 		{
-			"solved at end of path", true, "", "linux-1",
+			"solved at end of path", true, "",
 			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Path complete", `id="check-btn-done"`},
 			[]string{"Next stage", "check-btn-next"},
 		},
 		{
-			"unsolved keeps button", false, "", "linux-1",
+			"unsolved keeps button", false, "",
 			[]string{"verdict open", "Not yet"},
 			[]string{"check-btn", "Next stage"},
 		},
 	} {
 		var b strings.Builder
-		m := map[string]any{"valid": tc.valid, "nextID": tc.nextID, "taskID": tc.taskID}
+		m := map[string]any{"valid": tc.valid, "nextID": tc.nextID}
 		if err := p.ExecuteTemplate(&b, "verdict", m); err != nil {
 			t.Fatalf("%s: ExecuteTemplate: %v", tc.name, err)
 		}
@@ -163,7 +162,7 @@ func TestRunbookCheckButton(t *testing.T) {
 	for _, want := range []string{
 		`id="verdict"`,
 		`id="check-btn-main"`,
-		`hx-post="/app/task/linux-1/check"`,
+		`hx-post="/app/check"`,
 		`hx-target="#verdict"`,
 		`hx-sync="this:drop"`,
 	} {

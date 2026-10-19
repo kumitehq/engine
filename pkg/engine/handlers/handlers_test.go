@@ -65,7 +65,11 @@ run:
 	}
 
 	// real manager, no containers: Lookup misses cleanly, no docker touched
-	return &Handler{manager: session.NewManager(1), scenarios: s}
+	return &Handler{
+		manager:   session.NewManager(1),
+		scenarios: s,
+		sealer:    utils.NewSealer([]byte("tower")),
+	}
 }
 
 func TestGetHintPartial(t *testing.T) {
@@ -74,13 +78,20 @@ func TestGetHintPartial(t *testing.T) {
 	}
 	h := testHandler(t)
 
-	// valid hint renders an <li> fragment as html
-	w := httptest.NewRecorder()
-	r := httptest.NewRequest("GET", "/app/task/first/hints/1", nil)
-	r.SetPathValue("id", "first")
-	r.SetPathValue("n", "1")
-	h.GetHintPartial(w, r)
+	request := func(n, progress string) *httptest.ResponseRecorder {
+		t.Helper()
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("GET", "/app/hints/"+n, nil)
+		r.SetPathValue("n", n)
+		if progress != "" {
+			r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: h.sealer.Seal(progress)})
+		}
+		h.GetHintPartial(w, r)
+		return w
+	}
 
+	// valid hint renders an <li> fragment as html
+	w := request("1", "first")
 	body := w.Body.String()
 	if w.Code != 200 {
 		t.Fatalf("hint fragment = %d, want 200", w.Code)
@@ -96,7 +107,7 @@ func TestGetHintPartial(t *testing.T) {
 
 	// OOB continuation: mid-list fragment advances button + counter
 	for _, want := range []string{
-		`hx-get="/app/task/first/hints/2"`,
+		`hx-get="/app/hints/2"`,
 		`hx-swap-oob="true"`,
 		`Hints: 1/2`,
 	} {
@@ -109,12 +120,7 @@ func TestGetHintPartial(t *testing.T) {
 	}
 
 	// last hint disables the button instead of advancing
-	w = httptest.NewRecorder()
-	r = httptest.NewRequest("GET", "/app/task/first/hints/2", nil)
-	r.SetPathValue("id", "first")
-	r.SetPathValue("n", "2")
-	h.GetHintPartial(w, r)
-
+	w = request("2", "first")
 	body = w.Body.String()
 	if w.Code != 200 {
 		t.Fatalf("last hint fragment = %d, want 200", w.Code)
@@ -128,15 +134,15 @@ func TestGetHintPartial(t *testing.T) {
 		t.Errorf("last hint fragment must not advance: %s", body)
 	}
 
-	// past-the-end, unknown ids, and garbage all 404 — same as JSON
-	for _, tc := range [][2]string{{"first", "3"}, {"missing", "1"}, {"first", "x"}} {
-		w := httptest.NewRecorder()
-		r := httptest.NewRequest("GET", "/app/task/x/hints/y", nil)
-		r.SetPathValue("id", tc[0])
-		r.SetPathValue("n", tc[1])
-		h.GetHintPartial(w, r)
-		if w.Code != 404 {
-			t.Errorf("hint fragment %s/%s = %d, want 404", tc[0], tc[1], w.Code)
+	// the cookie picks the drill: past the end, a drill without hints, and
+	// the no-cookie default (linux-1, which has none) all 404
+	for _, tc := range []struct{ n, progress string }{
+		{"3", "first"},
+		{"1", "second"},
+		{"1", ""},
+	} {
+		if w := request(tc.n, tc.progress); w.Code != 404 {
+			t.Errorf("hint %s progress=%q = %d, want 404", tc.n, tc.progress, w.Code)
 		}
 	}
 }
@@ -148,29 +154,31 @@ func TestCheckTaskPartial(t *testing.T) {
 	h := testHandler(t)
 
 	cases := []struct {
-		id, token string
-		code      int
+		progress, token string
+		code            int
 	}{
-		{"missing", "abcdef0123456789", 404}, // unknown id
-		{"first", "!!!", 400},                // malformed token
-		{"first", "", 400},                   // absent token
-		{"first", "abcdef0123456789", 404},   // well-formed but no session/container
+		{"", "!!!", 400},                     // malformed token
+		{"", "", 400},                        // absent token
+		{"", "abcdef0123456789", 404},        // well-formed, no session/container
+		{"missing", "abcdef0123456789", 404}, // cookie names an unknown drill
 	}
 
 	for _, tc := range cases {
 		w := httptest.NewRecorder()
-		r := httptest.NewRequest("POST", "/app/task/"+tc.id+"/check?token="+tc.token, nil)
-		r.SetPathValue("id", tc.id)
+		r := httptest.NewRequest("POST", "/app/check", nil)
+		if tc.progress != "" {
+			r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: h.sealer.Seal(tc.progress)})
+		}
 		// In production middleware.SessionToken lifts ?token= into the request
 		// context; this exercises the handler direct, so stub it here.
 		r = r.WithContext(context.WithValue(r.Context(), middleware.Key("token"), tc.token))
 		h.CheckTaskPartial(w, r)
 
 		if w.Code != tc.code {
-			t.Errorf("check fragment %s/token=%q = %d, want %d", tc.id, tc.token, w.Code, tc.code)
+			t.Errorf("check progress=%q token=%q = %d, want %d", tc.progress, tc.token, w.Code, tc.code)
 		}
 		if ct := w.Header().Get("content-type"); ct == "text/html" {
-			t.Errorf("check fragment %s/token=%q must not render HTML on error", tc.id, tc.token)
+			t.Errorf("check progress=%q token=%q must not render HTML on error", tc.progress, tc.token)
 		}
 	}
 }
@@ -228,5 +236,63 @@ func TestResetProgress(t *testing.T) {
 	}
 	if len(w.Result().Cookies()) != 0 {
 		t.Error("reset progress with a bad token must not set a cookie")
+	}
+}
+
+// App renders the drill carried by the sealed tpg-progress cookie. The seal
+// is the whole point: a client that edits the cookie must not skip ahead, it
+// silently falls back to the first drill of the path.
+func TestAppDrillFromProgressCookie(t *testing.T) {
+	if err := public.ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+
+	h := testHandler(t)
+
+	cases := []struct {
+		name   string
+		cookie string
+		code   int
+		want   string
+	}{
+		{"no cookie renders the default drill", "", http.StatusOK, "Default Drill"},
+		{"sealed cookie renders that drill", h.sealer.Seal("second"), http.StatusOK, "Second"},
+		{"tampered cookie falls back to the default", "not-a-seal", http.StatusOK, "Default Drill"},
+		{"well-formed seal for an unknown id 404s", h.sealer.Seal("ghost"), http.StatusNotFound, ""},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			r := httptest.NewRequest(http.MethodGet, "/app", nil)
+			if tc.cookie != "" {
+				r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: tc.cookie})
+			}
+
+			h.App(w, r)
+
+			if w.Code != tc.code {
+				t.Fatalf("App = %d, want %d (%q)", w.Code, tc.code, w.Body.String())
+			}
+			if tc.want != "" && !strings.Contains(w.Body.String(), tc.want) {
+				t.Errorf("App body missing %q, got %q", tc.want, w.Body.String())
+			}
+		})
+	}
+
+	// A truncated seal must not resolve to the drill it names: that is the
+	// difference between unchecked progress and a signed one.
+	sealed := h.sealer.Seal("second")
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodGet, "/app", nil)
+	r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: sealed[:len(sealed)-1]})
+
+	h.App(w, r)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("truncated seal = %d, want 200 with the default drill", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "Default Drill") {
+		t.Errorf("truncated seal must fall back to the default drill, got %q", w.Body.String())
 	}
 }

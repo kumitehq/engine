@@ -10,7 +10,7 @@
   <div id="check-container" hx-swap-oob="true">
     {{ if .nextID }}
     <button id="check-btn-next" class="btn primary"
-      hx-post="/app/task/{{ .taskID }}/next"
+      hx-post="/app/next"
       hx-vals='js:{token: localStorage.getItem("tpg-session")}'
     >Next stage →</button>
     {{ else }}
