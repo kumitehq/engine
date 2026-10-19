@@ -21,8 +21,12 @@ type m map[string]any
 type Handler struct {
 	manager   *session.Manager
 	scenarios scenario.Scenarios
-	secret    string
 	sealer    *utils.ValueSealer
+}
+
+type result struct {
+	solved  bool
+	missing []string
 }
 
 var log = logger.New("handlers")
@@ -100,41 +104,33 @@ func tokenFrom(r *http.Request) string {
 	return token
 }
 
-// verdictResult is what a check produced: the end-state verdict, plus the
-// required commands the user never ran. The commands are advisory: they
-// feed the solve note, they never gate.
-type verdictResult struct {
-	solved  bool
-	missing []string
-}
-
 // verdict checks a task. The end-state is the verdict (ValidateSolution);
 // the missing required commands are advisory info for the solve note.
 // Shared between the check and next handlers.
-func (h Handler) verdict(r *http.Request) (verdictResult, int) {
+func (h Handler) verdict(r *http.Request) (result, int) {
 	s, err := h.scenarios.Get(r.PathValue("id"))
 	if err != nil && errors.Is(err, scenario.ErrNotFound) {
-		return verdictResult{}, http.StatusNotFound
+		return result{}, http.StatusNotFound
 	}
 
 	token := tokenFrom(r)
 
 	if !utils.ValidToken(token) {
 		log.Error("verdict: invalid session token")
-		return verdictResult{}, http.StatusBadRequest
+		return result{}, http.StatusBadRequest
 	}
 
 	sess, ok := h.manager.Lookup(token)
 	if !ok || sess.Container == nil {
 		log.Errorf("verdict: no container for token %q", token)
-		return verdictResult{}, http.StatusNotFound
+		return result{}, http.StatusNotFound
 	}
 
 	if !s.ValidateSolution(sess.Container) {
-		return verdictResult{}, http.StatusOK
+		return result{}, http.StatusOK
 	}
 
-	return verdictResult{solved: true, missing: s.MissingCommands(sess.Lines())}, http.StatusOK
+	return result{solved: true, missing: s.MissingCommands(sess.Lines())}, http.StatusOK
 }
 
 // resetLines clears the session's captured input. Called on advance so the

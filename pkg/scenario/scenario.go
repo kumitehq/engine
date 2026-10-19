@@ -73,21 +73,6 @@ type (
 		Order int    `json:"order"`
 	}
 
-	// Path groups scenarios into a track (linux, docker, ...).
-	Path struct {
-		ID    string `json:"id"`
-		Title string `json:"title"`
-		Count int    `json:"count"`
-	}
-
-	// Hint is a single numbered hint. Clients walk n = 1..Total;
-	// past-the-end 404s, which is how the client learns the count.
-	Hint struct {
-		N     int    `json:"n"`
-		Text  string `json:"text"`
-		Total int    `json:"total"`
-	}
-
 	// Check defines what is needed to verdict a scenario.
 	Check struct {
 		Run    []string `yaml:"run"`
@@ -347,29 +332,6 @@ func (s Scenarios) Summaries() []Summary {
 		}
 		return out[i].ID < out[j].ID
 	})
-
-	return out
-}
-
-// Paths returns path metadata derived from loaded scenarios, sorted by id.
-func (s Scenarios) Paths() []Path {
-	counts := make(map[string]int)
-	for _, sc := range s {
-		counts[sc.Path]++
-	}
-
-	out := make([]Path, 0, len(counts))
-	for id, n := range counts {
-		title := id
-		if title == "" {
-			title = "general"
-		} else {
-			title = strings.ToUpper(title[:1]) + title[1:]
-		}
-		out = append(out, Path{ID: id, Title: title, Count: n})
-	}
-
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 
 	return out
 }

@@ -98,8 +98,7 @@ func SetHeader(key, value string) func(http.Handler) http.Handler {
 	}
 }
 
-// SessionToken will extract a session token from the request
-// and set it on the request context.
+// SessionToken puts the request's session token on the context.
 func SessionToken(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token := r.FormValue("token")
@@ -110,21 +109,3 @@ func SessionToken(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
-
-// func RequireAuth(a *auth.Auth) func(http.Handler) http.Handler {
-// 	return func(next http.Handler) http.Handler {
-// 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-// 			token, err := a.Authenticate(r)
-// 			if err != nil {
-// 				w.Header().Set("content-type", "application/json")
-// 				w.WriteHeader(http.StatusUnauthorized)
-// 				w.Write([]byte(`{"error": "Unauthorized"}`))
-// 				return
-// 			}
-
-// 			ctx := context.WithValue(r.Context(), Key("token"), token)
-
-// 			next.ServeHTTP(w, r.WithContext(ctx))
-// 		})
-// 	}
-// }

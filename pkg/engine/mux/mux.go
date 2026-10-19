@@ -32,7 +32,6 @@ func New() *Mux {
 	m.HandleFunc("/assets/...", h.Assets, "GET")
 
 	// partials
-	// TODO: auth
 	m.Group(func(mm *flow.Mux) {
 		mm.Use(middleware.SetHeader("content-type", "text/html"))
 		mm.HandleFunc("/app/task/:id/hints/:n", h.GetHintPartial)
@@ -41,15 +40,8 @@ func New() *Mux {
 	})
 
 	// json
-	// TODO: auth
 	m.Group(func(mm *flow.Mux) {
 		mm.Use(middleware.SetHeader("content-type", "application/json"))
-		mm.HandleFunc("/api/v1/tasks", h.ListTasks)
-		mm.HandleFunc("/api/v1/task/:id", h.GetTask)
-		mm.HandleFunc("/api/v1/task/:id/hints/:n", h.GetHint)
-		mm.HandleFunc("/api/v1/paths", h.ListPaths)
-		mm.HandleFunc("/api/v1/path/:id", h.GetPath)
-		mm.HandleFunc("/api/v1/task/:id/check", h.CheckTask, "POST")
 		mm.HandleFunc("/api/v1/sessions/reset", h.ResetSession, "POST")
 		mm.HandleFunc("/api/v1/progress/reset", h.ResetProgress, "POST")
 	})
