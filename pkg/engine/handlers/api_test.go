@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tjblackheart/tpg/pkg/engine/middleware"
 	"github.com/tjblackheart/tpg/pkg/scenario"
-	"github.com/tjblackheart/tpg/pkg/server/middleware"
 	"github.com/tjblackheart/tpg/pkg/session"
 	"github.com/tjblackheart/tpg/pkg/utils"
 	"github.com/tjblackheart/tpg/public"

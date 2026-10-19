@@ -4,12 +4,6 @@ import (
 	"testing"
 )
 
-func TestEnv(t *testing.T) {
-	if got := Env("NON_EXISTENT_VAR_123", "fallback"); got != "fallback" {
-		t.Errorf("Env() = %q, want %q", got, "fallback")
-	}
-}
-
 func TestSecret(t *testing.T) {
 	s1 := Secret()
 	s2 := Secret()

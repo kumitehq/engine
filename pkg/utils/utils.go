@@ -3,6 +3,7 @@ package utils
 import (
 	"crypto/rand"
 	"fmt"
+	"log"
 	"regexp"
 )
 
@@ -19,4 +20,12 @@ func NewToken() string {
 
 func ValidToken(token string) bool {
 	return tokenRx.MatchString(token)
+}
+
+func Secret() string {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		log.Fatalf("utils: secret: %s", err)
+	}
+	return fmt.Sprintf("%x", b)
 }

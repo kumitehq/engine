@@ -1,30 +1,25 @@
-package server
+package engine
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"github.com/tjblackheart/tpg/pkg/engine/mux"
+	"github.com/tjblackheart/tpg/pkg/env"
 	"github.com/tjblackheart/tpg/pkg/logger"
-	"github.com/tjblackheart/tpg/pkg/server/mux"
-	"github.com/tjblackheart/tpg/pkg/utils"
 )
 
-type Server struct {
-	mux *mux.Mux
-}
+var log = logger.New("app")
 
-var log = logger.New("server")
-
-func Start() {
+func Start() error {
 	m := mux.New()
 
 	s := http.Server{
-		Addr:         utils.Env("TP_BIND_ADDR", "0.0.0.0:8000"),
+		Addr:         env.BindAddr(),
 		Handler:      m,
 		ReadTimeout:  5 * time.Minute,
 		WriteTimeout: 5 * time.Minute,
@@ -48,7 +43,5 @@ func Start() {
 		}
 	}()
 
-	if err := s.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatalf("start: %v", err)
-	}
+	return s.ListenAndServe()
 }

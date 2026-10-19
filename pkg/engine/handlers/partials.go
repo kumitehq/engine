@@ -1,8 +1,6 @@
 package handlers
 
-import (
-	"net/http"
-)
+import "net/http"
 
 // progressCookie is the signed pointer to the current drill. Advance and
 // reset-progress share it so the attributes cannot drift.

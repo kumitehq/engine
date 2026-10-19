@@ -7,9 +7,10 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tjblackheart/tpg/pkg/engine/middleware"
+	"github.com/tjblackheart/tpg/pkg/env"
 	"github.com/tjblackheart/tpg/pkg/logger"
 	"github.com/tjblackheart/tpg/pkg/scenario"
-	"github.com/tjblackheart/tpg/pkg/server/middleware"
 	"github.com/tjblackheart/tpg/pkg/session"
 	"github.com/tjblackheart/tpg/pkg/utils"
 	"github.com/tjblackheart/tpg/public"
@@ -24,17 +25,14 @@ type Handler struct {
 	sealer    *utils.ValueSealer
 }
 
-var (
-	log    = logger.New("handlers")
-	secret = utils.Env("TP_SECRET", utils.Secret())
-)
+var log = logger.New("handlers")
 
-func New(dataRoot string) *Handler {
+func New() *Handler {
 	if err := public.ParseTemplates(); err != nil {
 		log.Fatalf("public: %v", err)
 	}
 
-	s, err := scenario.Load(filepath.Join(dataRoot, "scenarios"))
+	s, err := scenario.Load(filepath.Join(env.DataPath(), "scenarios"))
 	if err != nil {
 		log.Fatalf("load scenarios: %s", err)
 	}
@@ -42,7 +40,7 @@ func New(dataRoot string) *Handler {
 	return &Handler{
 		manager:   session.NewManager(20),
 		scenarios: s,
-		sealer:    utils.NewSealer([]byte(secret)),
+		sealer:    utils.NewSealer([]byte(env.Secret())),
 	}
 }
 
