@@ -33,21 +33,17 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 		log.Errorf("ws: %v", err)
 		return
 	}
-	// NOTE: no deferred Close here — proxy owns closing (GoingAway on
-	// teardown). Closing again here only logs "use of closed network
-	// connection" noise. The error paths below close explicitly because
-	// proxy never ran there.
+	// proxy owns closing; closing again here only logs "use of closed network
+	// connection" noise. The error paths below close explicitly.
 
-	// Resume token doubles as the session id (client-generated, validated
-	// above). Same token + live shell = reattach, no new container.
+	// The resume token is the session id: same token + live shell reattaches.
 	token := r.URL.Query().Get("resume")
 	if !utils.ValidToken(token) {
 		token = utils.NewToken()
 	}
 
-	// Terminal dimensions from the browser (fit at connect). They sync
-	// both ends: host PTY via proxy, container PTY via TP_COLS/TP_ROWS
-	// (applied by stty in tpg-bashrc — docker exec has no size flag).
+	// Size from the browser: host PTY via proxy, container PTY via
+	// TP_COLS/TP_ROWS (applied by stty in tpg-bashrc; docker exec has no flag).
 	cols := dim(r, "cols", 80)
 	rows := dim(r, "rows", 24)
 	env := []string{
@@ -55,9 +51,8 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 		"TP_ROWS=" + strconv.Itoa(int(rows)),
 	}
 
-	// Sticky resume: live shell for this token → pipe the new WS onto
-	// the existing master. No new container, no new shell, no re-seed:
-	// reseeding would wipe work the user is mid-flight on.
+	// Live shell for this token: pipe the new WS onto it. Never re-seed,
+	// that would wipe mid-flight work.
 	if h.serveResume(r.Context(), conn, token) {
 		return
 	}
@@ -77,11 +72,8 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token st
 	}
 	log.Infof("ws: resumed session %s", token)
 
-	// Redraw the prompt: the shell sits idle with nothing to say and the
-	// fresh terminal is blank (early keystrokes may even predate Attach).
-	// Ctrl+L reprints the prompt without executing anything — no history
-	// entry, no log noise. Reliable now: the session pump is the only
-	// master reader, so no stale reader can eat the redraw.
+	// Redraw the prompt: the fresh terminal is blank. Ctrl+L reprints it
+	// without executing anything.
 	_, _ = sess.Master.Write([]byte{0x0c})
 
 	proxy.WriteLoop(ctx, conn, sess.Master, sess.AppendLine)
@@ -90,19 +82,14 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token st
 	return true
 }
 
-// serveFresh creates a session + shell and pipes until disconnect.
-// Disconnect detaches (grace hold), it does not recycle — the sweeper
-// recycles after GracePeriod.
-//
-// taskID names the drill to seed before the shell starts; failure refuses
-// the connect loudly, since a drill that opens without its fixtures is
-// unsolvable.
+// serveFresh creates a session + shell, seeds taskID, and pipes until
+// disconnect. A seed failure refuses the connect: a drill without its
+// fixtures is unsolvable. Disconnect detaches (grace hold); the sweeper
+// recycles.
 func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token string, env []string, rows, cols uint16, taskID string) {
 	sess, err := h.manager.Create(token)
 	if err != nil {
-		// At capacity: turn the client away with "try again later"
-		// rather than oversubscribing the host. Frontend shows the
-		// disconnect line; user reloads to retry.
+		// At capacity: turn the client away rather than oversubscribe.
 		if errors.Is(err, container.ErrPoolExhausted) {
 			log.Warnf("ws: pool exhausted, turning client away")
 			conn.Close(websocket.StatusTryAgainLater, "server busy, try again")
@@ -114,8 +101,6 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 
 		return
 	}
-	// NOTE: no Done-on-return anymore — disconnect detaches (grace hold),
-	// it does not recycle. The sweeper recycles after GracePeriod.
 
 	s, err := h.scenarios.Get(taskID)
 	if err != nil {
@@ -147,8 +132,8 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 
 	epoch, ok := h.manager.AttachShell(token, cmd, master, conn)
 	if !ok {
-		// Record vanished mid-start (shutdown raced us): tear down.
-		// No pool action — Close already handled the container.
+		// Record vanished mid-start (shutdown raced us): tear down, no pool
+		// action since Close handled the container.
 		master.Close()
 		if cmd.Process != nil {
 			cmd.Process.Kill()

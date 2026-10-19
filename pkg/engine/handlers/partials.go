@@ -2,8 +2,7 @@ package handlers
 
 import "net/http"
 
-// progressCookie is the signed pointer to the current drill. Advance and
-// reset-progress share it so the attributes cannot drift.
+// progressCookie is the signed pointer to the current drill.
 func (h Handler) progressCookie(id string) *http.Cookie {
 	return &http.Cookie{
 		Name:     "tpg-progress",
@@ -32,10 +31,8 @@ func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 
 	token := tokenFrom(r)
 
-	// Seed the next drill into the live container before the page reloads:
-	// a plain reload reattaches the shell (serveResume) and never seeds, so
-	// advancing is the other entry point. reset: true wipes the workspace
-	// here, exactly as a fresh connect would.
+	// Seed the next drill before the page reloads: a plain reload reattaches
+	// the shell and never seeds, so advancing must do it here.
 	if sess, ok := h.manager.Lookup(token); ok && sess.Container != nil {
 		if err := next.Apply(sess.Container, token); err != nil {
 			log.Errorf("advance: seed %s: %v", next.ID, err)
@@ -47,8 +44,6 @@ func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 
 	http.SetCookie(w, h.progressCookie(next.ID))
 
-	// Advance: drop the drill's captured commands so the next drill's
-	// solve note starts from its own typing.
 	h.resetLines(r)
 
 	w.Header().Set("HX-Redirect", "/app")

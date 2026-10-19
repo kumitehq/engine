@@ -48,7 +48,7 @@ func New() *Handler {
 	}
 }
 
-// Shutdown kills all containers owned by the session manager.
+// Shutdown kills all containers this handler owns.
 func (h *Handler) Shutdown() {
 	h.manager.KillAll()
 }
@@ -82,7 +82,7 @@ func renderPartial(w http.ResponseWriter, name string, data m) {
 	}
 }
 
-// lookup fetches a scenario by the given taskid and hint number. shared between api and partial handlers.
+// lookup resolves a scenario and validates the 1-based hint number.
 func (h Handler) lookup(id, hintN string) (s *scenario.Scenario, n int, ok bool) {
 	s, err := h.scenarios.Get(id)
 	if err != nil {
@@ -97,16 +97,15 @@ func (h Handler) lookup(id, hintN string) (s *scenario.Scenario, n int, ok bool)
 	return s, n, true
 }
 
-// tokenFrom reads the session token the SessionToken middleware stashed on
-// the request context. It is empty when absent.
+// tokenFrom returns the session token SessionToken put on the context.
 func tokenFrom(r *http.Request) string {
 	token, _ := r.Context().Value(middleware.Key("token")).(string)
 	return token
 }
 
-// verdict checks a task. The end-state is the verdict (ValidateSolution);
-// the missing required commands are advisory info for the solve note.
-// Shared between the check and next handlers.
+// verdict runs the current drill's end-state checks in the caller's live
+// container. Missing required commands are advisory (the solve note), never
+// a gate. Shared by check and advance.
 func (h Handler) verdict(r *http.Request) (result, int) {
 	s, err := h.scenarios.Get(h.currentTaskID(r))
 	if err != nil && errors.Is(err, scenario.ErrNotFound) {
@@ -133,8 +132,8 @@ func (h Handler) verdict(r *http.Request) (result, int) {
 	return result{solved: true, missing: s.MissingCommands(sess.Lines())}, http.StatusOK
 }
 
-// resetLines clears the session's captured input. Called on advance so the
-// next drill's solve note reflects only its own commands.
+// resetLines drops the session's captured commands, so the next drill's
+// solve note starts from its own typing.
 func (h Handler) resetLines(r *http.Request) {
 	sess, ok := h.manager.Lookup(tokenFrom(r))
 	if !ok {
