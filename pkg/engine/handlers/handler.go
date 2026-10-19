@@ -97,7 +97,8 @@ func (h Handler) lookup(id, hintN string) (s *scenario.Scenario, n int, ok bool)
 	return s, n, true
 }
 
-// tokenFrom returns the session token SessionToken put on the context.
+// tokenFrom reads the session token from r.Context(). If there is none,
+// it returns an empty string.
 func tokenFrom(r *http.Request) string {
 	token, _ := r.Context().Value(middleware.Key("token")).(string)
 	return token

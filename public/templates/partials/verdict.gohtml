@@ -4,7 +4,10 @@
     <span style="color: var(--accent); margin-right: 0.5rem;">✓</span> Solved! Nice work.
     {{ if .missing }}
     <div class="verdict-note">
-      This drill expects you to use {{ join .missing ", " }}; you got there without {{ pluralize .missing }}.</div>
+      This drill expects you to use <strong><code>{{ join .missing ", " }}</code></strong>,
+      but you got there without {{ pluralize .missing }}. Good? Bad?
+      Who are we to judge?
+    </div>
     {{ end }}
   </div>
   <div id="check-container" hx-swap-oob="true">
@@ -22,7 +25,7 @@
     <span style="color: var(--alarm); margin-right: 0.5rem;">✗</span>
     Not yet: the expected result isn't in place yet.
     <div class="verdict-note">
-      Deleted something by accident? <strong>Restore</strong> rebuilds this
+      Deleted something by accident? <strong><code>Restore</code></strong> rebuilds this
       drill's files and starts you clean.</div>
   </div>
 {{ end }}

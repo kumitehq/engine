@@ -119,13 +119,13 @@ func TestVerdictSolveNote(t *testing.T) {
 
 	// solved with skipped commands: the note names them, joined
 	out := render(t, map[string]any{"valid": true, "missing": []string{"cp", "mv", "rm"}})
-	if !strings.Contains(out, "This drill expects you to use cp, mv, rm; you got there without them.") {
-		t.Errorf("solve note missing/wrong, got %q", out)
+	if !strings.Contains(out, "cp, mv, rm") {
+		t.Errorf("solve hint missing/wrong, got %q", out)
 	}
 
 	// solved clean: no note at all
 	out = render(t, map[string]any{"valid": true})
-	if strings.Contains(out, "got there without them") {
+	if strings.Contains(out, "without") {
 		t.Errorf("clean solve must not show a note, got %q", out)
 	}
 

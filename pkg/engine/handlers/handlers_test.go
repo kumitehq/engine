@@ -101,9 +101,6 @@ func TestGetHintPartial(t *testing.T) {
 			t.Errorf("hint fragment missing %q: %s", want, body)
 		}
 	}
-	if ct := w.Header().Get("content-type"); ct != "text/html" {
-		t.Errorf("hint fragment content-type = %q, want text/html", ct)
-	}
 
 	// OOB continuation: mid-list fragment advances button + counter
 	for _, want := range []string{

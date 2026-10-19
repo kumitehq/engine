@@ -25,7 +25,7 @@ func Start() error {
 		WriteTimeout: 5 * time.Minute,
 	}
 
-	log.Infof("Starting server on %s", s.Addr)
+	log.Infof("listening at %s", s.Addr)
 
 	go func() {
 		sigC := make(chan os.Signal, 1)

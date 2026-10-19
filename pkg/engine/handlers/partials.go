@@ -57,7 +57,6 @@ func (h Handler) GetHintPartial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("content-type", "text/html")
 	renderPartial(w, "partials/hint.gohtml", m{
 		"hint":    s.Hints[n-1],
 		"next":    n + 1,
@@ -81,7 +80,6 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	w.Header().Set("content-type", "text/html")
 	renderPartial(w, "partials/verdict.gohtml", m{
 		"valid":   result.solved,
 		"missing": result.missing,

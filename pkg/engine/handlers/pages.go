@@ -13,15 +13,15 @@ const freePath = "linux"
 // missing or forged.
 const defaultTaskID = "linux-1"
 
-// USE_VIDEO gates the hero background clip. Off ships the still; the clip is
+// useVideo gates the hero background clip. Off ships the still; the clip is
 // parked, not removed, so this one line turns it back on. See FRONTEND 9.
-const USE_VIDEO = false
+const useVideo = false
 
 func (h Handler) Landing(w http.ResponseWriter, r *http.Request) {
 	// Lists the real drills, so the landing cannot drift from /app. An empty
 	// track renders no list rather than a heading over nothing.
 	drills := h.scenarios.ByPath(freePath).Summaries()
-	render(w, "pages/index.gohtml", m{"drills": drills, "useVideo": USE_VIDEO})
+	render(w, "pages/index.gohtml", m{"drills": drills, "useVideo": useVideo})
 }
 
 // currentTaskID resolves the drill from the signed cookie, falling back when
