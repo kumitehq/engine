@@ -38,6 +38,8 @@ func NewManager(size int) *Manager {
 // The shell itself is started by the caller (needs dims) and registered
 // via AttachShell. On any error after Create, call Done to recycle.
 func (m *Manager) Create(id string) (*Session, error) {
+	log.Debugf("session: create %s", id)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -124,10 +126,9 @@ func (m *Manager) Lookup(id string) (*Session, bool) {
 // or racing a teardown) no-op instead of corrupting state.
 func (m *Manager) Detach(id string, epoch int) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
-
 	s, ok := m.sessions[id]
 	if !ok || s.epoch != epoch || s.detached {
+		m.mu.Unlock()
 		return
 	}
 
@@ -135,6 +136,9 @@ func (m *Manager) Detach(id string, epoch int) {
 	s.detachedAt = time.Now()
 	s.detach = nil
 	s.setSink(nil) // pump drops output until someone reattaches
+	m.mu.Unlock()
+
+	log.Debugf("session: detached %s epoch=%d", id, epoch)
 }
 
 // ShellDied tears down a session whose shell exited. The cmd pointer
@@ -152,6 +156,8 @@ func (m *Manager) ShellDied(id string, cmd *exec.Cmd) {
 	delete(m.sessions, id)
 	m.mu.Unlock()
 
+	log.Debugf("session: shell died %s", id)
+
 	if master != nil {
 		master.Close()
 	}
@@ -165,18 +171,20 @@ func (m *Manager) ShellDied(id string, cmd *exec.Cmd) {
 // deletes the record and returns the untouched container to the pool.
 func (m *Manager) Done(id string) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
-
 	s, ok := m.sessions[id]
 	if !ok {
+		m.mu.Unlock()
 		return
 	}
 
 	delete(m.sessions, id)
+	m.mu.Unlock()
 
 	if s.Container != nil {
 		m.pool.Done(s.Container)
 	}
+
+	log.Debugf("session: done %s", id)
 }
 
 // PumpShell starts the session's single reader pump. Exactly one pump runs
@@ -263,6 +271,8 @@ func (m *Manager) Abandon(id string) bool {
 		m.pool.Discard(td.c)
 	}
 
+	log.Debugf("session: abandon %s", id)
+
 	return true
 }
 
@@ -284,6 +294,8 @@ func (m *Manager) KillAll() {
 	}
 	m.sessions = make(map[string]*Session)
 	m.mu.Unlock()
+
+	log.Debugf("session: kill all (%d sessions)", len(tds))
 
 	for _, t := range tds {
 		if t.detach != nil {
@@ -313,6 +325,7 @@ func (m *Manager) sweepLoop() {
 
 func (m *Manager) sweepOnce(now time.Time) {
 	type teardown struct {
+		id     string
 		cmd    *exec.Cmd
 		master *os.File
 		c      *container.Container
@@ -322,13 +335,15 @@ func (m *Manager) sweepOnce(now time.Time) {
 	m.mu.Lock()
 	for id, s := range m.sessions {
 		if s.detached && now.Sub(s.detachedAt) >= GracePeriod {
-			tds = append(tds, teardown{s.Cmd, s.Master, s.Container})
+			tds = append(tds, teardown{id, s.Cmd, s.Master, s.Container})
 			delete(m.sessions, id)
 		}
 	}
 	m.mu.Unlock()
 
 	for _, t := range tds {
+		log.Debugf("session: reaped %s after grace", t.id)
+
 		if t.cmd != nil && t.cmd.Process != nil {
 			t.cmd.Process.Kill()
 		}

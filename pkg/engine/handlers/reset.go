@@ -53,6 +53,7 @@ func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	log.Debugf("progress: reset %s -> %s", cur, head.ID)
 	http.SetCookie(w, h.progressCookie(head.ID))
 	h.manager.Abandon(body["token"])
 

@@ -51,12 +51,15 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 		"TP_ROWS=" + strconv.Itoa(int(rows)),
 	}
 
+	taskID := h.currentTaskID(r)
+	log.Debugf("ws: connect %s (%s) %dx%d", token, taskID, cols, rows)
+
 	// Live shell for this token: pipe the new WS onto it. Never re-seed,
 	// that would wipe mid-flight work.
 	if h.serveResume(r.Context(), conn, token) {
 		return
 	}
-	h.serveFresh(r.Context(), conn, token, env, rows, cols, h.currentTaskID(r))
+	h.serveFresh(r.Context(), conn, token, env, rows, cols, taskID)
 }
 
 // serveResume pipes a new connection onto a live shell for token.
@@ -71,6 +74,7 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token st
 		prev() // steal: drop the previous attachment (stale tab)
 	}
 	log.Infof("ws: resumed session %s", token)
+	log.Debugf("ws: resumed attach %s epoch=%d steal=%t", token, epoch, prev != nil)
 
 	// Redraw the prompt: the fresh terminal is blank. Ctrl+L reprints it
 	// without executing anything.
@@ -117,6 +121,7 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 		return
 	}
 
+	log.Debugf("ws: seeded %s for %s", taskID, token)
 	log.Infof("ws: establishing new session %s (%s)", sess.ID, taskID)
 
 	cmd := sess.Container.Exec(env, "bash", "--rcfile", "/etc/tpg-bashrc", "-i")
@@ -142,6 +147,8 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 		conn.Close(websocket.StatusInternalError, "proxy error")
 		return
 	}
+
+	log.Debugf("ws: attached %s epoch=%d", token, epoch)
 
 	go func() {
 		cmd.Wait()

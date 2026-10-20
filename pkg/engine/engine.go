@@ -25,6 +25,7 @@ func Start() error {
 		WriteTimeout: 5 * time.Minute,
 	}
 
+	log.Debugf("config: env=%s data=%s bind=%s", env.Environment(), env.DataPath(), env.BindAddr())
 	log.Infof("listening at %s", s.Addr)
 
 	go func() {

@@ -55,6 +55,7 @@ func WriteLoop(ctx context.Context, ws *websocket.Conn, master *os.File, onRecv 
 	for {
 		_, msg, err := ws.Read(ctx)
 		if err != nil {
+			log.Debugf("proxy: read closed: %v", err)
 			return
 		}
 
@@ -63,6 +64,7 @@ func WriteLoop(ctx context.Context, ws *websocket.Conn, master *os.File, onRecv 
 		}
 
 		if _, err := master.Write(msg); err != nil {
+			log.Debugf("proxy: write closed: %v", err)
 			return
 		}
 	}
@@ -150,6 +152,8 @@ func (p *Proxy) Start() (*os.File, error) {
 	// Parent must not hold the tty: otherwise pty reads never see
 	// EOF and Wait hangs on disconnect.
 	tty.Close()
+
+	log.Debugf("proxy: pty started %dx%d pid=%d", p.cols, p.rows, p.cmd.Process.Pid)
 
 	return ptmx, nil
 }

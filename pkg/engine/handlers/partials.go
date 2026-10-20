@@ -25,10 +25,12 @@ func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 	next := h.scenarios.NextInPath(cur)
 	if next == nil {
 		// end of path
+		log.Debugf("advance: %s is the last in path", cur)
 		w.WriteHeader(http.StatusConflict)
 		return
 	}
 
+	log.Debugf("advance: %s -> %s", cur, next.ID)
 	token := getToken(r)
 
 	// Seed the next drill before the page reloads: a plain reload reattaches
@@ -40,6 +42,8 @@ func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
+	} else {
+		log.Debugf("advance: no live session for %s, not seeding %s", token, next.ID)
 	}
 
 	http.SetCookie(w, h.progressCookie(next.ID))

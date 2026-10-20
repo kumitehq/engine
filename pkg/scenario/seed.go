@@ -45,7 +45,10 @@ func (s Scenario) Apply(c *container.Container, sessionNS string) error {
 		return fmt.Errorf("seed %q: nil container", s.ID)
 	}
 
-	if s.ShouldReset() {
+	reset := s.ShouldReset()
+	log.Debugf("seed %s: reset=%t files=%d setup=%d", s.ID, reset, len(s.Files), len(s.Setup))
+
+	if reset {
 		cmd := c.ExecNoninteractive("find", workspaceDir, "-mindepth", "1", "-depth", "-delete")
 		if _, err := run(cmd, nil); err != nil {
 			return fmt.Errorf("seed %q: wipe %s: %w", s.ID, workspaceDir, err)
@@ -58,6 +61,8 @@ func (s Scenario) Apply(c *container.Container, sessionNS string) error {
 	}
 
 	for _, f := range s.Files {
+		log.Debugf("seed %s: write %s (%d bytes)", s.ID, f.Path, len(f.Content))
+
 		// $1 carries the path, so the script never interpolates it: a
 		// hostile filename cannot turn into a command.
 		cmd := c.ExecNoninteractive("sh", "-c", `mkdir -p "$(dirname "$1")" && cat > "$1"`, "sh", f.Path)
@@ -67,11 +72,16 @@ func (s Scenario) Apply(c *container.Container, sessionNS string) error {
 	}
 
 	for _, step := range s.Setup {
-		cmd := c.ExecNoninteractive("sh", "-c", expand(step, vars))
+		cmdline := expand(step, vars)
+		log.Debugf("seed %s: setup %q", s.ID, cmdline)
+
+		cmd := c.ExecNoninteractive("sh", "-c", cmdline)
 		if _, err := run(cmd, nil); err != nil {
 			return fmt.Errorf("seed %q: setup %q: %w", s.ID, step, err)
 		}
 	}
+
+	log.Debugf("seed %s: done", s.ID)
 
 	return nil
 }

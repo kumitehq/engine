@@ -151,6 +151,12 @@ func Load(rootDir string) (Scenarios, error) {
 		return nil, err
 	}
 
+	tracks := make(map[string]int)
+	for _, s := range scenarios {
+		tracks[s.Path+"/"+s.Tier]++
+	}
+	log.Debugf("load: %d tasks from %s: %v", len(scenarios), rootDir, tracks)
+
 	return scenarios, nil
 }
 
@@ -229,20 +235,33 @@ func (s Scenario) ValidateSolution(c *container.Container) bool {
 	}
 
 	for _, check := range s.Checks {
+		log.Debugf("%s: check %v", s.ID, check.Run)
+
 		out, err := c.ExecNoninteractive(check.Run...).CombinedOutput()
 		if err != nil {
+			log.Debugf("%s: check failed: %v: %s", s.ID, err, clip(string(out), 300))
 			return false
 		}
 
 		if check.Equals != "" {
 			out = []byte(strings.Trim(string(out), " \r\n\t"))
 			if !bytes.Equal([]byte(check.Equals), out) {
+				log.Debugf("%s: check mismatch: got %q want %q", s.ID, clip(string(out), 300), clip(check.Equals, 300))
 				return false
 			}
 		}
 	}
 
 	return true
+}
+
+// clip trims and shortens a check message for the debug log.
+func clip(s string, n int) string {
+	s = strings.TrimSpace(s)
+	if len(s) <= n {
+		return s
+	}
+	return s[:n] + "..."
 }
 
 // MissingCommands returns the required commands that never appear in the
