@@ -14,14 +14,16 @@
   <body>
     {{ if .debug }}
     <div class="dev-bar" role="status">
-      <strong title="TP_ENVIRONMENT={{ .environment }}">DEV=true</strong>
+      <strong title="TP_ENVIRONMENT={{ .environment }}">Devmode</strong>
       {{ if .levels }}
       <form class="dev-jump" method="post" action="/app/jump">
         <input type="hidden" name="token" />
         <label for="dev-jump-to">jump</label>
         <select id="dev-jump-to" name="to">
           {{ range .levels }}
-          <option value="{{ .ID }}"{{ if eq .ID $.current }} selected{{ end }}>{{ .Path }}/{{ .Tier }}/{{ .Order }} &middot; {{ .Title }}</option>
+          <option value="{{ .ID }}"{{ if eq .ID $.current }} selected{{ end }}>
+            {{ .Path }}/{{ .Tier }}/{{ .Order }} &middot; {{ .Title }}
+          </option>
           {{ end }}
         </select>
       </form>
