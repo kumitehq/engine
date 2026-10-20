@@ -14,7 +14,7 @@
   <body>
     {{ if .debug }}
     <div class="dev-bar" role="status">
-      <strong title="TP_ENVIRONMENT={{ .environment }}">development mode</strong>
+      <strong title="TP_ENVIRONMENT={{ .environment }}">DEV=true</strong>
       {{ if .levels }}
       <form class="dev-jump" method="post" action="/app/jump">
         <input type="hidden" name="token" />
