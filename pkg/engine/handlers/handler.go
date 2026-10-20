@@ -149,6 +149,5 @@ func (h Handler) resetLines(r *http.Request) {
 		return
 	}
 
-	log.Debugf("reset lines for %s", sess.ID)
 	sess.ResetLines()
 }

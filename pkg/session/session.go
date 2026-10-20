@@ -9,7 +9,10 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/tjblackheart/tpg/pkg/container"
+	"github.com/tjblackheart/tpg/pkg/logger"
 )
+
+var log = logger.New("session")
 
 // GracePeriod is how long a disconnected session's shell is held for
 // resume before its container returns to the pool.
@@ -53,6 +56,8 @@ func (s *Session) Lines() []string {
 
 // AppendLine records one input line. Called by the WebSocket write loop.
 func (s *Session) AppendLine(line string) {
+	log.Debugf("%s: line %q", s.ID, line)
+
 	s.linesMu.Lock()
 	defer s.linesMu.Unlock()
 	s.lines = append(s.lines, line)
@@ -61,8 +66,11 @@ func (s *Session) AppendLine(line string) {
 // ResetLines drops the captured lines, so the next drill starts clean.
 func (s *Session) ResetLines() {
 	s.linesMu.Lock()
-	defer s.linesMu.Unlock()
+	n := len(s.lines)
 	s.lines = nil
+	s.linesMu.Unlock()
+
+	log.Debugf("%s: reset %d lines", s.ID, n)
 }
 
 func (s *Session) setSink(w *websocket.Conn) {
