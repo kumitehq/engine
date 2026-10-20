@@ -4,7 +4,7 @@
 docker_sock := `docker context inspect "$(docker context show)" --format '{{.Endpoints.docker.Host}}' | sed 's|^unix://||'`
 
 dev: assets
-  TP_ENVIRONMENT=dev air -c .air.toml
+  air -c .air.toml
 
 build: assets
   mkdir -p builds
@@ -21,6 +21,9 @@ stage: base_image
   docker run -it --rm -v ./var:/app/var \
     -e DOCKER_HOST=tcp://host.docker.internal:2375 \
     -p 8000:8000 local/tpg-stage:latest
+
+test:
+  go test -v -cover ./...
 
 # needed to get rid of the socat listener
 kill_stage:

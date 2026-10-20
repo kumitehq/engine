@@ -136,7 +136,9 @@ func (h Handler) verdict(r *http.Request) (result, int) {
 	}
 
 	res := result{solved: true, missing: s.MissingCommands(sess.Lines())}
-	log.Debugf("verdict: %s solved, missing=%v", s.ID, res.missing)
+	if len(res.missing) > 0 {
+		log.Debugf("verdict: %s missing=%v", s.ID, res.missing)
+	}
 
 	return res, http.StatusOK
 }
