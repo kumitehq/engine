@@ -15,6 +15,7 @@ func TestLoadReadsEnv(t *testing.T) {
 	t.Setenv("TP_BIND_ADDR", "127.0.0.1:9999")
 	t.Setenv("TP_DATA_PATH", "/srv/data")
 	t.Setenv("TP_SECRET", "topsecret")
+	t.Setenv("TP_ENVIRONMENT", "  dev  ")
 
 	Setup()
 
@@ -27,13 +28,31 @@ func TestLoadReadsEnv(t *testing.T) {
 	if got := Secret(); got != "topsecret" {
 		t.Errorf("Secret() = %q, want topsecret", got)
 	}
+	if got := Environment(); got != "dev" {
+		t.Errorf("Environment() = %q, want dev", got)
+	}
+	if !IsDevelopment() {
+		t.Error("IsDevelopment() = false, want true")
+	}
+}
+
+// Any value other than dev behaves as prod, so a typo or an unknown
+// deployment label never turns on the dev tools.
+func TestEnvironmentUnknownIsProd(t *testing.T) {
+	t.Setenv("TP_ENVIRONMENT", "staging")
+
+	Setup()
+
+	if IsDevelopment() {
+		t.Error("IsDevelopment() = true for staging, want false")
+	}
 }
 
 // TestLoadDefaults leaves the process env unset and overwrites the package
 // vars, so it must run last: it cannot use t.Setenv (which restores) to prove
 // the fallback path, and LookupEnv treats an empty value as set.
 func TestLoadDefaults(t *testing.T) {
-	for _, k := range []string{"TP_BIND_ADDR", "TP_DATA_PATH", "TP_SECRET"} {
+	for _, k := range []string{"TP_BIND_ADDR", "TP_DATA_PATH", "TP_SECRET", "TP_ENVIRONMENT"} {
 		os.Unsetenv(k)
 	}
 
@@ -47,5 +66,11 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if got := Secret(); len(got) != 64 {
 		t.Errorf("Secret() = %q, want a generated 64-char hex", got)
+	}
+	if got := Environment(); got != "prod" {
+		t.Errorf("Environment() = %q, want prod", got)
+	}
+	if IsDevelopment() {
+		t.Error("IsDevelopment() = true with no env, want false")
 	}
 }

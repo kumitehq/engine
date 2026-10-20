@@ -1,16 +1,18 @@
 package logger
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"log/slog"
 	"os"
-	"path/filepath"
+
+	"github.com/tjblackheart/tpg/pkg/env"
 )
 
-type proxyWriter struct {
-	dest io.Writer
-}
+var isDev = env.IsDevelopment()
+
+type proxyWriter struct{ dest io.Writer }
 
 func (p *proxyWriter) Write(b []byte) (n int, err error) {
 	return p.dest.Write(b)
@@ -23,33 +25,24 @@ type Logger struct {
 	writer *proxyWriter
 }
 
-func New(pkg string, opt ...Option) *Logger {
-	opts := &slog.HandlerOptions{
-		Level: slog.LevelInfo,
-		ReplaceAttr: func(groups []string, attr slog.Attr) slog.Attr {
-			if attr.Key == slog.SourceKey {
-				src, _ := attr.Value.Any().(*slog.Source)
-				src.File = filepath.Base(src.File)
-				return slog.Any(attr.Key, src)
-			}
-			return attr
-		},
+func New(pkg string) *Logger {
+	level := slog.LevelInfo
+	if isDev {
+		level = slog.LevelDebug
 	}
 
-	for _, o := range opt {
-		o(opts)
+	opts := &slog.HandlerOptions{Level: level}
+	pwr := &proxyWriter{dest: os.Stdout}
+	hnd := slog.NewTextHandler(pwr, opts)
+
+	logger := &Logger{
+		Logger: slog.New(hnd).With("pkg", pkg),
+		writer: pwr,
 	}
 
-	pw := &proxyWriter{dest: os.Stdout}
-	hn := slog.NewTextHandler(pw, opts)
-	log := &Logger{
-		Logger: slog.New(hn).With("pkg", pkg),
-		writer: pw,
-	}
+	slog.SetDefault(logger.Logger)
 
-	slog.SetDefault(log.Logger)
-
-	return log
+	return logger
 }
 
 func (log *Logger) SetOutput(w io.Writer) {
@@ -66,6 +59,13 @@ func (log *Logger) Warnf(format string, args ...any) {
 
 func (log *Logger) Infof(format string, args ...any) {
 	log.Info(fmt.Sprintf(format, args...))
+}
+
+func (log *Logger) Debugf(format string, args ...any) {
+	if !log.Enabled(context.Background(), slog.LevelDebug) {
+		return
+	}
+	log.Debug(fmt.Sprintf(format, args...))
 }
 
 func (log *Logger) Fatalf(format string, args ...any) {

@@ -216,12 +216,26 @@ const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket) => {
   });
 };
 
+const handleDevJump = (token: string) => {
+  // Dev only: the token is client-side, so fill it here and jump on pick.
+  const form = document.querySelector<HTMLFormElement>(".dev-jump");
+  if (!form) return;
+
+  const input = form.querySelector<HTMLInputElement>("[name=token]");
+  if (input) input.value = token;
+
+  form.querySelector("select[name=to]")?.addEventListener("change", () => {
+    form.requestSubmit();
+  });
+};
+
 const boot = () => {
   const io = initTerminal();
   if (!io) return;
 
   const { term, fit } = io;
   const token = loadOrMintToken();
+  handleDevJump(token);
   const ws = connectSocket(fit, token);
 
   setDimensions(fit);

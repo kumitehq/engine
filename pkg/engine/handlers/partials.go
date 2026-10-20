@@ -2,7 +2,7 @@ package handlers
 
 import "net/http"
 
-// progressCookie is the signed pointer to the current drill.
+// progressCookie returns a signed pointer to the current drill.
 func (h Handler) progressCookie(id string) *http.Cookie {
 	return &http.Cookie{
 		Name:     "tpg-progress",
@@ -29,7 +29,7 @@ func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token := tokenFrom(r)
+	token := getToken(r)
 
 	// Seed the next drill before the page reloads: a plain reload reattaches
 	// the shell and never seeds, so advancing must do it here.

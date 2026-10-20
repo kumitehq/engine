@@ -2,14 +2,17 @@ package logger
 
 import (
 	"bytes"
-	"log/slog"
 	"strings"
 	"testing"
 )
 
 func TestLogger(t *testing.T) {
+	oldDev := isDev
+	isDev = true
+	defer func() { isDev = oldDev }()
+
 	var buf bytes.Buffer
-	log := New("test", WithLevel(slog.LevelDebug))
+	log := New("test")
 	log.SetOutput(&buf)
 
 	log.Infof("hello %s", "world")
@@ -30,15 +33,18 @@ func TestLogger(t *testing.T) {
 	}
 	buf.Reset()
 
-	// WithSource must add source info stripped to its basename (no directory).
-	src := New("test", WithSource(), WithLevel(slog.LevelDebug))
-	src.SetOutput(&buf)
-	src.Infof("with source")
-	if !strings.Contains(buf.String(), "source=log.go") {
-		t.Errorf("expected basename source in output: %q", buf.String())
+	log.Debugf("debug %d", 1)
+	if !strings.Contains(buf.String(), "debug 1") {
+		t.Errorf("Debugf hidden at dev level: %q", buf.String())
 	}
-	if strings.Contains(buf.String(), "/log.go") {
-		t.Errorf("source should be a basename, got directory path: %q", buf.String())
+	buf.Reset()
+
+	isDev = false
+	prod := New("test")
+	prod.SetOutput(&buf)
+	prod.Debugf("hidden %d", 1)
+	if buf.Len() != 0 {
+		t.Errorf("Debugf leaked at prod level: %q", buf.String())
 	}
 	buf.Reset()
 

@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 
+	"github.com/tjblackheart/tpg/pkg/env"
 	"github.com/tjblackheart/tpg/public"
 )
 
@@ -38,13 +39,21 @@ func (h Handler) currentTaskID(r *http.Request) string {
 }
 
 func (h Handler) App(w http.ResponseWriter, r *http.Request) {
-	s, err := h.scenarios.Get(h.currentTaskID(r))
+	id := h.currentTaskID(r)
+	s, err := h.scenarios.Get(id)
 	if err != nil {
 		h.NotFound(w, r)
 		return
 	}
 
-	render(w, "pages/app.gohtml", m{"task": s.Task(), "hintTotal": len(s.Hints)})
+	data := m{"task": s.Task(), "hintTotal": len(s.Hints)}
+	if env.IsDevelopment() {
+		// Dev jump menu: every mounted drill, not just the free track.
+		data["levels"] = h.scenarios.Summaries()
+		data["current"] = id
+	}
+
+	render(w, "pages/app.gohtml", data)
 }
 
 func (h Handler) NotFound(w http.ResponseWriter, r *http.Request) {

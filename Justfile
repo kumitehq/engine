@@ -4,7 +4,7 @@
 docker_sock := `docker context inspect "$(docker context show)" --format '{{.Endpoints.docker.Host}}' | sed 's|^unix://||'`
 
 dev: assets
-  air -c .air.toml
+  TP_ENVIRONMENT=dev air -c .air.toml
 
 build: assets
   mkdir -p builds

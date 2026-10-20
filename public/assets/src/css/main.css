@@ -173,6 +173,69 @@ body {
   outline: none;
 }
 
+/* development mode: deep red, dev builds only */
+.dev-bar {
+  --dev-bg: #7f1d1d;
+  --dev-ink: #fee2e2;
+
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3rem 0.9rem;
+  background: var(--dev-bg);
+  color: var(--dev-ink);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.dev-bar strong {
+  letter-spacing: 0.02em;
+}
+
+.dev-jump {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.dev-jump label {
+  opacity: 0.7;
+}
+
+.dev-jump select {
+  max-width: 26rem;
+  font: inherit;
+  color: var(--dev-ink);
+  background: color-mix(in srgb, #000 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dev-ink) 35%, transparent);
+  border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+}
+
+.dev-jump option {
+  color: var(--ink);
+  background: #fff;
+}
+
+@media (max-width: 720px) {
+  .dev-bar {
+    flex-wrap: wrap;
+  }
+
+  .dev-jump {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .dev-jump select {
+    flex: 1;
+    max-width: none;
+  }
+}
+
 /* main row: runbook + terminal */
 .workbench {
   flex: 1;

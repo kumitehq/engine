@@ -6,6 +6,7 @@ import (
 	"github.com/alexedwards/flow"
 	"github.com/tjblackheart/tpg/pkg/engine/handlers"
 	"github.com/tjblackheart/tpg/pkg/engine/middleware"
+	"github.com/tjblackheart/tpg/pkg/env"
 )
 
 type Mux struct {
@@ -39,12 +40,17 @@ func New() *Mux {
 		mm.HandleFunc("/app/next", h.AdvanceProgress, "POST")
 	})
 
-	// json
+	// json/api
 	m.Group(func(mm *flow.Mux) {
 		mm.Use(middleware.SetHeader("content-type", "application/json"))
 		mm.HandleFunc("/api/v1/sessions/reset", h.ResetSession, "POST")
 		mm.HandleFunc("/api/v1/progress/reset", h.ResetProgress, "POST")
 	})
+
+	// dev routes
+	if env.IsDevelopment() {
+		m.HandleFunc("/app/jump", h.Jump, "POST")
+	}
 
 	m.HandleFunc("/ws", h.WS)
 	m.NotFound = http.HandlerFunc(h.NotFound)

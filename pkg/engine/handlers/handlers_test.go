@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -233,6 +234,60 @@ func TestResetProgress(t *testing.T) {
 	}
 	if len(w.Result().Cookies()) != 0 {
 		t.Error("reset progress with a bad token must not set a cookie")
+	}
+}
+
+// Jump is dev-only: it reseals the progress cookie toward the chosen drill
+// and abandons the session, so the reload seeds the target from scratch.
+func TestJump(t *testing.T) {
+	h := testHandler(t)
+	const token = "abcdef0123456789"
+
+	jump := func(token, to string) *httptest.ResponseRecorder {
+		t.Helper()
+		form := url.Values{"token": {token}, "to": {to}}
+		r := httptest.NewRequest(http.MethodPost, "/app/jump", strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		w := httptest.NewRecorder()
+		middleware.SessionToken(http.HandlerFunc(h.Jump)).ServeHTTP(w, r)
+		return w
+	}
+
+	w := jump(token, "second")
+	if w.Code != http.StatusSeeOther {
+		t.Fatalf("jump = %d, want 303", w.Code)
+	}
+	if got := w.Header().Get("Location"); got != "/app" {
+		t.Errorf("jump location = %q, want /app", got)
+	}
+
+	var sealed string
+	for _, c := range w.Result().Cookies() {
+		if c.Name == "tpg-progress" {
+			sealed = c.Value
+		}
+	}
+	if id, ok := h.sealer.Unseal(sealed); !ok || id != "second" {
+		t.Errorf("jump sealed %q (ok=%t), want second", id, ok)
+	}
+
+	for _, tc := range []struct {
+		name, token, to string
+		code            int
+	}{
+		{"invalid token", "nope", "second", http.StatusBadRequest},
+		{"empty target", token, "", http.StatusBadRequest},
+		{"unknown target", token, "ghost", http.StatusNotFound},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := jump(tc.token, tc.to)
+			if w.Code != tc.code {
+				t.Errorf("jump = %d, want %d", w.Code, tc.code)
+			}
+			if len(w.Result().Cookies()) != 0 {
+				t.Error("rejected jump must not set a cookie")
+			}
+		})
 	}
 }
 

@@ -54,6 +54,11 @@ func (h *Handler) Shutdown() {
 }
 
 func render(w http.ResponseWriter, name string, data m) {
+	// Every page carries the dev chrome switch. Unknown values behave as
+	// prod, so this never leaks into a deployed build.
+	data["debug"] = env.IsDevelopment()
+	data["environment"] = env.Environment()
+
 	page, err := public.GetPage(name)
 	if err != nil {
 		log.Errorf("render: getpage: %s", err)
@@ -97,9 +102,9 @@ func (h Handler) lookup(id, hintN string) (s *scenario.Scenario, n int, ok bool)
 	return s, n, true
 }
 
-// tokenFrom reads the session token from r.Context(). If there is none,
+// getToken reads the session token from r.Context(). If there is none,
 // it returns an empty string.
-func tokenFrom(r *http.Request) string {
+func getToken(r *http.Request) string {
 	token, _ := r.Context().Value(middleware.Key("token")).(string)
 	return token
 }
@@ -113,7 +118,7 @@ func (h Handler) verdict(r *http.Request) (result, int) {
 		return result{}, http.StatusNotFound
 	}
 
-	token := tokenFrom(r)
+	token := getToken(r)
 
 	if !utils.ValidToken(token) {
 		log.Error("verdict: invalid session token")
@@ -130,16 +135,20 @@ func (h Handler) verdict(r *http.Request) (result, int) {
 		return result{}, http.StatusOK
 	}
 
-	return result{solved: true, missing: s.MissingCommands(sess.Lines())}, http.StatusOK
+	res := result{solved: true, missing: s.MissingCommands(sess.Lines())}
+	log.Debugf("verdict: %s solved, missing=%v", s.ID, res.missing)
+
+	return res, http.StatusOK
 }
 
 // resetLines drops the session's captured commands, so the next drill's
 // solve note starts from its own typing.
 func (h Handler) resetLines(r *http.Request) {
-	sess, ok := h.manager.Lookup(tokenFrom(r))
+	sess, ok := h.manager.Lookup(getToken(r))
 	if !ok {
 		return
 	}
 
+	log.Debugf("reset lines for %s", sess.ID)
 	sess.ResetLines()
 }
