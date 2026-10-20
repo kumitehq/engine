@@ -9,8 +9,8 @@ import (
 // Jump gives you a direct path to a scenario/task of your choice.
 // Dev mode only.
 func (h Handler) Jump(w http.ResponseWriter, r *http.Request) {
-	token := getToken(r)
-	if !utils.ValidToken(token) {
+	sessionID := getSessionID(r)
+	if !utils.ValidSessionID(sessionID) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
@@ -30,7 +30,7 @@ func (h Handler) Jump(w http.ResponseWriter, r *http.Request) {
 
 	// drop session, force reload.
 	log.Debugf("jump: %s -> %s", h.currentTaskID(r), next.ID)
-	h.manager.Abandon(token)
+	h.manager.Abandon(sessionID)
 	http.SetCookie(w, h.progressCookie(next.ID))
 	http.Redirect(w, r, "/app", http.StatusSeeOther)
 }

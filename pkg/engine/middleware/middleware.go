@@ -98,14 +98,15 @@ func SetHeader(key, value string) func(http.Handler) http.Handler {
 	}
 }
 
-// SessionToken puts the request's session token on the context.
-func SessionToken(next http.Handler) http.Handler {
+// SessionID puts the request's session id on the context. The wire field is
+// still named token.
+func SessionID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := r.FormValue("token")
-		if token == "" {
-			token = r.URL.Query().Get("token")
+		sessionID := r.FormValue("token")
+		if sessionID == "" {
+			sessionID = r.URL.Query().Get("token")
 		}
-		ctx := context.WithValue(r.Context(), Key("token"), token)
+		ctx := context.WithValue(r.Context(), Key("sessionID"), sessionID)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

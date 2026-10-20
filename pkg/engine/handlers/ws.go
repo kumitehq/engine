@@ -36,10 +36,10 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	// proxy owns closing; closing again here only logs "use of closed network
 	// connection" noise. The error paths below close explicitly.
 
-	// The resume token is the session id: same token + live shell reattaches.
-	token := r.URL.Query().Get("resume")
-	if !utils.ValidToken(token) {
-		token = utils.NewToken()
+	// The resume param is the session id: same id + live shell reattaches.
+	sessionID := r.URL.Query().Get("resume")
+	if !utils.ValidSessionID(sessionID) {
+		sessionID = utils.NewSessionID()
 	}
 
 	// Size from the browser: host PTY via proxy, container PTY via
@@ -52,20 +52,20 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	taskID := h.currentTaskID(r)
-	log.Debugf("ws: connect %s (%s) %dx%d", token, taskID, cols, rows)
+	log.Debugf("ws: connect %s (%s) %dx%d", sessionID, taskID, cols, rows)
 
-	// Live shell for this token: pipe the new WS onto it. Never re-seed,
+	// Live shell for this session: pipe the new WS onto it. Never re-seed,
 	// that would wipe mid-flight work.
-	if h.serveResume(r.Context(), conn, token) {
+	if h.serveResume(r.Context(), conn, sessionID) {
 		return
 	}
-	h.serveFresh(r.Context(), conn, token, env, rows, cols, taskID)
+	h.serveFresh(r.Context(), conn, sessionID, env, rows, cols, taskID)
 }
 
-// serveResume pipes a new connection onto a live shell for token.
+// serveResume pipes a new connection onto a live shell for sessionID.
 // Reports whether it resumed (false = no live shell, caller goes fresh).
-func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token string) bool {
-	sess, epoch, prev, ok := h.manager.Reattach(token, conn)
+func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, sessionID string) bool {
+	sess, epoch, prev, ok := h.manager.Reattach(sessionID, conn)
 	if !ok {
 		return false
 	}
@@ -73,15 +73,15 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token st
 	if prev != nil {
 		prev() // steal: drop the previous attachment (stale tab)
 	}
-	log.Infof("ws: resumed session %s", token)
-	log.Debugf("ws: resumed attach %s epoch=%d steal=%t", token, epoch, prev != nil)
+	log.Infof("ws: resumed session %s", sessionID)
+	log.Debugf("ws: resumed attach %s epoch=%d steal=%t", sessionID, epoch, prev != nil)
 
 	// Redraw the prompt: the fresh terminal is blank. Ctrl+L reprints it
 	// without executing anything.
 	_, _ = sess.Master.Write([]byte{0x0c})
 
 	proxy.WriteLoop(ctx, conn, sess.Master, sess.AppendLine)
-	h.manager.Detach(token, epoch)
+	h.manager.Detach(sessionID, epoch)
 
 	return true
 }
@@ -90,8 +90,8 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, token st
 // disconnect. A seed failure refuses the connect: a drill without its
 // fixtures is unsolvable. Disconnect detaches (grace hold); the sweeper
 // recycles.
-func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token string, env []string, rows, cols uint16, taskID string) {
-	sess, err := h.manager.Create(token)
+func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID string, env []string, rows, cols uint16, taskID string) {
+	sess, err := h.manager.Create(sessionID)
 	if err != nil {
 		// At capacity: turn the client away rather than oversubscribe.
 		if errors.Is(err, container.ErrPoolExhausted) {
@@ -110,18 +110,18 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 	if err != nil {
 		log.Errorf("ws: seed: unknown task %q", taskID)
 		conn.Close(websocket.StatusInternalError, "unknown drill")
-		h.manager.Done(token) // never attached: recycle the fresh container
+		h.manager.Done(sessionID) // never attached: recycle the fresh container
 		return
 	}
 
-	if err := s.Apply(sess.Container, token); err != nil {
+	if err := s.Apply(sess.Container, sessionID); err != nil {
 		log.Errorf("ws: seed %s: %v", taskID, err)
 		conn.Close(websocket.StatusInternalError, "could not prepare the drill")
-		h.manager.Done(token)
+		h.manager.Done(sessionID)
 		return
 	}
 
-	log.Debugf("ws: seeded %s for %s", taskID, token)
+	log.Debugf("ws: seeded %s for %s", taskID, sessionID)
 	log.Infof("ws: establishing new session %s (%s)", sess.ID, taskID)
 
 	cmd := sess.Container.Exec(env, "bash", "--rcfile", "/etc/tpg-bashrc", "-i")
@@ -131,11 +131,11 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 	if err != nil {
 		conn.Close(websocket.StatusInternalError, "proxy error")
 		log.Errorf("ws: proxy start: %v", err)
-		h.manager.Done(token) // shell never started: recycle container now
+		h.manager.Done(sessionID) // shell never started: recycle container now
 		return
 	}
 
-	epoch, ok := h.manager.AttachShell(token, cmd, master, conn)
+	epoch, ok := h.manager.AttachShell(sessionID, cmd, master, conn)
 	if !ok {
 		// Record vanished mid-start (shutdown raced us): tear down, no pool
 		// action since Close handled the container.
@@ -148,14 +148,14 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, token str
 		return
 	}
 
-	log.Debugf("ws: attached %s epoch=%d", token, epoch)
+	log.Debugf("ws: attached %s epoch=%d", sessionID, epoch)
 
 	go func() {
 		cmd.Wait()
-		h.manager.ShellDied(token, cmd)
+		h.manager.ShellDied(sessionID, cmd)
 	}()
 
 	h.manager.PumpShell(sess)
 	proxy.WriteLoop(ctx, conn, master, sess.AppendLine)
-	h.manager.Detach(token, epoch)
+	h.manager.Detach(sessionID, epoch)
 }

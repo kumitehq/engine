@@ -22,7 +22,7 @@ func New() *Mux {
 		middleware.Recoverer,
 		middleware.RealIP,
 		middleware.RequestLog,
-		middleware.SessionToken,
+		middleware.SessionID,
 		http.NewCrossOriginProtection().Handler,
 	)
 

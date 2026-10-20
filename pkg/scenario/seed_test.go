@@ -101,14 +101,14 @@ func TestShouldResetDefaultsToTrue(t *testing.T) {
 }
 
 func TestExpandFixtureVars(t *testing.T) {
-	vars := map[string]string{"WORKSPACE": "/workspace", "SESSION_NS": "abc123"}
+	vars := map[string]string{"WORKSPACE": "/workspace", "SESSION_ID": "abc123"}
 
 	tests := []struct {
 		name string
 		in   string
 		want string
 	}{
-		{name: "bare namespace", in: "kubectl -n $SESSION_NS apply -f x", want: "kubectl -n abc123 apply -f x"},
+		{name: "bare session id", in: "kubectl -n $SESSION_ID apply -f x", want: "kubectl -n abc123 apply -f x"},
 		{name: "braced workspace", in: "cd ${WORKSPACE} && ls", want: "cd /workspace && ls"},
 		{name: "no vars untouched", in: "echo hello", want: "echo hello"},
 	}
@@ -135,7 +135,7 @@ linux-1:
         apiVersion: v1
         kind: Pod
   setup:
-    - "kubectl -n $SESSION_NS apply -f $WORKSPACE/broken.yaml"
+    - "kubectl -n $SESSION_ID apply -f $WORKSPACE/broken.yaml"
   reset: false
 `)
 

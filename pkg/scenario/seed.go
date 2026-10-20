@@ -13,34 +13,21 @@ import (
 )
 
 const (
-	// workspaceDir is the one writable tmpfs in the container: the seed
-	// target, and the $WORKSPACE value expanded in setup commands.
-	workspaceDir = "/workspace"
-	// applyTimeout bounds each fixture step so a wedged docker exec cannot
-	// hang the websocket handshake.
-	applyTimeout = 30 * time.Second
+	workspaceDir = "/workspace"     // the one writable tmpfs
+	applyTimeout = 30 * time.Second // cap a wedged docker exec
 )
 
-// fixtureRoots are the only directories fixtures may write into. The
-// container root FS is read-only, so anything else would fail at runtime;
-// failing at load instead keeps content mistakes loud.
+// fixtureRoots: the root FS is read-only, so reject other paths at load.
 var fixtureRoots = []string{workspaceDir}
 
-// ShouldReset reports whether a fresh connect must wipe /workspace before
-// applying fixtures. The field defaults to true when absent: a container
-// pulled from the pool must never leak a previous session's files.
+// ShouldReset defaults to true: a pooled container must not leak files.
 func (s Scenario) ShouldReset() bool {
 	return s.Reset == nil || *s.Reset
 }
 
-// Apply prepares a freshly created container for this scenario: wipe
-// /workspace (unless reset: false), write files:, then run setup:. It runs
-// once per fresh connect, before the shell starts.
-//
-// Docker knowledge stays in the container package; this is the seeding twin
-// of ValidateSolution: the scenario drives the container, not the reverse.
-// sessionNS feeds $SESSION_NS (the k8s namespace convention, ns = session).
-func (s Scenario) Apply(c *container.Container, sessionNS string) error {
+// Apply prepares a fresh container: wipe /workspace unless reset: false,
+// write files:, then run setup:. sessionID fills $SESSION_ID.
+func (s Scenario) Apply(c *container.Container, sessionID string) error {
 	if c == nil {
 		return fmt.Errorf("seed %q: nil container", s.ID)
 	}
@@ -57,7 +44,7 @@ func (s Scenario) Apply(c *container.Container, sessionNS string) error {
 
 	vars := map[string]string{
 		"WORKSPACE":  workspaceDir,
-		"SESSION_NS": sessionNS,
+		"SESSION_ID": sessionID,
 	}
 
 	for _, f := range s.Files {
@@ -86,9 +73,7 @@ func (s Scenario) Apply(c *container.Container, sessionNS string) error {
 	return nil
 }
 
-// validateScenario rejects scenario mistakes at load: all errors here must fail
-// startup, not ship silently. A scenario must be gradable (at least one check),
-// and its fixture paths are confined to the writable roots.
+// validateScenario fails load on content mistakes: no checks, bad fixture paths.
 func validateScenario(s Scenario) error {
 	if len(s.Checks) == 0 {
 		return fmt.Errorf("scenario %q: no checks: a drill must be gradable", s.ID)
@@ -134,8 +119,7 @@ func underRoot(p string) bool {
 	return false
 }
 
-// expand substitutes the fixture variable allowlist. exec has no shell of
-// its own, so an unprefixed $VAR would never reach the command otherwise.
+// expand substitutes the fixture allowlist; exec has no shell of its own.
 func expand(s string, vars map[string]string) string {
 	for k, v := range vars {
 		s = strings.ReplaceAll(s, "${"+k+"}", v)
@@ -144,9 +128,7 @@ func expand(s string, vars map[string]string) string {
 	return s
 }
 
-// run starts cmd with optional stdin under a hard timeout and returns the
-// combined output. A nil stdin is /dev/null (immediate EOF), which is what
-// the wipe and setup steps want.
+// run execs cmd under a hard timeout and returns combined output.
 func run(cmd *exec.Cmd, stdin io.Reader) ([]byte, error) {
 	var buf bytes.Buffer
 	cmd.Stdin = stdin

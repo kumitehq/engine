@@ -7,8 +7,8 @@ import (
 	"github.com/tjblackheart/tpg/pkg/utils"
 )
 
-// ResetSession destroys the caller's session and container. The token is the
-// capability; unknown tokens 404.
+// ResetSession destroys the caller's session and container. The body token is
+// the session id and capability; unknown ids 404.
 func (h Handler) ResetSession(w http.ResponseWriter, r *http.Request) {
 	body := make(map[string]string)
 	if err := json.UnmarshalRead(r.Body, &body); err != nil {
@@ -17,12 +17,13 @@ func (h Handler) ResetSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !utils.ValidToken(body["token"]) {
+	sessionID := body["token"]
+	if !utils.ValidSessionID(sessionID) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
-	if !h.manager.Abandon(body["token"]) {
+	if !h.manager.Abandon(sessionID) {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
@@ -40,7 +41,8 @@ func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !utils.ValidToken(body["token"]) {
+	sessionID := body["token"]
+	if !utils.ValidSessionID(sessionID) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
@@ -55,7 +57,7 @@ func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
 
 	log.Debugf("progress: reset %s -> %s", cur, head.ID)
 	http.SetCookie(w, h.progressCookie(head.ID))
-	h.manager.Abandon(body["token"])
+	h.manager.Abandon(sessionID)
 
 	w.WriteHeader(http.StatusNoContent)
 }

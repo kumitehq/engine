@@ -17,17 +17,17 @@ func TestSecret(t *testing.T) {
 }
 
 func TestToken(t *testing.T) {
-	t.Run("NewToken", func(t *testing.T) {
-		token := NewToken()
-		if !ValidToken(token) {
-			t.Errorf("NewToken() generated invalid token: %q", token)
+	t.Run("NewSessionID", func(t *testing.T) {
+		sessionID := NewSessionID()
+		if !ValidSessionID(sessionID) {
+			t.Errorf("NewSessionID() generated invalid id: %q", sessionID)
 		}
 	})
 
-	t.Run("ValidToken", func(t *testing.T) {
+	t.Run("ValidSessionID", func(t *testing.T) {
 		tests := []struct {
-			token    string
-			expected bool
+			sessionID string
+			expected  bool
 		}{
 			{"1234567890abcdef", true},
 			{"abc", false},
@@ -36,8 +36,8 @@ func TestToken(t *testing.T) {
 		}
 
 		for _, tt := range tests {
-			if got := ValidToken(tt.token); got != tt.expected {
-				t.Errorf("ValidToken(%q) = %v, want %v", tt.token, got, tt.expected)
+			if got := ValidSessionID(tt.sessionID); got != tt.expected {
+				t.Errorf("ValidSessionID(%q) = %v, want %v", tt.sessionID, got, tt.expected)
 			}
 		}
 	})

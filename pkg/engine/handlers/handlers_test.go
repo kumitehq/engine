@@ -167,9 +167,9 @@ func TestCheckTaskPartial(t *testing.T) {
 		if tc.progress != "" {
 			r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: h.sealer.Seal(tc.progress)})
 		}
-		// In production middleware.SessionToken lifts ?token= into the request
+		// In production middleware.SessionID lifts ?token= into the request
 		// context; this exercises the handler direct, so stub it here.
-		r = r.WithContext(context.WithValue(r.Context(), middleware.Key("token"), tc.token))
+		r = r.WithContext(context.WithValue(r.Context(), middleware.Key("sessionID"), tc.token))
 		h.CheckTaskPartial(w, r)
 
 		if w.Code != tc.code {
@@ -249,7 +249,7 @@ func TestJump(t *testing.T) {
 		r := httptest.NewRequest(http.MethodPost, "/app/jump", strings.NewReader(form.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		w := httptest.NewRecorder()
-		middleware.SessionToken(http.HandlerFunc(h.Jump)).ServeHTTP(w, r)
+		middleware.SessionID(http.HandlerFunc(h.Jump)).ServeHTTP(w, r)
 		return w
 	}
 

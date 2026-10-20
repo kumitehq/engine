@@ -28,16 +28,11 @@ func NewPool(size int) *Pool {
 	}
 }
 
-// Get returns an idle container from the pool, removing it.
-// If no idle container exists and fewer than size containers are live,
-// a new one is created. Otherwise ErrPoolExhausted — the caller turns
-// the client away instead of oversubscribing the host.
-//
-// token is the session's resume token: it names new containers and renames
-// reused ones, so `docker ps` stays a truthful session map. Get does not
-// look anything up by id. Session lookup lives in the session Manager
-// (Reattach); the pool only manages container lifetimes.
-func (p *Pool) Get(token string) (*Container, error) {
+// Get returns an idle container and names it after sessionID. If none is
+// idle and the pool is under size, it creates one. Otherwise ErrPoolExhausted:
+// refuse rather than oversubscribe. Get does not look anything up by id;
+// session lookup lives in the Manager.
+func (p *Pool) Get(sessionID string) (*Container, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
@@ -49,7 +44,7 @@ func (p *Pool) Get(token string) (*Container, error) {
 		c := p.containers[0]
 		p.containers[0] = nil
 		p.containers = p.containers[1:]
-		_ = c.Rename("tp-user-" + token)
+		_ = c.Rename("tp-user-" + sessionID)
 		return c, nil // live unchanged: idle-1, checked-out+1
 	}
 
@@ -58,7 +53,7 @@ func (p *Pool) Get(token string) (*Container, error) {
 		return nil, ErrPoolExhausted
 	}
 
-	c, err := NewContainer(token)
+	c, err := NewContainer(sessionID)
 	if err != nil {
 		return nil, err
 	}

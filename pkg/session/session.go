@@ -25,7 +25,7 @@ const SweepInterval = 30 * time.Second
 // for the session's lifetime, across any number of WebSocket attachments:
 // disconnect detaches (grace hold), reconnect reattaches to the same shell.
 type Session struct {
-	ID        string
+	ID        string // identity end to end: map key, container name, resume
 	Container *container.Container
 	Cmd       *exec.Cmd
 	Master    *os.File

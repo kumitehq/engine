@@ -95,12 +95,12 @@ func TestApplyResetFalsePreservesState(t *testing.T) {
 	}
 }
 
-func TestApplyExpandsSessionNS(t *testing.T) {
+func TestApplyExpandsSessionID(t *testing.T) {
 	c := newTestContainer(t)
 
 	s := Scenario{
 		ID:    "k8s-x",
-		Setup: []string{"echo ns=$SESSION_NS > /workspace/ns.txt"},
+		Setup: []string{"echo ns=$SESSION_ID > /workspace/ns.txt"},
 	}
 	if err := s.Apply(c, "abc123"); err != nil {
 		t.Fatalf("Apply: %v", err)

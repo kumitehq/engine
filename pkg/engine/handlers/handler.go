@@ -102,11 +102,10 @@ func (h Handler) lookup(id, hintN string) (s *scenario.Scenario, n int, ok bool)
 	return s, n, true
 }
 
-// getToken reads the session token from r.Context(). If there is none,
-// it returns an empty string.
-func getToken(r *http.Request) string {
-	token, _ := r.Context().Value(middleware.Key("token")).(string)
-	return token
+// getSessionID reads the session id from r.Context().
+func getSessionID(r *http.Request) string {
+	sessionID, _ := r.Context().Value(middleware.Key("sessionID")).(string)
+	return sessionID
 }
 
 // verdict runs the current drill's end-state checks in the caller's live
@@ -118,16 +117,16 @@ func (h Handler) verdict(r *http.Request) (result, int) {
 		return result{}, http.StatusNotFound
 	}
 
-	token := getToken(r)
+	sessionID := getSessionID(r)
 
-	if !utils.ValidToken(token) {
-		log.Error("verdict: invalid session token")
+	if !utils.ValidSessionID(sessionID) {
+		log.Error("verdict: invalid session id")
 		return result{}, http.StatusBadRequest
 	}
 
-	sess, ok := h.manager.Lookup(token)
+	sess, ok := h.manager.Lookup(sessionID)
 	if !ok || sess.Container == nil {
-		log.Errorf("verdict: no container for token %q", token)
+		log.Errorf("verdict: no container for session %q", sessionID)
 		return result{}, http.StatusNotFound
 	}
 
@@ -146,7 +145,7 @@ func (h Handler) verdict(r *http.Request) (result, int) {
 // resetLines drops the session's captured commands, so the next drill's
 // solve note starts from its own typing.
 func (h Handler) resetLines(r *http.Request) {
-	sess, ok := h.manager.Lookup(getToken(r))
+	sess, ok := h.manager.Lookup(getSessionID(r))
 	if !ok {
 		return
 	}

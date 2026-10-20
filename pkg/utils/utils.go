@@ -7,19 +7,18 @@ import (
 	"regexp"
 )
 
-var tokenRx = regexp.MustCompile(`^[0-9a-fA-F]{8,64}$`)
+var sessionIDRx = regexp.MustCompile(`^[0-9a-fA-F]{8,64}$`)
 
-// NewToken returns an unguessable random hex token (16 bytes = 128 bits).
-// Session IDs double as resume capabilities — whoever presents one
-// reattaches to the shell — so 6-byte IDs are not enough.
-func NewToken() string {
+// NewSessionID returns an unguessable 128-bit session id. It doubles as the
+// resume capability, so 6 bytes is not enough.
+func NewSessionID() string {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
 	return fmt.Sprintf("%x", b)
 }
 
-func ValidToken(token string) bool {
-	return tokenRx.MatchString(token)
+func ValidSessionID(sessionID string) bool {
+	return sessionIDRx.MatchString(sessionID)
 }
 
 func Secret() string {
