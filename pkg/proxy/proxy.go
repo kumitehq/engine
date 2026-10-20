@@ -60,7 +60,7 @@ func WriteLoop(ctx context.Context, ws *websocket.Conn, master *os.File, onRecv 
 		}
 
 		for _, line := range buf.feed(msg) {
-			onRecv(line)
+			onRecv(strings.TrimSpace(line))
 		}
 
 		if _, err := master.Write(msg); err != nil {
@@ -68,60 +68,6 @@ func WriteLoop(ctx context.Context, ws *websocket.Conn, master *os.File, onRecv 
 			return
 		}
 	}
-}
-
-// lineBuffer reconstructs the command lines a user types from raw terminal
-// input. The tty delivers bytes exactly as typed, so this mirrors the editing
-// keys that change the line (backspace, Ctrl+W) and the ones that abandon it
-// (Ctrl+C, Ctrl+U).
-//
-// It does not track a cursor, so Home/End and arrow-key edits mid-line are
-// not reflected: their escape sequences are stripped, but the insertion point
-// is lost. Tab completion is applied by the shell, so the buffer only ever
-// holds the pre-completion text. That is fine for first-token matching,
-// which is what the advisory note uses.
-type lineBuffer struct {
-	line []byte
-}
-
-// feed consumes a chunk of input and returns the command lines completed in
-// it. A chunk may split a line or hold several; state carries across calls.
-func (b *lineBuffer) feed(msg []byte) []string {
-	var out []string
-
-	for _, c := range msg {
-		switch c {
-		case '\r', '\n':
-			if s := cleanup(string(b.line)); s != "" {
-				out = append(out, s)
-			}
-			b.line = b.line[:0]
-		case 0x03, 0x15: // Ctrl+C, Ctrl+U: abandon the line
-			b.line = b.line[:0]
-		case 0x17: // Ctrl+W: delete the previous word
-			b.line = trimWord(b.line)
-		case 0x7f, 0x08: // backspace
-			if len(b.line) > 0 {
-				b.line = b.line[:len(b.line)-1]
-			}
-		default:
-			b.line = append(b.line, c)
-		}
-	}
-
-	return out
-}
-
-// trimWord deletes the word before the cursor and the whitespace separating
-// it from the previous word (Ctrl+W).
-func trimWord(line []byte) []byte {
-	for len(line) > 0 && line[len(line)-1] != ' ' {
-		line = line[:len(line)-1]
-	}
-	for len(line) > 0 && line[len(line)-1] == ' ' {
-		line = line[:len(line)-1]
-	}
-	return line
 }
 
 // Start allocates the PTY, attaches the command's stdio to its tty end,
@@ -156,6 +102,18 @@ func (p *Proxy) Start() (*os.File, error) {
 	log.Debugf("proxy: pty started %dx%d pid=%d", p.cols, p.rows, p.cmd.Process.Pid)
 
 	return ptmx, nil
+}
+
+// trimWord deletes the word before the cursor and the whitespace separating
+// it from the previous word (Ctrl+W).
+func trimWord(line []byte) []byte {
+	for len(line) > 0 && line[len(line)-1] != ' ' {
+		line = line[:len(line)-1]
+	}
+	for len(line) > 0 && line[len(line)-1] == ' ' {
+		line = line[:len(line)-1]
+	}
+	return line
 }
 
 func cleanup(s string) string {
