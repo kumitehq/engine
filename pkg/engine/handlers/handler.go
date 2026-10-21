@@ -2,7 +2,10 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
+	"io/fs"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -44,9 +47,9 @@ func New() *Handler {
 		log.Fatalf("parse templates: %v", err)
 	}
 
-	s, err := scenario.Load(filepath.Join(env.DataPath(), "scenarios"))
+	s, err := loadScenarios(filepath.Join(env.DataPath(), "scenarios"))
 	if err != nil {
-		log.Fatalf("load scenarios: %s", err)
+		log.Fatalf("%s", err)
 	}
 
 	return &Handler{
@@ -54,6 +57,34 @@ func New() *Handler {
 		scenarios: s,
 		sealer:    utils.NewSealer([]byte(env.Secret())),
 	}
+}
+
+// loadScenarios loads the fixed scenarios subdirectory and rejects an empty
+// root. A content-free engine is a misconfiguration, not a useful server.
+func loadScenarios(root string) (scenario.Scenarios, error) {
+	if _, err := os.Stat(root); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, noScenariosError(root)
+		}
+		return nil, fmt.Errorf("stat scenarios root %s: %w", root, err)
+	}
+
+	s, err := scenario.Load(root)
+	if err != nil {
+		return nil, fmt.Errorf("load scenarios from %s: %w", root, err)
+	}
+	if len(s) == 0 {
+		return nil, noScenariosError(root)
+	}
+
+	return s, nil
+}
+
+func noScenariosError(root string) error {
+	return fmt.Errorf(
+		"no scenarios under %s: add %s/<path>/<collection>/*.yaml (see docs/AUTHORING.md) or use the hosted service",
+		root, root,
+	)
 }
 
 // Shutdown kills all containers this handler owns.

@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/tjblackheart/tpg/pkg/engine/middleware"
-	"github.com/tjblackheart/tpg/pkg/scenario"
 	"github.com/tjblackheart/tpg/pkg/session"
 	"github.com/tjblackheart/tpg/pkg/utils"
 	"github.com/tjblackheart/tpg/ui"
@@ -60,9 +59,9 @@ run:
   order: 1
 `)
 
-	s, err := scenario.Load(root)
+	s, err := loadScenarios(root)
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		t.Fatalf("loadScenarios: %v", err)
 	}
 
 	// real manager, no containers: Lookup misses cleanly, no docker touched
@@ -70,6 +69,32 @@ run:
 		manager:   session.NewManager(1),
 		scenarios: s,
 		sealer:    utils.NewSealer([]byte("tower")),
+	}
+}
+
+func TestLoadScenariosEmptyRoot(t *testing.T) {
+	root := t.TempDir()
+
+	_, err := loadScenarios(root)
+	if err == nil {
+		t.Fatal("loadScenarios(empty) = nil error, want error")
+	}
+	for _, want := range []string{"no scenarios under", "docs/AUTHORING.md"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error = %q, want it to contain %q", err, want)
+		}
+	}
+}
+
+func TestLoadScenariosMissingRoot(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "missing")
+
+	_, err := loadScenarios(root)
+	if err == nil {
+		t.Fatal("loadScenarios(missing) = nil error, want error")
+	}
+	if !strings.Contains(err.Error(), "no scenarios under") {
+		t.Errorf("error = %q, want the no-scenarios message", err)
 	}
 }
 
