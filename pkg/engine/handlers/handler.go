@@ -16,18 +16,26 @@ import (
 	"github.com/tjblackheart/tpg/public"
 )
 
-type m map[string]any
+const (
+	freePath      = "linux"   // freePath is the track the landing page lists.
+	defaultTaskID = "linux-1" // fallback/path start
+	useVideo      = false     // if true, use a video bg in the landing header.
+)
 
-type Handler struct {
-	manager   *session.Manager
-	scenarios scenario.Scenarios
-	sealer    *utils.ValueSealer
-}
+type (
+	Handler struct {
+		manager   *session.Manager
+		scenarios scenario.Scenarios
+		sealer    *utils.ValueSealer
+	}
 
-type result struct {
-	solved  bool
-	missing []string
-}
+	result struct {
+		solved  bool
+		missing []string
+	}
+
+	m map[string]any
+)
 
 var log = logger.New("handlers")
 
@@ -54,8 +62,6 @@ func (h *Handler) Shutdown() {
 }
 
 func render(w http.ResponseWriter, name string, data m) {
-	// Every page carries the dev chrome switch. Unknown values behave as
-	// prod, so this never leaks into a deployed build.
 	data["debug"] = env.IsDevelopment()
 	data["environment"] = env.Environment()
 
@@ -108,9 +114,7 @@ func idFromRequest(r *http.Request) session.ID {
 	return session.ID(id)
 }
 
-// verdict runs the current drill's end-state checks in the caller's live
-// container. Missing required commands are advisory (the solve note), never
-// a gate. Shared by check and advance.
+// verdict runs the current drill's end-state checks in the caller's container
 func (h Handler) verdict(r *http.Request) (result, int) {
 	s, err := h.scenarios.Get(h.currentTaskID(r))
 	if err != nil && errors.Is(err, scenario.ErrNotFound) {
@@ -142,7 +146,7 @@ func (h Handler) verdict(r *http.Request) (result, int) {
 	return res, http.StatusOK
 }
 
-// resetLines drops the session's captured commands, so the next drill's
+// resetLines resets all captured commands of a session, so the next drill's
 // solve note starts from its own typing.
 func (h Handler) resetLines(r *http.Request) {
 	sess, ok := h.manager.Lookup(idFromRequest(r))
@@ -151,4 +155,42 @@ func (h Handler) resetLines(r *http.Request) {
 	}
 
 	sess.ResetLines()
+}
+
+// currentTaskID resolves the drill from the signed cookie, falling back
+// to scenario entry if it is missing or forged.
+func (h Handler) currentTaskID(r *http.Request) string {
+	if cookie, err := r.Cookie("tpg-progress"); err == nil {
+		if unsealed, ok := h.sealer.Unseal(cookie.Value); ok {
+			return unsealed
+		}
+	}
+
+	return defaultTaskID
+}
+
+// progressCookie returns a signed pointer to the current task.
+func (h Handler) progressCookie(id string) *http.Cookie {
+	return &http.Cookie{
+		Name:     "tpg-progress",
+		Path:     "/",
+		Value:    h.sealer.Seal(id),
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   86400 * 7, // 1 week
+	}
+}
+
+// dim parses a dimension query param, clamped to a sane range.
+func dim(r *http.Request, key string, fallback uint16) uint16 {
+	n, err := strconv.Atoi(r.URL.Query().Get(key))
+	if err != nil || n <= 0 {
+		return fallback
+	}
+	switch key {
+	case "cols":
+		return uint16(min(max(n, 20), 500))
+	default: // rows
+		return uint16(min(max(n, 5), 100))
+	}
 }

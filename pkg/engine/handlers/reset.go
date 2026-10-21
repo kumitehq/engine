@@ -7,8 +7,7 @@ import (
 	"github.com/tjblackheart/tpg/pkg/session"
 )
 
-// ResetSession destroys the caller's session and container. The body token is
-// the session id and capability; unknown ids 404.
+// ResetSession destroys the caller's session and container.
 func (h Handler) ResetSession(w http.ResponseWriter, r *http.Request) {
 	body := make(map[string]string)
 	if err := json.UnmarshalRead(r.Body, &body); err != nil {
@@ -31,8 +30,8 @@ func (h Handler) ResetSession(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ResetProgress rewinds the caller's track to its first drill. The head comes
-// from the cookie, so a client cannot name a track.
+// ResetProgress rewinds the caller's track to its first drill.
+// The cookie is authority so the client cannot name a track.
 func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
 	body := make(map[string]string)
 	if err := json.UnmarshalRead(r.Body, &body); err != nil {

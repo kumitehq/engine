@@ -29,6 +29,7 @@ func (h Handler) Jump(w http.ResponseWriter, r *http.Request) {
 	// drop session, force reload.
 	log.Debugf("jump: %s -> %s", h.currentTaskID(r), next.ID)
 	h.manager.Abandon(id)
+
 	http.SetCookie(w, h.progressCookie(next.ID))
 	http.Redirect(w, r, "/app", http.StatusSeeOther)
 }

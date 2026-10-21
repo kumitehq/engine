@@ -12,20 +12,6 @@ import (
 	"github.com/tjblackheart/tpg/pkg/session"
 )
 
-// dim parses a dimension query param, clamped to a sane range.
-func dim(r *http.Request, key string, fallback uint16) uint16 {
-	n, err := strconv.Atoi(r.URL.Query().Get(key))
-	if err != nil || n <= 0 {
-		return fallback
-	}
-	switch key {
-	case "cols":
-		return uint16(min(max(n, 20), 500))
-	default: // rows
-		return uint16(min(max(n, 5), 100))
-	}
-}
-
 // WS accepts a websocket connection and proxies it into a container.
 func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	conn, err := websocket.Accept(w, r, nil)
@@ -33,17 +19,14 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 		log.Errorf("ws: %v", err)
 		return
 	}
-	// proxy owns closing; closing again here only logs "use of closed network
-	// connection" noise. The error paths below close explicitly.
+	// no need to close: handled by the proxy
 
-	// "resume" is the session id: same id reattaches.
+	// "resume" is the session id and is used to reattach the container
 	id := session.ID(r.URL.Query().Get("resume"))
 	if !id.Valid() {
 		id = session.NewID()
 	}
 
-	// Size from the browser: host PTY via proxy, container PTY via
-	// TP_COLS/TP_ROWS (applied by stty in tpg-bashrc; docker exec has no flag).
 	cols := dim(r, "cols", 80)
 	rows := dim(r, "rows", 24)
 	env := []string{
@@ -54,16 +37,15 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	taskID := h.currentTaskID(r)
 	log.Debugf("ws: connect %s (%s) %dx%d", id, taskID, cols, rows)
 
-	// Live shell for this session: pipe the new WS onto it. Never re-seed,
-	// that would wipe mid-flight work.
 	if h.serveResume(r.Context(), conn, id) {
 		return
 	}
+
 	h.serveFresh(r.Context(), conn, id, env, rows, cols, taskID)
 }
 
 // serveResume pipes a new connection onto a live shell for id.
-// Reports whether it resumed (false = no live shell, caller goes fresh).
+// It returns whether it could reattach or not.
 func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, id session.ID) bool {
 	sess, epoch, prev, ok := h.manager.Reattach(id, conn)
 	if !ok {
@@ -85,14 +67,11 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, id sessi
 	return true
 }
 
-// serveFresh creates a session + shell, seeds taskID, and pipes until
-// disconnect. A seed failure refuses the connect: a drill without its
-// fixtures is unsolvable. Disconnect detaches (grace hold); the sweeper
-// recycles.
+// serveFresh creates a session + shell, seeds taskID, and pipes until disconnect.
 func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, id session.ID, env []string, rows, cols uint16, taskID string) {
 	sess, err := h.manager.Create(id)
 	if err != nil {
-		// At capacity: turn the client away rather than oversubscribe.
+		// Pool is exhausted: deny connect
 		// TODO: communicate this to the user
 		if errors.Is(err, container.ErrPoolExhausted) {
 			log.Warnf("ws: pool exhausted, turning client away")
@@ -110,7 +89,7 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, id sessio
 	if err != nil {
 		log.Errorf("ws: seed: unknown task %q", taskID)
 		conn.Close(websocket.StatusInternalError, "unknown drill")
-		h.manager.Done(id) // never attached: recycle the fresh container
+		h.manager.Done(id) // never attached: recycle container
 		return
 	}
 
@@ -131,14 +110,12 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, id sessio
 	if err != nil {
 		conn.Close(websocket.StatusInternalError, "proxy error")
 		log.Errorf("ws: proxy start: %v", err)
-		h.manager.Done(id) // shell never started: recycle container now
+		h.manager.Done(id) // shell never started: recycle container
 		return
 	}
 
 	epoch, ok := h.manager.AttachShell(id, cmd, master, conn)
 	if !ok {
-		// Record vanished mid-start (shutdown raced us): tear down, no pool
-		// action since Close handled the container.
 		master.Close()
 		if cmd.Process != nil {
 			cmd.Process.Kill()

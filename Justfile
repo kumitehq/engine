@@ -23,7 +23,7 @@ stage: base_image
     -p 8000:8000 local/tpg-stage:latest
 
 test:
-  go test -v -cover ./...
+  go test -cover ./...
 
 # needed to get rid of the socat listener
 kill_stage:

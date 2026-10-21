@@ -2,19 +2,7 @@ package handlers
 
 import "net/http"
 
-// progressCookie returns a signed pointer to the current drill.
-func (h Handler) progressCookie(id string) *http.Cookie {
-	return &http.Cookie{
-		Name:     "tpg-progress",
-		Path:     "/",
-		Value:    h.sealer.Seal(id),
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-		MaxAge:   86400 * 7, // 1 week
-	}
-}
-
-func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
+func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 	result, status := h.verdict(r)
 	if !result.solved {
 		w.WriteHeader(status)
@@ -33,12 +21,10 @@ func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 	log.Debugf("advance: %s -> %s", cur, next.ID)
 	id := idFromRequest(r)
 
-	// Seed the next drill before the page reloads: a plain reload reattaches
-	// the shell and never seeds, so advancing must do it here.
+	// seed the next drill before the reload
 	if sess, ok := h.manager.Lookup(id); ok && sess.Container != nil {
 		if err := next.Apply(sess.Container, id.String()); err != nil {
 			log.Errorf("advance: seed %s: %v", next.ID, err)
-			// Pointer stays on the solved drill; Next can be retried.
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
@@ -79,8 +65,8 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 
 	var nextID string
 	if result.solved {
-		if n := h.scenarios.NextInPath(h.currentTaskID(r)); n != nil {
-			nextID = n.ID
+		if s := h.scenarios.NextInPath(h.currentTaskID(r)); s != nil {
+			nextID = s.ID
 		}
 	}
 

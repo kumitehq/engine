@@ -37,7 +37,7 @@ func New() *Mux {
 		mm.Use(middleware.SetHeader("content-type", "text/html"))
 		mm.HandleFunc("/app/hints/:n", h.GetHintPartial)
 		mm.HandleFunc("/app/check", h.CheckTaskPartial, "POST")
-		mm.HandleFunc("/app/next", h.AdvanceProgress, "POST")
+		mm.HandleFunc("/app/next", h.AdvancePartial, "POST")
 	})
 
 	// json/api
