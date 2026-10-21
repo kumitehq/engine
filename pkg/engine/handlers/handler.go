@@ -13,7 +13,7 @@ import (
 	"github.com/tjblackheart/tpg/pkg/scenario"
 	"github.com/tjblackheart/tpg/pkg/session"
 	"github.com/tjblackheart/tpg/pkg/utils"
-	"github.com/tjblackheart/tpg/web"
+	"github.com/tjblackheart/tpg/ui"
 )
 
 const (
@@ -40,7 +40,7 @@ type (
 var log = logger.New("handlers")
 
 func New() *Handler {
-	if err := web.ParseTemplates(); err != nil {
+	if err := ui.ParseTemplates(); err != nil {
 		log.Fatalf("parse templates: %v", err)
 	}
 
@@ -65,7 +65,7 @@ func render(w http.ResponseWriter, name string, data m) {
 	data["debug"] = env.IsDevelopment()
 	data["environment"] = env.Environment()
 
-	page, err := web.GetPage(name)
+	page, err := ui.GetPage(name)
 	if err != nil {
 		log.Errorf("render: getpage: %s", err)
 		w.WriteHeader(http.StatusNotFound)
@@ -79,7 +79,7 @@ func render(w http.ResponseWriter, name string, data m) {
 }
 
 func renderPartial(w http.ResponseWriter, name string, data m) {
-	p, err := web.GetPartial(name)
+	p, err := ui.GetPartial(name)
 	if err != nil {
 		log.Errorf("render: getpartial: %s", err)
 		w.WriteHeader(http.StatusNotFound)

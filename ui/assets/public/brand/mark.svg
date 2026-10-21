@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="terminal">
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#101218" stroke="#00895a" stroke-width="2" />
+  <rect x="11" y="8" width="10" height="16" rx="2" fill="#00895a" />
+</svg>

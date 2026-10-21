@@ -1,4 +1,4 @@
-package web
+package ui
 
 import (
 	"embed"
@@ -28,7 +28,7 @@ var (
 	partials map[string]*template.Template
 	manifest Manifest
 
-	log = logger.New("web")
+	log = logger.New("ui")
 	md  = goldmark.New(goldmark.WithRendererOptions(html.WithHardWraps()))
 )
 

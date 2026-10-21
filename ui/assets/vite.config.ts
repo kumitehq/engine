@@ -41,7 +41,10 @@ export default defineConfig({
     emptyOutDir: true,
     cssCodeSplit: false,
     rolldownOptions: {
-      input: { app: "src/main.ts" },
+      input: {
+        app: "src/app/app.ts",
+        landing: "src/marketing/landing.ts",
+      },
     },
   },
 });
