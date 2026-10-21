@@ -30,7 +30,7 @@ kill_stage:
   kill $(cat /tmp/tpg-socat.pid) && rm -f /tmp/tpg-socat.pid
 
 assets:
-  cd public/assets && deno task build
+  cd web/assets && deno task build
 
 # builds the base image for use in all containers.
 base_image:

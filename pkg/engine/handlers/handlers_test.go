@@ -14,7 +14,7 @@ import (
 	"github.com/tjblackheart/tpg/pkg/scenario"
 	"github.com/tjblackheart/tpg/pkg/session"
 	"github.com/tjblackheart/tpg/pkg/utils"
-	"github.com/tjblackheart/tpg/public"
+	"github.com/tjblackheart/tpg/web"
 )
 
 func testHandler(t *testing.T) *Handler {
@@ -74,7 +74,7 @@ run:
 }
 
 func TestGetHintPartial(t *testing.T) {
-	if err := public.ParseTemplates(); err != nil {
+	if err := web.ParseTemplates(); err != nil {
 		t.Fatal(err)
 	}
 	h := testHandler(t)
@@ -146,7 +146,7 @@ func TestGetHintPartial(t *testing.T) {
 }
 
 func TestCheckTaskPartial(t *testing.T) {
-	if err := public.ParseTemplates(); err != nil {
+	if err := web.ParseTemplates(); err != nil {
 		t.Fatal(err)
 	}
 	h := testHandler(t)
@@ -295,7 +295,7 @@ func TestJump(t *testing.T) {
 // is the whole point: a client that edits the cookie must not skip ahead, it
 // silently falls back to the first drill of the path.
 func TestAppDrillFromProgressCookie(t *testing.T) {
-	if err := public.ParseTemplates(); err != nil {
+	if err := web.ParseTemplates(); err != nil {
 		t.Fatal(err)
 	}
 

@@ -1,4 +1,4 @@
-package public
+package web
 
 import (
 	"html/template"

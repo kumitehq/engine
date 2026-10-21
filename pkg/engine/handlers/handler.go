@@ -13,7 +13,7 @@ import (
 	"github.com/tjblackheart/tpg/pkg/scenario"
 	"github.com/tjblackheart/tpg/pkg/session"
 	"github.com/tjblackheart/tpg/pkg/utils"
-	"github.com/tjblackheart/tpg/public"
+	"github.com/tjblackheart/tpg/web"
 )
 
 const (
@@ -40,8 +40,8 @@ type (
 var log = logger.New("handlers")
 
 func New() *Handler {
-	if err := public.ParseTemplates(); err != nil {
-		log.Fatalf("public: %v", err)
+	if err := web.ParseTemplates(); err != nil {
+		log.Fatalf("parse templates: %v", err)
 	}
 
 	s, err := scenario.Load(filepath.Join(env.DataPath(), "scenarios"))
@@ -65,7 +65,7 @@ func render(w http.ResponseWriter, name string, data m) {
 	data["debug"] = env.IsDevelopment()
 	data["environment"] = env.Environment()
 
-	page, err := public.GetPage(name)
+	page, err := web.GetPage(name)
 	if err != nil {
 		log.Errorf("render: getpage: %s", err)
 		w.WriteHeader(http.StatusNotFound)
@@ -79,7 +79,7 @@ func render(w http.ResponseWriter, name string, data m) {
 }
 
 func renderPartial(w http.ResponseWriter, name string, data m) {
-	p, err := public.GetPartial(name)
+	p, err := web.GetPartial(name)
 	if err != nil {
 		log.Errorf("render: getpartial: %s", err)
 		w.WriteHeader(http.StatusNotFound)

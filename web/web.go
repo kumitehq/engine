@@ -1,4 +1,4 @@
-package public
+package web
 
 import (
 	"embed"
@@ -28,7 +28,7 @@ var (
 	partials map[string]*template.Template
 	manifest Manifest
 
-	log = logger.New("public")
+	log = logger.New("web")
 	md  = goldmark.New(goldmark.WithRendererOptions(html.WithHardWraps()))
 )
 

@@ -1,9 +1,9 @@
 FROM denoland/deno:latest AS deno
 ENV DENO_DIR=/deno-cache
 WORKDIR /app
-COPY ./public/assets/deno.* ./public/assets/package.json* ./
+COPY ./web/assets/deno.* ./web/assets/package.json* ./
 RUN --mount=type=cache,target=/deno-cache deno ci
-COPY ./public/assets/ .
+COPY ./web/assets/ .
 RUN deno task build
 
 FROM docker.io/golang:1-alpine AS builder
@@ -13,7 +13,7 @@ WORKDIR /app
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
-COPY --from=deno /app/dist ./public/assets/dist
+COPY --from=deno /app/dist ./web/assets/dist
 RUN go build -o builds/tpg -ldflags="-s -w -X main.version=${VERSION} -X main.build=${BUILD}" -trimpath ./cmd/tpg
 
 FROM docker.io/alpine:3

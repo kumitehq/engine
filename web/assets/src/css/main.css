@@ -595,7 +595,7 @@ body > .statusbar {
   align-items: center;
 }
 
-/* Hero background clip. Assets: public/assets/public/hero.mp4 + hero.jpg, our
+/* Hero background clip. Assets: web/assets/public/hero.mp4 + hero.jpg, our
    own render (see docs/FRONTEND.md 9), so no third-party licence is attached.
    Decorative texture behind the copy: full-bleed, dimmed hard, soft top and
    bottom edges.
