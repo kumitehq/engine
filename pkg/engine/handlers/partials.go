@@ -31,19 +31,19 @@ func (h Handler) AdvanceProgress(w http.ResponseWriter, r *http.Request) {
 	}
 
 	log.Debugf("advance: %s -> %s", cur, next.ID)
-	sessionID := getSessionID(r)
+	id := idFromRequest(r)
 
 	// Seed the next drill before the page reloads: a plain reload reattaches
 	// the shell and never seeds, so advancing must do it here.
-	if sess, ok := h.manager.Lookup(sessionID); ok && sess.Container != nil {
-		if err := next.Apply(sess.Container, sessionID); err != nil {
+	if sess, ok := h.manager.Lookup(id); ok && sess.Container != nil {
+		if err := next.Apply(sess.Container, id.String()); err != nil {
 			log.Errorf("advance: seed %s: %v", next.ID, err)
 			// Pointer stays on the solved drill; Next can be retried.
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
 	} else {
-		log.Debugf("advance: no live session for %s, not seeding %s", sessionID, next.ID)
+		log.Debugf("advance: no live session for %s, not seeding %s", id, next.ID)
 	}
 
 	http.SetCookie(w, h.progressCookie(next.ID))

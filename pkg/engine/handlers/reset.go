@@ -4,7 +4,7 @@ import (
 	"encoding/json/v2"
 	"net/http"
 
-	"github.com/tjblackheart/tpg/pkg/utils"
+	"github.com/tjblackheart/tpg/pkg/session"
 )
 
 // ResetSession destroys the caller's session and container. The body token is
@@ -17,13 +17,13 @@ func (h Handler) ResetSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sessionID := body["token"]
-	if !utils.ValidSessionID(sessionID) {
+	id := session.ID(body["token"])
+	if !id.Valid() {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
-	if !h.manager.Abandon(sessionID) {
+	if !h.manager.Abandon(id) {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
@@ -41,8 +41,8 @@ func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sessionID := body["token"]
-	if !utils.ValidSessionID(sessionID) {
+	id := session.ID(body["token"])
+	if !id.Valid() {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
@@ -57,7 +57,7 @@ func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
 
 	log.Debugf("progress: reset %s -> %s", cur, head.ID)
 	http.SetCookie(w, h.progressCookie(head.ID))
-	h.manager.Abandon(sessionID)
+	h.manager.Abandon(id)
 
 	w.WriteHeader(http.StatusNoContent)
 }

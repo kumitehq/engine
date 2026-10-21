@@ -16,33 +16,6 @@ func TestSecret(t *testing.T) {
 	}
 }
 
-func TestToken(t *testing.T) {
-	t.Run("NewSessionID", func(t *testing.T) {
-		sessionID := NewSessionID()
-		if !ValidSessionID(sessionID) {
-			t.Errorf("NewSessionID() generated invalid id: %q", sessionID)
-		}
-	})
-
-	t.Run("ValidSessionID", func(t *testing.T) {
-		tests := []struct {
-			sessionID string
-			expected  bool
-		}{
-			{"1234567890abcdef", true},
-			{"abc", false},
-			{"zzzzzzzzzzzzzzzz", false},
-			{"", false},
-		}
-
-		for _, tt := range tests {
-			if got := ValidSessionID(tt.sessionID); got != tt.expected {
-				t.Errorf("ValidSessionID(%q) = %v, want %v", tt.sessionID, got, tt.expected)
-			}
-		}
-	})
-}
-
 func TestSealer(t *testing.T) {
 	secret := []byte("test-secret")
 	sealer := NewSealer(secret)

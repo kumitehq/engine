@@ -155,10 +155,10 @@ func TestCheckTaskPartial(t *testing.T) {
 		progress, token string
 		code            int
 	}{
-		{"", "!!!", 400},                     // malformed token
-		{"", "", 400},                        // absent token
-		{"", "abcdef0123456789", 404},        // well-formed, no session/container
-		{"missing", "abcdef0123456789", 404}, // cookie names an unknown drill
+		{"", "!!!", 400}, // malformed token
+		{"", "", 400},    // absent token
+		{"", "abcdef0123456789abcdef0123456789", 404},        // well-formed, no session/container
+		{"missing", "abcdef0123456789abcdef0123456789", 404}, // cookie names an unknown drill
 	}
 
 	for _, tc := range cases {
@@ -204,7 +204,7 @@ func TestResetProgress(t *testing.T) {
 
 	// On "second" (linux, order 2): reset must seal the linux head ("first").
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"abcdef0123456789"}`))
+	r := httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"abcdef0123456789abcdef0123456789"}`))
 	r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: sealer.Seal("second")})
 	h.ResetProgress(w, r)
 
@@ -217,7 +217,7 @@ func TestResetProgress(t *testing.T) {
 
 	// No cookie (default drill) still rewinds the default track's head.
 	w = httptest.NewRecorder()
-	r = httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"abcdef0123456789"}`))
+	r = httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"abcdef0123456789abcdef0123456789"}`))
 	h.ResetProgress(w, r)
 
 	if got := sealed(w); got != "first" {
@@ -241,7 +241,7 @@ func TestResetProgress(t *testing.T) {
 // and abandons the session, so the reload seeds the target from scratch.
 func TestJump(t *testing.T) {
 	h := testHandler(t)
-	const token = "abcdef0123456789"
+	const token = "abcdef0123456789abcdef0123456789"
 
 	jump := func(token, to string) *httptest.ResponseRecorder {
 		t.Helper()

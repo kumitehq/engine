@@ -1,8 +1,11 @@
 package session
 
 import (
+	"crypto/rand"
+	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -12,7 +15,23 @@ import (
 	"github.com/tjblackheart/tpg/pkg/logger"
 )
 
-var log = logger.New("session")
+var (
+	log  = logger.New("session")
+	idRx = regexp.MustCompile(`^[0-9a-f]{32}$`)
+)
+
+// ID is an unguessable 128-bit session id.
+type ID string
+
+// NewID returns a new random session id.
+func NewID() ID {
+	b := make([]byte, 16)
+	rand.Read(b)
+	return ID(fmt.Sprintf("%x", b))
+}
+
+func (id ID) Valid() bool    { return idRx.MatchString(string(id)) }
+func (id ID) String() string { return string(id) }
 
 // GracePeriod is how long a disconnected session's shell is held for
 // resume before its container returns to the pool.
@@ -25,7 +44,7 @@ const SweepInterval = 30 * time.Second
 // for the session's lifetime, across any number of WebSocket attachments:
 // disconnect detaches (grace hold), reconnect reattaches to the same shell.
 type Session struct {
-	ID        string // identity end to end: map key, container name, resume
+	ID        ID // identity end to end: map key, container name, resume
 	Container *container.Container
 	Cmd       *exec.Cmd
 	Master    *os.File

@@ -16,7 +16,7 @@ import (
 // pool, resume capability for the client.
 type Manager struct {
 	pool     *container.Pool
-	sessions map[string]*Session
+	sessions map[ID]*Session
 	mu       sync.Mutex
 }
 
@@ -25,7 +25,7 @@ type Manager struct {
 func NewManager(size int) *Manager {
 	m := &Manager{
 		pool:     container.NewPool(size),
-		sessions: make(map[string]*Session),
+		sessions: make(map[ID]*Session),
 	}
 
 	go m.sweepLoop()
@@ -33,26 +33,31 @@ func NewManager(size int) *Manager {
 	return m
 }
 
-// Create starts a new session keyed by sessionID, with a fresh container
-// from the pool. The shell itself is started by the caller (needs dims) and
-// registered via AttachShell. On any error after Create, call Done to recycle.
-func (m *Manager) Create(sessionID string) (*Session, error) {
-	log.Debugf("session: create %s", sessionID)
+// Create starts a new session keyed by id, with a container from the pool.
+// The shell itself is started by the caller (needs dims) and registered via
+// AttachShell. On any error after Create, call Done to recycle.
+func (m *Manager) Create(id ID) (*Session, error) {
+	log.Debugf("session: create %s", id)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	c, err := m.pool.Get(sessionID)
+	c, err := m.pool.Get()
 	if err != nil {
 		return nil, err
 	}
 
+	// Name is cosmetic: it keeps docker ps mapped to the session.
+	if err := c.Rename("tp-user-" + id.String()); err != nil {
+		log.Debugf("session: rename %s: %v", id, err)
+	}
+
 	s := &Session{
-		ID:        sessionID,
+		ID:        id,
 		Container: c,
 	}
 
-	m.sessions[sessionID] = s
+	m.sessions[id] = s
 
 	return s, nil
 }
@@ -62,11 +67,11 @@ func (m *Manager) Create(sessionID string) (*Session, error) {
 // goes to the new connection only. It steals any previous attachment:
 // the old detach func is returned for the caller to invoke outside the
 // lock. The epoch guards stale Detach calls from the displaced handler.
-func (m *Manager) Reattach(sessionID string, conn *websocket.Conn) (s *Session, epoch int, prev func(), ok bool) {
+func (m *Manager) Reattach(id ID, conn *websocket.Conn) (s *Session, epoch int, prev func(), ok bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	s, ok = m.sessions[sessionID]
+	s, ok = m.sessions[id]
 	if !ok || s.Cmd == nil {
 		return nil, 0, nil, false
 	}
@@ -88,11 +93,11 @@ func (m *Manager) Reattach(sessionID string, conn *websocket.Conn) (s *Session, 
 // created by Create, with conn as its first sink. Returns false if the
 // record vanished mid-start (shutdown raced us).
 // Caller must tear the shell down itself.
-func (m *Manager) AttachShell(sessionID string, cmd *exec.Cmd, master *os.File, conn *websocket.Conn) (int, bool) {
+func (m *Manager) AttachShell(id ID, cmd *exec.Cmd, master *os.File, conn *websocket.Conn) (int, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	s, ok := m.sessions[sessionID]
+	s, ok := m.sessions[id]
 	if !ok {
 		return 0, false
 	}
@@ -108,24 +113,24 @@ func (m *Manager) AttachShell(sessionID string, cmd *exec.Cmd, master *os.File, 
 	return 1, true
 }
 
-// Lookup returns the session record for sessionID, attached or detached.
+// Lookup returns the session record for id, attached or detached.
 // Files persist in the container either way, so checks don't care.
 //
 // Note: Use it for read-only operations (validation), never for piping.
-func (m *Manager) Lookup(sessionID string) (*Session, bool) {
+func (m *Manager) Lookup(id ID) (*Session, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	s, ok := m.sessions[sessionID]
+	s, ok := m.sessions[id]
 	return s, ok
 }
 
 // Detach marks a session detached (grace hold starts), but only if epoch
 // matches the caller's attachment. Stale handlers (displaced by steal,
 // or racing a teardown) no-op instead of corrupting state.
-func (m *Manager) Detach(sessionID string, epoch int) {
+func (m *Manager) Detach(id ID, epoch int) {
 	m.mu.Lock()
-	s, ok := m.sessions[sessionID]
+	s, ok := m.sessions[id]
 	if !ok || s.epoch != epoch || s.detached {
 		m.mu.Unlock()
 		return
@@ -137,25 +142,25 @@ func (m *Manager) Detach(sessionID string, epoch int) {
 	s.setSink(nil) // pump drops output until someone reattaches
 	m.mu.Unlock()
 
-	log.Debugf("session: detached %s epoch=%d", sessionID, epoch)
+	log.Debugf("session: detached %s epoch=%d", id, epoch)
 }
 
 // ShellDied tears down a session whose shell exited. The cmd pointer
 // comparison guards against a stale Wait from a previous shell generation:
 // only the record's current shell can trigger teardown.
-func (m *Manager) ShellDied(sessionID string, cmd *exec.Cmd) {
+func (m *Manager) ShellDied(id ID, cmd *exec.Cmd) {
 	m.mu.Lock()
-	s, ok := m.sessions[sessionID]
+	s, ok := m.sessions[id]
 	if !ok || s.Cmd != cmd {
 		m.mu.Unlock()
 		return
 	}
 
 	master, c := s.Master, s.Container
-	delete(m.sessions, sessionID)
+	delete(m.sessions, id)
 	m.mu.Unlock()
 
-	log.Debugf("session: shell died %s", sessionID)
+	log.Debugf("session: shell died %s", id)
 
 	if master != nil {
 		master.Close()
@@ -168,22 +173,22 @@ func (m *Manager) ShellDied(sessionID string, cmd *exec.Cmd) {
 
 // Done aborts a session that never attached a shell (e.g. Start failed):
 // deletes the record and returns the untouched container to the pool.
-func (m *Manager) Done(sessionID string) {
+func (m *Manager) Done(id ID) {
 	m.mu.Lock()
-	s, ok := m.sessions[sessionID]
+	s, ok := m.sessions[id]
 	if !ok {
 		m.mu.Unlock()
 		return
 	}
 
-	delete(m.sessions, sessionID)
+	delete(m.sessions, id)
 	m.mu.Unlock()
 
 	if s.Container != nil {
 		m.pool.Done(s.Container)
 	}
 
-	log.Debugf("session: done %s", sessionID)
+	log.Debugf("session: done %s", id)
 }
 
 // PumpShell starts the session's single reader pump. Exactly one pump runs
@@ -234,7 +239,7 @@ func (m *Manager) PumpShell(s *Session) {
 // Never calls cmd.Wait: the serveFresh-spawned Wait goroutine owns reaping
 // and its ShellDied safely no-ops on the deleted record (a second Wait
 // would panic).
-func (m *Manager) Abandon(sessionID string) bool {
+func (m *Manager) Abandon(id ID) bool {
 	type teardown struct {
 		detach func()
 		cmd    *exec.Cmd
@@ -244,14 +249,14 @@ func (m *Manager) Abandon(sessionID string) bool {
 	var td teardown
 
 	m.mu.Lock()
-	s, ok := m.sessions[sessionID]
+	s, ok := m.sessions[id]
 	if !ok {
 		m.mu.Unlock()
 		return false
 	}
 
 	td = teardown{s.detach, s.Cmd, s.Master, s.Container}
-	delete(m.sessions, sessionID)
+	delete(m.sessions, id)
 	m.mu.Unlock()
 
 	if td.detach != nil {
@@ -270,7 +275,7 @@ func (m *Manager) Abandon(sessionID string) bool {
 		m.pool.Discard(td.c)
 	}
 
-	log.Debugf("session: abandon %s", sessionID)
+	log.Debugf("session: abandon %s", id)
 
 	return true
 }
@@ -291,7 +296,7 @@ func (m *Manager) KillAll() {
 	for _, s := range m.sessions {
 		tds = append(tds, teardown{s.detach, s.Cmd, s.Master, s.Container})
 	}
-	m.sessions = make(map[string]*Session)
+	m.sessions = make(map[ID]*Session)
 	m.mu.Unlock()
 
 	log.Debugf("session: kill all (%d sessions)", len(tds))
@@ -324,24 +329,24 @@ func (m *Manager) sweepLoop() {
 
 func (m *Manager) sweepOnce(now time.Time) {
 	type teardown struct {
-		sessionID string
-		cmd       *exec.Cmd
-		master    *os.File
-		c         *container.Container
+		id     ID
+		cmd    *exec.Cmd
+		master *os.File
+		c      *container.Container
 	}
 	var tds []teardown
 
 	m.mu.Lock()
-	for sessionID, s := range m.sessions {
+	for id, s := range m.sessions {
 		if s.detached && now.Sub(s.detachedAt) >= GracePeriod {
-			tds = append(tds, teardown{sessionID, s.Cmd, s.Master, s.Container})
-			delete(m.sessions, sessionID)
+			tds = append(tds, teardown{id, s.Cmd, s.Master, s.Container})
+			delete(m.sessions, id)
 		}
 	}
 	m.mu.Unlock()
 
 	for _, t := range tds {
-		log.Debugf("session: reaped %s after grace", t.sessionID)
+		log.Debugf("session: reaped %s after grace", t.id)
 
 		if t.cmd != nil && t.cmd.Process != nil {
 			t.cmd.Process.Kill()

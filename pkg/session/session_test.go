@@ -15,6 +15,36 @@ func testManager() *Manager {
 	return NewManager(5)
 }
 
+func TestID(t *testing.T) {
+	t.Run("NewID", func(t *testing.T) {
+		id := NewID()
+		if !id.Valid() {
+			t.Errorf("NewID() generated invalid id: %q", id)
+		}
+	})
+
+	t.Run("Valid", func(t *testing.T) {
+		tests := []struct {
+			id       string
+			expected bool
+		}{
+			{"1234567890abcdef1234567890abcdef", true},
+			{"1234567890abcdef", false},
+			{"1234567890ABCDEF1234567890ABCDEF", false},
+			{"abc", false},
+			{"zzzzzzzzzzzzzzzz", false},
+			{"", false},
+		}
+
+		for _, tt := range tests {
+			id := ID(tt.id)
+			if got := id.Valid(); got != tt.expected {
+				t.Errorf("%s.Valid = %v, want %v", tt.id, got, tt.expected)
+			}
+		}
+	})
+}
+
 func TestReattachStealsAndBumpsEpoch(t *testing.T) {
 	m := testManager()
 	m.sessions["abc"] = &Session{ID: "abc", Container: &container.Container{ID: "x"}, Cmd: &exec.Cmd{}}
@@ -91,7 +121,7 @@ func TestSweepExpiresGrace(t *testing.T) {
 	}
 	// Expired container returns to the pool: Get pops it without
 	// touching docker (pool non-empty, no NewContainer call).
-	got, err := m.pool.Get("z")
+	got, err := m.pool.Get()
 	if err != nil || got.ID != "x" {
 		t.Errorf("Get after sweep = (%v, %v), want (x, nil)", got, err)
 	}
@@ -111,7 +141,7 @@ func TestShellDiedStaleCmdNoop(t *testing.T) {
 	if _, ok := m.sessions["abc"]; ok {
 		t.Error("current ShellDied did not tear down the session")
 	}
-	got, err := m.pool.Get("z")
+	got, err := m.pool.Get()
 	if err != nil || got.ID != "x" {
 		t.Errorf("Get after ShellDied = (%v, %v), want recycled (x, nil)", got, err)
 	}

@@ -48,7 +48,7 @@ func (h Handler) App(w http.ResponseWriter, r *http.Request) {
 
 	data := m{"task": s.Task(), "hintTotal": len(s.Hints)}
 	if env.IsDevelopment() {
-		// Dev jump menu: every mounted drill, not just the free track.
+		// Dev jump menu sees every drill available
 		data["levels"] = h.scenarios.Summaries()
 		data["current"] = id
 	}

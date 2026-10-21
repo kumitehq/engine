@@ -12,7 +12,7 @@ func TestPoolDonePopFIFO(t *testing.T) {
 	p.Done(a)
 	p.Done(b)
 
-	got, err := p.Get("x")
+	got, err := p.Get()
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
@@ -20,7 +20,7 @@ func TestPoolDonePopFIFO(t *testing.T) {
 		t.Errorf("Get returned %p, want oldest %p", got, a)
 	}
 
-	got, err = p.Get("y")
+	got, err = p.Get()
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestPoolExhausted(t *testing.T) {
 	p := NewPool(1)
 	p.live = 1 // simulate a live container checked out (avoids docker)
 
-	if _, err := p.Get("x"); !errors.Is(err, ErrPoolExhausted) {
+	if _, err := p.Get(); !errors.Is(err, ErrPoolExhausted) {
 		t.Errorf("Get = %v, want ErrPoolExhausted", err)
 	}
 }

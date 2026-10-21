@@ -28,23 +28,17 @@ func NewPool(size int) *Pool {
 	}
 }
 
-// Get returns an idle container and names it after sessionID. If none is
-// idle and the pool is under size, it creates one. Otherwise ErrPoolExhausted:
-// refuse rather than oversubscribe. Get does not look anything up by id;
-// session lookup lives in the Manager.
-func (p *Pool) Get(sessionID string) (*Container, error) {
+// Get returns an idle container, or creates one if the pool is under size.
+// Otherwise ErrPoolExhausted: refuse rather than oversubscribe.
+func (p *Pool) Get() (*Container, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
-	// pool has idle containers: pop the oldest one and rename it to the
-	// current session so `docker ps` stays a truthful session map.
-	// A rename failure is cosmetic (Exec/Kill use the struct ID),
-	// so it never fails the checkout.
+	// pool has idle containers: pop the oldest one
 	if len(p.containers) > 0 {
 		c := p.containers[0]
 		p.containers[0] = nil
 		p.containers = p.containers[1:]
-		_ = c.Rename("tp-user-" + sessionID)
 		return c, nil // live unchanged: idle-1, checked-out+1
 	}
 
@@ -53,7 +47,7 @@ func (p *Pool) Get(sessionID string) (*Container, error) {
 		return nil, ErrPoolExhausted
 	}
 
-	c, err := NewContainer(sessionID)
+	c, err := NewContainer()
 	if err != nil {
 		return nil, err
 	}
@@ -77,8 +71,7 @@ func (p *Pool) Done(c *Container) {
 	p.containers = append(p.containers, c) // ...and c stays live, just idle
 }
 
-// Discard kills a checked-out container without returning it to the pool
-// (used on shutdown, when no session survives anyway).
+// Discard kills a checked-out container without returning it to the pool (shutdown)
 func (p *Pool) Discard(c *Container) {
 	p.mu.Lock()
 	defer p.mu.Unlock()

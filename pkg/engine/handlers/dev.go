@@ -2,15 +2,13 @@ package handlers
 
 import (
 	"net/http"
-
-	"github.com/tjblackheart/tpg/pkg/utils"
 )
 
 // Jump gives you a direct path to a scenario/task of your choice.
 // Dev mode only.
 func (h Handler) Jump(w http.ResponseWriter, r *http.Request) {
-	sessionID := getSessionID(r)
-	if !utils.ValidSessionID(sessionID) {
+	id := idFromRequest(r)
+	if !id.Valid() {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
@@ -30,7 +28,7 @@ func (h Handler) Jump(w http.ResponseWriter, r *http.Request) {
 
 	// drop session, force reload.
 	log.Debugf("jump: %s -> %s", h.currentTaskID(r), next.ID)
-	h.manager.Abandon(sessionID)
+	h.manager.Abandon(id)
 	http.SetCookie(w, h.progressCookie(next.ID))
 	http.Redirect(w, r, "/app", http.StatusSeeOther)
 }

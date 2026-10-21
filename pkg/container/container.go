@@ -14,12 +14,11 @@ type Container struct {
 
 // NewContainer creates a detached container with security constraints
 // and returns it.
-func NewContainer(sessionID string) (*Container, error) {
+func NewContainer() (*Container, error) {
 	var stdout bytes.Buffer
 
 	cmd := exec.Command(
 		"docker", "run", "-d",
-		"--name", "tp-user-"+sessionID,
 		"--read-only",
 		"--cap-drop=ALL",
 		"--security-opt=no-new-privileges",
@@ -46,9 +45,8 @@ func NewContainer(sessionID string) (*Container, error) {
 	return &Container{ID: id[:12]}, nil
 }
 
-// Rename renames the container (cosmetic: keeps `docker ps` mapped to the
-// current session). Failures are the caller's decision — the struct ID,
-// not the name, drives Exec/Kill.
+// Rename renames the container. The name is cosmetic: the struct ID, not
+// the name, drives Exec/Kill.
 func (c *Container) Rename(name string) error {
 	if out, err := exec.Command("docker", "rename", c.ID, name).CombinedOutput(); err != nil {
 		return fmt.Errorf("docker rename: %w: %s", err, strings.TrimSpace(string(out)))
