@@ -48,14 +48,14 @@ docker-run:
 		t.Fatalf("loaded %d scenarios, want 3", len(s))
 	}
 
-	// path + tier derived from location, never typed
+	// path + collection derived from location, never typed
 	for _, sc := range s {
 		wantPath := map[string]string{"linux-first": "linux", "linux-second": "linux", "docker-run": "docker"}[sc.ID]
 		if sc.Path != wantPath {
 			t.Errorf("%s path = %q, want %q", sc.ID, sc.Path, wantPath)
 		}
-		if sc.Tier != "free" {
-			t.Errorf("%s tier = %q, want free", sc.ID, sc.Tier)
+		if sc.Collection != "free" {
+			t.Errorf("%s collection = %q, want free", sc.ID, sc.Collection)
 		}
 	}
 
@@ -81,39 +81,43 @@ docker-run:
 	}
 }
 
-func TestLoadTierFromLocation(t *testing.T) {
+func TestLoadCollectionFromLocation(t *testing.T) {
 	root := t.TempDir()
-	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
-	writeYAML(t, filepath.Join(root, "linux", "pro"), "b.yaml", "y:\n  title: B\n  order: 1\n  checks: [{run: [ls]}]\n")
+	writeYAML(t, filepath.Join(root, "linux", "core"), "a.yaml", "x:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
+	writeYAML(t, filepath.Join(root, "linux", "extra"), "b.yaml", "y:\n  title: B\n  order: 1\n  checks: [{run: [ls]}]\n")
 
 	s, err := Load(root)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	tiers := map[string]string{}
+	collections := map[string]string{}
 	for _, sc := range s {
-		tiers[sc.ID] = sc.Tier
+		collections[sc.ID] = sc.Collection
 	}
-	if tiers["x"] != "free" || tiers["y"] != "pro" {
-		t.Errorf("tiers = %v, want x=free y=pro", tiers)
+	if collections["x"] != "core" || collections["y"] != "extra" {
+		t.Errorf("collections = %v, want x=core y=extra", collections)
 	}
 }
 
-func TestLoadBadTierDir(t *testing.T) {
+func TestLoadOpaqueCollection(t *testing.T) {
 	root := t.TempDir()
-	writeYAML(t, filepath.Join(root, "linux", "por"), "a.yaml", "x:\n  title: A\n  order: 1\n")
+	writeYAML(t, filepath.Join(root, "linux", "anything"), "a.yaml", "x:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
 
-	if _, err := Load(root); err == nil {
-		t.Error("Load with typo tier dir: got nil error, want error")
+	s, err := Load(root)
+	if err != nil {
+		t.Fatalf("Load with opaque collection: %v", err)
+	}
+	if len(s) != 1 || s[0].Collection != "anything" {
+		t.Errorf("loaded %+v, want one scenario in collection anything", s)
 	}
 }
 
-func TestLoadMissingTierLevel(t *testing.T) {
+func TestLoadMissingCollectionLevel(t *testing.T) {
 	root := t.TempDir()
 	writeYAML(t, filepath.Join(root, "linux"), "a.yaml", "x:\n  title: A\n  order: 1\n")
 
 	if _, err := Load(root); err == nil {
-		t.Error("Load with task outside path/tier dirs: got nil error, want error")
+		t.Error("Load with task outside path/collection dirs: got nil error, want error")
 	}
 }
 
@@ -144,13 +148,13 @@ func TestLoadDuplicateOrder(t *testing.T) {
 		t.Errorf("Load with same order across paths: %v, want nil", err)
 	}
 
-	// same order in different tiers of one path is fine (separate tracks)
+	// same order in different collections of one path is fine (separate tracks)
 	root3 := t.TempDir()
 	writeYAML(t, filepath.Join(root3, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
 	writeYAML(t, filepath.Join(root3, "linux", "pro"), "b.yaml", "y:\n  title: B\n  order: 1\n  checks: [{run: [ls]}]\n")
 
 	if _, err := Load(root3); err != nil {
-		t.Errorf("Load with same order across tiers: %v, want nil", err)
+		t.Errorf("Load with same order across collections: %v, want nil", err)
 	}
 }
 

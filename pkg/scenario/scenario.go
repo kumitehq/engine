@@ -37,9 +37,11 @@ type (
 		// true: a fresh connect must never inherit a recycled container's
 		// files. A task built on its predecessor's state sets reset: false.
 		Reset *bool `yaml:"reset" json:"-"`
-		// Path and Tier are derived from location, i.e. "root/<path>/<tier>"
-		Path string `yaml:"-" json:"path"`
-		Tier string `yaml:"-" json:"tier"`
+		// Path and Collection are derived from location, i.e.
+		// "root/<path>/<collection>". Collection is opaque; content decides
+		// what the directory names mean.
+		Path       string `yaml:"-" json:"path"`
+		Collection string `yaml:"-" json:"collection"`
 	}
 
 	// File is one fixture written into the container before the shell
@@ -57,7 +59,7 @@ type (
 	Task struct {
 		ID           string `json:"id"`
 		Title        string `json:"title"`
-		Tier         string `json:"tier"`
+		Collection   string `json:"collection"`
 		Instructions string `json:"instructions"`
 		Path         string `json:"path"`
 		Order        int    `json:"order"`
@@ -66,11 +68,11 @@ type (
 	// Summary is the cheat-free list view of a scenario: enough to
 	// navigate, nothing to solve with. Used by list and path endpoints.
 	Summary struct {
-		ID    string `json:"id"`
-		Title string `json:"title"`
-		Tier  string `json:"tier"`
-		Path  string `json:"path"`
-		Order int    `json:"order"`
+		ID         string `json:"id"`
+		Title      string `json:"title"`
+		Collection string `json:"collection"`
+		Path       string `json:"path"`
+		Order      int    `json:"order"`
 	}
 
 	// Check defines what is needed to verdict a scenario.
@@ -127,11 +129,11 @@ func Load(rootDir string) (Scenarios, error) {
 				return fmt.Errorf("duplicate scenario id %q (%s)", s.ID, path)
 			}
 
-			p, tier, err := dirTier(rootDir, path)
+			p, collection, err := dirCollection(rootDir, path)
 			if err != nil {
 				return err
 			}
-			s.Path, s.Tier = p, tier
+			s.Path, s.Collection = p, collection
 
 			if err := validateScenario(s); err != nil {
 				return err
@@ -153,43 +155,38 @@ func Load(rootDir string) (Scenarios, error) {
 
 	tracks := make(map[string]int)
 	for _, s := range scenarios {
-		tracks[s.Path+"/"+s.Tier]++
+		tracks[s.Path+"/"+s.Collection]++
 	}
 	log.Debugf("load: %d tasks from %s: %v", len(scenarios), rootDir, tracks)
 
 	return scenarios, nil
 }
 
-// dirTier returns the scenario path and tier from the file location:
-// root/<path>/<tier>/.... Both segments are required and tier must be
-// free or pro — anything else is a content mistake that must fail
-// startup, not ship silently (a misplaced premium task is either given
-// away or invisible).
-func dirTier(rootDir, file string) (path, tier string, err error) {
+// dirCollection returns the scenario path and collection from the file
+// location: root/<path>/<collection>/.... Both segments are required, but
+// the collection name is opaque. The cloud can use "free" and "pro"; the
+// engine does not interpret either.
+func dirCollection(rootDir, file string) (path, collection string, err error) {
 	rel, err := filepath.Rel(rootDir, filepath.Dir(file))
 	if err != nil {
 		return "", "", err
 	}
 
 	parts := strings.Split(rel, string(filepath.Separator))
-	if len(parts) < 2 || parts[0] == "" || parts[0] == "." {
-		return "", "", fmt.Errorf("task outside path/tier dirs: %s", file)
-	}
-
-	if parts[1] != "free" && parts[1] != "pro" {
-		return "", "", fmt.Errorf("unknown tier dir %q (%s): want free or pro", parts[1], file)
+	if len(parts) < 2 || parts[0] == "" || parts[0] == "." || parts[1] == "" {
+		return "", "", fmt.Errorf("task outside path/collection dirs: %s", file)
 	}
 
 	return parts[0], parts[1], nil
 }
 
-// checkOrder rejects duplicate orders within a path+tier track:
+// checkOrder rejects duplicate orders within a path+collection track:
 // progression must be unambiguous, and a copy-paste mistake should fail
 // startup, not ship. Same order across tracks is fine.
 func checkOrder(scenarios Scenarios) error {
-	seen := make(map[string]map[int]string) // "path/tier" -> order -> id
+	seen := make(map[string]map[int]string) // "path/collection" -> order -> id
 	for _, s := range scenarios {
-		track := s.Path + "/" + s.Tier
+		track := s.Path + "/" + s.Collection
 		orders, ok := seen[track]
 		if !ok {
 			orders = make(map[int]string)
@@ -209,7 +206,7 @@ func (s Scenario) Task() Task {
 	return Task{
 		ID:           s.ID,
 		Title:        s.Title,
-		Tier:         s.Tier,
+		Collection:   s.Collection,
 		Instructions: s.Instructions,
 		Path:         s.Path,
 		Order:        s.Order,
@@ -219,11 +216,11 @@ func (s Scenario) Task() Task {
 // Summary returns the cheat-free list view: navigation only.
 func (s Scenario) Summary() Summary {
 	return Summary{
-		ID:    s.ID,
-		Title: s.Title,
-		Tier:  s.Tier,
-		Path:  s.Path,
-		Order: s.Order,
+		ID:         s.ID,
+		Title:      s.Title,
+		Collection: s.Collection,
+		Path:       s.Path,
+		Order:      s.Order,
 	}
 }
 

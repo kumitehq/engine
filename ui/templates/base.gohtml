@@ -22,7 +22,7 @@
         <select id="dev-jump-to" name="to">
           {{ range .levels }}
           <option value="{{ .ID }}"{{ if eq .ID $.current }} selected{{ end }}>
-            {{ .Path }}/{{ .Tier }}/{{ .Order }} &middot; {{ .Title }}
+            {{ .Path }}/{{ .Collection }}/{{ .Order }} &middot; {{ .Title }}
           </option>
           {{ end }}
         </select>
