@@ -117,7 +117,7 @@ func TestLoadMissingCollectionLevel(t *testing.T) {
 	writeYAML(t, filepath.Join(root, "linux"), "a.yaml", "x:\n  title: A\n  order: 1\n")
 
 	if _, err := Load(root); err == nil {
-		t.Error("Load with task outside path/collection dirs: got nil error, want error")
+		t.Error("Load with scenario outside path/collection dirs: got nil error, want error")
 	}
 }
 
@@ -213,6 +213,46 @@ docker-1:
 	}
 	if next := s.NextInPath("missing"); next != nil {
 		t.Errorf("NextInPath(missing) = %v, want nil", next.ID)
+	}
+}
+
+func TestFirstByID(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "docker", "alpha"), "a.yaml", `
+zulu:
+  title: Zulu
+  order: 1
+  checks: [{run: [ls]}]
+`)
+	writeYAML(t, filepath.Join(root, "docker", "core"), "b.yaml", `
+alpha:
+  title: Alpha
+  order: 9
+  checks: [{run: [ls]}]
+`)
+	writeYAML(t, filepath.Join(root, "linux", "free"), "c.yaml", `
+mike:
+  title: Mike
+  order: 1
+  checks: [{run: [ls]}]
+`)
+
+	s, err := Load(root)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+
+	// Scenario ID wins, not mount path or order: alpha sorts before mike/zulu.
+	if first := s.FirstByID(); first == nil || first.ID != "alpha" {
+		t.Errorf("FirstByID() = %v, want alpha", first)
+	}
+
+	if first := (Scenarios{{ID: "only"}}).FirstByID(); first == nil || first.ID != "only" {
+		t.Errorf("FirstByID(single) = %v, want only", first)
+	}
+
+	if first := (Scenarios{}).FirstByID(); first != nil {
+		t.Errorf("FirstByID(empty) = %v, want nil", first)
 	}
 }
 
@@ -324,7 +364,7 @@ func TestMissingCommands(t *testing.T) {
 
 func TestKeyIsCanonicalID(t *testing.T) {
 	root := t.TempDir()
-	// stale inner id: ignored, map key wins — one identifier per task
+	// stale inner id: ignored, map key wins — one identifier per scenario
 	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "real:\n  id: stale\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
 
 	s, err := Load(root)

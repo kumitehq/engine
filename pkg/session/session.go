@@ -82,7 +82,7 @@ func (s *Session) AppendLine(line string) {
 	s.lines = append(s.lines, line)
 }
 
-// ResetLines drops the captured lines, so the next drill starts clean.
+// ResetLines drops the captured lines, so the next scenario starts clean.
 func (s *Session) ResetLines() {
 	s.linesMu.Lock()
 	n := len(s.lines)

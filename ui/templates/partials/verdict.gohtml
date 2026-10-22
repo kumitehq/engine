@@ -4,7 +4,7 @@
     <span style="color: var(--accent); margin-right: 0.5rem;">✓</span> Solved! Nice work.
     {{ if .missing }}
     <div class="verdict-note">
-      This drill expects you to use <strong><code>{{ join .missing ", " }}</code></strong>,
+      This scenario expects you to use <strong><code>{{ join .missing ", " }}</code></strong>,
       but you got there without {{ pluralize .missing }}. Good? Bad?
       Who are we to judge?
     </div>
@@ -26,7 +26,7 @@
     Not yet: the expected result isn't in place yet.
     <div class="verdict-note">
       Deleted something by accident? <strong><code>Restore</code></strong> rebuilds this
-      drill's files and starts you clean.</div>
+      scenario's files and starts you clean.</div>
   </div>
 {{ end }}
 {{ end }}

@@ -16,6 +16,7 @@ func TestLoadReadsEnv(t *testing.T) {
 	t.Setenv("TP_DATA_PATH", "/srv/data")
 	t.Setenv("TP_SECRET", "topsecret")
 	t.Setenv("TP_ENVIRONMENT", "  dev  ")
+	t.Setenv("TP_ENTRY_SCENARIO", "  hello  ")
 
 	Setup()
 
@@ -30,6 +31,9 @@ func TestLoadReadsEnv(t *testing.T) {
 	}
 	if got := Environment(); got != "dev" {
 		t.Errorf("Environment() = %q, want dev", got)
+	}
+	if got := EntryScenario(); got != "hello" {
+		t.Errorf("EntryScenario() = %q, want hello", got)
 	}
 	if !IsDevelopment() {
 		t.Error("IsDevelopment() = false, want true")
@@ -52,7 +56,7 @@ func TestEnvironmentUnknownIsProd(t *testing.T) {
 // vars, so it must run last: it cannot use t.Setenv (which restores) to prove
 // the fallback path, and LookupEnv treats an empty value as set.
 func TestLoadDefaults(t *testing.T) {
-	for _, k := range []string{"TP_BIND_ADDR", "TP_DATA_PATH", "TP_SECRET", "TP_ENVIRONMENT"} {
+	for _, k := range []string{"TP_BIND_ADDR", "TP_DATA_PATH", "TP_SECRET", "TP_ENVIRONMENT", "TP_ENTRY_SCENARIO"} {
 		os.Unsetenv(k)
 	}
 
@@ -69,6 +73,9 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if got := Environment(); got != "prod" {
 		t.Errorf("Environment() = %q, want prod", got)
+	}
+	if got := EntryScenario(); got != "" {
+		t.Errorf("EntryScenario() = %q, want empty", got)
 	}
 	if IsDevelopment() {
 		t.Error("IsDevelopment() = true with no env, want false")

@@ -27,7 +27,7 @@ func New() *Mux {
 	)
 
 	h := handlers.New()
-	m.HandleFunc("/", h.Landing, "GET")
+	m.HandleFunc("/", h.Root, "GET")
 	m.HandleFunc("/app", h.App, "GET")
 	m.HandleFunc("/assets/manifest.json", http.NotFound)
 	m.HandleFunc("/assets/...", h.Assets, "GET")

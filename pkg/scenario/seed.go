@@ -76,7 +76,7 @@ func (s Scenario) Apply(c *container.Container, sessionID string) error {
 // validateScenario fails load on content mistakes: no checks, bad fixture paths.
 func validateScenario(s Scenario) error {
 	if len(s.Checks) == 0 {
-		return fmt.Errorf("scenario %q: no checks: a drill must be gradable", s.ID)
+		return fmt.Errorf("scenario %q: no checks: a scenario must be gradable", s.ID)
 	}
 
 	seen := make(map[string]struct{}, len(s.Files))

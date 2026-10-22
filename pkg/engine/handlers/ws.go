@@ -21,10 +21,10 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	}
 	// no need to close: handled by the proxy
 
-	// "resume" is the session id and is used to reattach the container
-	id := session.ID(r.URL.Query().Get("resume"))
-	if !id.Valid() {
-		id = session.NewID()
+	// "resume" is the session ID and is used to reattach the container
+	sessionID := session.ID(r.URL.Query().Get("resume"))
+	if !sessionID.Valid() {
+		sessionID = session.NewID()
 	}
 
 	cols := dim(r, "cols", 80)
@@ -34,20 +34,20 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 		"TP_ROWS=" + strconv.Itoa(int(rows)),
 	}
 
-	taskID := h.currentTaskID(r)
-	log.Debugf("ws: connect %s (%s) %dx%d", id, taskID, cols, rows)
+	scenarioID := h.currentScenarioID(r)
+	log.Debugf("ws: connect %s (%s) %dx%d", sessionID, scenarioID, cols, rows)
 
-	if h.serveResume(r.Context(), conn, id) {
+	if h.serveResume(r.Context(), conn, sessionID) {
 		return
 	}
 
-	h.serveFresh(r.Context(), conn, id, env, rows, cols, taskID)
+	h.serveFresh(r.Context(), conn, sessionID, env, rows, cols, scenarioID)
 }
 
-// serveResume pipes a new connection onto a live shell for id.
+// serveResume pipes a new connection onto a live shell for sessionID.
 // It returns whether it could reattach or not.
-func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, id session.ID) bool {
-	sess, epoch, prev, ok := h.manager.Reattach(id, conn)
+func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, sessionID session.ID) bool {
+	sess, epoch, prev, ok := h.manager.Reattach(sessionID, conn)
 	if !ok {
 		return false
 	}
@@ -55,24 +55,24 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, id sessi
 	if prev != nil {
 		prev() // steal: drop the previous attachment (stale tab)
 	}
-	log.Infof("ws: resumed session %s", id)
-	log.Debugf("ws: resumed attach %s epoch=%d steal=%t", id, epoch, prev != nil)
+	log.Infof("ws: resumed session %s", sessionID)
+	log.Debugf("ws: resumed attach %s epoch=%d steal=%t", sessionID, epoch, prev != nil)
 
 	// force prompt redraw/reset (ctrl+l)
 	_, _ = sess.Master.Write([]byte{0x0c})
 
 	proxy.WriteLoop(ctx, conn, sess.Master, sess.AppendLine)
-	h.manager.Detach(id, epoch)
+	h.manager.Detach(sessionID, epoch)
 
 	return true
 }
 
-// serveFresh creates a session + shell, seeds taskID, and pipes until disconnect.
-func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, id session.ID, env []string, rows, cols uint16, taskID string) {
-	sess, err := h.manager.Create(id)
+// serveFresh creates a session + shell, seeds scenarioID, and pipes until disconnect.
+func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID session.ID, env []string, rows, cols uint16, scenarioID string) {
+	sess, err := h.manager.Create(sessionID)
 	if err != nil {
 		// Pool is exhausted: deny connect
-		// TODO: communicate this to the user
+		// TODO: communicate this to the user (better)
 		if errors.Is(err, container.ErrPoolExhausted) {
 			log.Warnf("ws: pool exhausted, turning client away")
 			conn.Close(websocket.StatusTryAgainLater, "server busy, try again")
@@ -85,23 +85,23 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, id sessio
 		return
 	}
 
-	s, err := h.scenarios.Get(taskID)
+	s, err := h.scenarios.Get(scenarioID)
 	if err != nil {
-		log.Errorf("ws: seed: unknown task %q", taskID)
-		conn.Close(websocket.StatusInternalError, "unknown drill")
-		h.manager.Done(id) // never attached: recycle container
+		log.Errorf("ws: seed: unknown scenario %q", scenarioID)
+		conn.Close(websocket.StatusInternalError, "unknown scenario")
+		h.manager.Done(sessionID) // never attached: recycle container
 		return
 	}
 
-	if err := s.Apply(sess.Container, id.String()); err != nil {
-		log.Errorf("ws: seed %s: %v", taskID, err)
-		conn.Close(websocket.StatusInternalError, "could not prepare the drill")
-		h.manager.Done(id)
+	if err := s.Apply(sess.Container, sessionID.String()); err != nil {
+		log.Errorf("ws: seed %s: %v", scenarioID, err)
+		conn.Close(websocket.StatusInternalError, "could not prepare the scenario")
+		h.manager.Done(sessionID)
 		return
 	}
 
-	log.Debugf("ws: seeded %s for %s", taskID, id)
-	log.Infof("ws: establishing new session %s (%s)", id, taskID)
+	log.Debugf("ws: seeded %s for %s", scenarioID, sessionID)
+	log.Infof("ws: establishing new session %s (%s)", sessionID, scenarioID)
 
 	cmd := sess.Container.Exec(env, "bash", "--rcfile", "/etc/tpg-bashrc", "-i")
 	p := proxy.New(cmd, rows, cols)
@@ -110,11 +110,11 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, id sessio
 	if err != nil {
 		conn.Close(websocket.StatusInternalError, "proxy error")
 		log.Errorf("ws: proxy start: %v", err)
-		h.manager.Done(id) // shell never started: recycle container
+		h.manager.Done(sessionID) // shell never started: recycle container
 		return
 	}
 
-	epoch, ok := h.manager.AttachShell(id, cmd, master, conn)
+	epoch, ok := h.manager.AttachShell(sessionID, cmd, master, conn)
 	if !ok {
 		master.Close()
 		if cmd.Process != nil {
@@ -125,14 +125,14 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, id sessio
 		return
 	}
 
-	log.Debugf("ws: attached %s epoch=%d", id, epoch)
+	log.Debugf("ws: attached %s epoch=%d", sessionID, epoch)
 
 	go func() {
 		cmd.Wait()
-		h.manager.ShellDied(id, cmd)
+		h.manager.ShellDied(sessionID, cmd)
 	}()
 
 	h.manager.PumpShell(sess)
 	proxy.WriteLoop(ctx, conn, master, sess.AppendLine)
-	h.manager.Detach(id, epoch)
+	h.manager.Detach(sessionID, epoch)
 }

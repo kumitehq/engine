@@ -19,7 +19,7 @@ import (
 type (
 	// Scenario defines one exercise.
 	// ID is derived from the YAML map key, never from the document itself, so
-	// there is one identifier per task and no duplication to drift.
+	// there is one identifier per scenario and no duplication to drift.
 	// TODO: refactor to DB storage and define on import.
 	Scenario struct {
 		ID               string   `yaml:"-" json:"id"`
@@ -35,7 +35,7 @@ type (
 		Setup []string `yaml:"setup" json:"-"`
 		// Reset controls the pre-seed wipe of /workspace. Absent (nil) means
 		// true: a fresh connect must never inherit a recycled container's
-		// files. A task built on its predecessor's state sets reset: false.
+		// files. A scenario built on its predecessor's state sets reset: false.
 		Reset *bool `yaml:"reset" json:"-"`
 		// Path and Collection are derived from location, i.e.
 		// "root/<path>/<collection>". Collection is opaque; content decides
@@ -157,7 +157,7 @@ func Load(rootDir string) (Scenarios, error) {
 	for _, s := range scenarios {
 		tracks[s.Path+"/"+s.Collection]++
 	}
-	log.Debugf("load: %d tasks from %s: %v", len(scenarios), rootDir, tracks)
+	log.Debugf("load: %d scenarios from %s: %v", len(scenarios), rootDir, tracks)
 
 	return scenarios, nil
 }
@@ -174,7 +174,7 @@ func dirCollection(rootDir, file string) (path, collection string, err error) {
 
 	parts := strings.Split(rel, string(filepath.Separator))
 	if len(parts) < 2 || parts[0] == "" || parts[0] == "." || parts[1] == "" {
-		return "", "", fmt.Errorf("task outside path/collection dirs: %s", file)
+		return "", "", fmt.Errorf("scenario outside path/collection dirs: %s", file)
 	}
 
 	return parts[0], parts[1], nil
@@ -332,7 +332,7 @@ func isAssignment(s string) bool {
 	return true
 }
 
-// Summaries returns all scenarios as summaries, path-then-order stable.
+// Summaries returns all scenarios as summaries, path, collection, order, id stable.
 func (s Scenarios) Summaries() []Summary {
 	out := make([]Summary, 0, len(s))
 	for _, sc := range s {
@@ -343,6 +343,9 @@ func (s Scenarios) Summaries() []Summary {
 		if out[i].Path != out[j].Path {
 			return out[i].Path < out[j].Path
 		}
+		if out[i].Collection != out[j].Collection {
+			return out[i].Collection < out[j].Collection
+		}
 		if out[i].Order != out[j].Order {
 			return out[i].Order < out[j].Order
 		}
@@ -350,6 +353,23 @@ func (s Scenarios) Summaries() []Summary {
 	})
 
 	return out
+}
+
+// FirstByID returns the alphabetically first scenario ID. It is the
+// content-free fallback when no entry scenario is configured.
+func (s Scenarios) FirstByID() *Scenario {
+	if len(s) == 0 {
+		return nil
+	}
+
+	first := s[0]
+	for _, sc := range s[1:] {
+		if sc.ID < first.ID {
+			first = sc
+		}
+	}
+
+	return &first
 }
 
 // ByPath returns the scenarios of one path ordered for progression.
@@ -373,7 +393,7 @@ func (s Scenarios) ByPath(path string) Scenarios {
 
 // NextInPath returns the scenario following id in its own path track
 // (order ascending), or nil at the end of the path or for unknown ids.
-// Tracks never cross: the last linux task has no next even if other
+// Tracks never cross: the last linux scenario has no next even if other
 // paths hold higher orders.
 func (s Scenarios) NextInPath(id string) *Scenario {
 	cur, err := s.Get(id)

@@ -43,12 +43,6 @@ second:
   hints: []
   checks: [{run: [ls]}]
   order: 2
-linux-1:
-  title: "Default Drill"
-  instructions: "do the default drill"
-  hints: []
-  checks: [{run: [ls]}]
-  order: 3
 `)
 
 	write("docker/free", "b.yaml", `
@@ -64,11 +58,79 @@ run:
 		t.Fatalf("loadScenarios: %v", err)
 	}
 
+	entryScenarioID, err := resolveEntryScenario(s, "")
+	if err != nil {
+		t.Fatalf("resolveEntryScenario: %v", err)
+	}
+
 	// real manager, no containers: Lookup misses cleanly, no docker touched
 	return &Handler{
-		manager:   session.NewManager(1),
-		scenarios: s,
-		sealer:    utils.NewSealer([]byte("tower")),
+		manager:         session.NewManager(1),
+		scenarios:       s,
+		sealer:          utils.NewSealer([]byte("tower")),
+		entryScenarioID: entryScenarioID,
+	}
+}
+
+func TestRootRedirectsToApp(t *testing.T) {
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+
+	Handler{}.Root(w, r)
+
+	if w.Code != http.StatusFound {
+		t.Errorf("root = %d, want %d", w.Code, http.StatusFound)
+	}
+	if got := w.Header().Get("Location"); got != "/app" {
+		t.Errorf("root location = %q, want /app", got)
+	}
+}
+
+func TestCurrentScenarioIDUsesEntry(t *testing.T) {
+	h := testHandler(t)
+	h.entryScenarioID = "second"
+
+	r := httptest.NewRequest(http.MethodGet, "/app", nil)
+	if got := h.currentScenarioID(r); got != "second" {
+		t.Errorf("currentScenarioID() = %q, want configured entry second", got)
+	}
+
+	r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: h.sealer.Seal("first")})
+	if got := h.currentScenarioID(r); got != "first" {
+		t.Errorf("currentScenarioID() = %q, want cookie first", got)
+	}
+}
+
+func TestResolveEntryScenario(t *testing.T) {
+	h := testHandler(t)
+
+	tests := []struct {
+		name       string
+		configured string
+		want       string
+		wantErr    string
+	}{
+		{"unset uses lowest ID", "", "first", ""},
+		{"configured scenario wins", "second", "second", ""},
+		{"unknown scenario fails", "ghost", "", "TP_ENTRY_SCENARIO=\"ghost\""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := resolveEntryScenario(h.scenarios, tt.configured)
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("resolveEntryScenario(%q) error = %v, want %q", tt.configured, err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("resolveEntryScenario(%q): %v", tt.configured, err)
+			}
+			if got != tt.want {
+				t.Errorf("resolveEntryScenario(%q) = %q, want %q", tt.configured, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -157,16 +219,19 @@ func TestGetHintPartial(t *testing.T) {
 		t.Errorf("last hint fragment must not advance: %s", body)
 	}
 
-	// the cookie picks the drill: past the end, a drill without hints, and
-	// the no-cookie default (linux-1, which has none) all 404
+	// the cookie picks the scenario: past the end and a scenario without hints 404
 	for _, tc := range []struct{ n, progress string }{
 		{"3", "first"},
 		{"1", "second"},
-		{"1", ""},
 	} {
 		if w := request(tc.n, tc.progress); w.Code != 404 {
 			t.Errorf("hint %s progress=%q = %d, want 404", tc.n, tc.progress, w.Code)
 		}
+	}
+
+	// no cookie falls back to the lowest scenario ID, which has hints
+	if w := request("1", ""); w.Code != 200 {
+		t.Errorf("hint 1 without cookie = %d, want 200", w.Code)
 	}
 }
 
@@ -183,7 +248,7 @@ func TestCheckTaskPartial(t *testing.T) {
 		{"", "!!!", 400}, // malformed token
 		{"", "", 400},    // absent token
 		{"", "abcdef0123456789abcdef0123456789", 404},        // well-formed, no session/container
-		{"missing", "abcdef0123456789abcdef0123456789", 404}, // cookie names an unknown drill
+		{"missing", "abcdef0123456789abcdef0123456789", 404}, // cookie names an unknown scenario
 	}
 
 	for _, tc := range cases {
@@ -227,7 +292,7 @@ func TestResetProgress(t *testing.T) {
 		return ""
 	}
 
-	// On "second" (linux, order 2): reset must seal the linux head ("first").
+	// On "second" (linux, order 2): reset must seal the first linux scenario.
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"abcdef0123456789abcdef0123456789"}`))
 	r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: sealer.Seal("second")})
@@ -237,10 +302,10 @@ func TestResetProgress(t *testing.T) {
 		t.Fatalf("reset progress = %d, want 204 (%s)", w.Code, w.Body.String())
 	}
 	if got := sealed(w); got != "first" {
-		t.Errorf("reset progress sealed %q, want %q (path head)", got, "first")
+		t.Errorf("reset progress sealed %q, want %q (first in path)", got, "first")
 	}
 
-	// No cookie (default drill) still rewinds the default track's head.
+	// No cookie uses the lowest scenario ID, then rewinds its track.
 	w = httptest.NewRecorder()
 	r = httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"abcdef0123456789abcdef0123456789"}`))
 	h.ResetProgress(w, r)
@@ -262,7 +327,7 @@ func TestResetProgress(t *testing.T) {
 	}
 }
 
-// Jump is dev-only: it reseals the progress cookie toward the chosen drill
+// Jump is dev-only: it reseals the progress cookie toward the chosen scenario
 // and abandons the session, so the reload seeds the target from scratch.
 func TestJump(t *testing.T) {
 	h := testHandler(t)
@@ -316,10 +381,10 @@ func TestJump(t *testing.T) {
 	}
 }
 
-// App renders the drill carried by the sealed tpg-progress cookie. The seal
+// App renders the scenario carried by the sealed tpg-progress cookie. The seal
 // is the whole point: a client that edits the cookie must not skip ahead, it
-// silently falls back to the first drill of the path.
-func TestAppDrillFromProgressCookie(t *testing.T) {
+// silently falls back to the lowest scenario ID.
+func TestAppScenarioFromProgressCookie(t *testing.T) {
 	if err := ui.ParseTemplates(); err != nil {
 		t.Fatal(err)
 	}
@@ -332,9 +397,9 @@ func TestAppDrillFromProgressCookie(t *testing.T) {
 		code   int
 		want   string
 	}{
-		{"no cookie renders the default drill", "", http.StatusOK, "Default Drill"},
-		{"sealed cookie renders that drill", h.sealer.Seal("second"), http.StatusOK, "Second"},
-		{"tampered cookie falls back to the default", "not-a-seal", http.StatusOK, "Default Drill"},
+		{"no cookie renders the lowest scenario ID", "", http.StatusOK, "First"},
+		{"sealed cookie renders that scenario", h.sealer.Seal("second"), http.StatusOK, "Second"},
+		{"tampered cookie falls back to the lowest scenario ID", "not-a-seal", http.StatusOK, "First"},
 		{"well-formed seal for an unknown id 404s", h.sealer.Seal("ghost"), http.StatusNotFound, ""},
 	}
 
@@ -357,7 +422,7 @@ func TestAppDrillFromProgressCookie(t *testing.T) {
 		})
 	}
 
-	// A truncated seal must not resolve to the drill it names: that is the
+	// A truncated seal must not resolve to the scenario it names: that is the
 	// difference between unchecked progress and a signed one.
 	sealed := h.sealer.Seal("second")
 	w := httptest.NewRecorder()
@@ -367,9 +432,9 @@ func TestAppDrillFromProgressCookie(t *testing.T) {
 	h.App(w, r)
 
 	if w.Code != http.StatusOK {
-		t.Fatalf("truncated seal = %d, want 200 with the default drill", w.Code)
+		t.Fatalf("truncated seal = %d, want 200 with the lowest scenario ID", w.Code)
 	}
-	if !strings.Contains(w.Body.String(), "Default Drill") {
-		t.Errorf("truncated seal must fall back to the default drill, got %q", w.Body.String())
+	if !strings.Contains(w.Body.String(), "First") {
+		t.Errorf("truncated seal must fall back to the lowest scenario ID, got %q", w.Body.String())
 	}
 }

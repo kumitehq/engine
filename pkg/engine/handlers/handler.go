@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -19,17 +20,12 @@ import (
 	"github.com/tjblackheart/tpg/ui"
 )
 
-const (
-	freePath      = "linux"   // freePath is the track the landing page lists.
-	defaultTaskID = "linux-1" // fallback/path start
-	useVideo      = false     // if true, use a video bg in the landing header.
-)
-
 type (
 	Handler struct {
-		manager   *session.Manager
-		scenarios scenario.Scenarios
-		sealer    *utils.ValueSealer
+		manager         *session.Manager
+		scenarios       scenario.Scenarios
+		sealer          *utils.ValueSealer
+		entryScenarioID string
 	}
 
 	result struct {
@@ -52,11 +48,36 @@ func New() *Handler {
 		log.Fatalf("%s", err)
 	}
 
-	return &Handler{
-		manager:   session.NewManager(20),
-		scenarios: s,
-		sealer:    utils.NewSealer([]byte(env.Secret())),
+	entryScenarioID, err := resolveEntryScenario(s, env.EntryScenario())
+	if err != nil {
+		log.Fatalf("%s", err)
 	}
+
+	return &Handler{
+		manager:         session.NewManager(20),
+		scenarios:       s,
+		sealer:          utils.NewSealer([]byte(env.Secret())),
+		entryScenarioID: entryScenarioID,
+	}
+}
+
+// resolveEntryScenario picks the entry scenario for this mount: the configured
+// ID if set, otherwise the alphabetically lowest scenario ID. An invalid
+// configured entry is a startup error, not a silent fallback.
+func resolveEntryScenario(scenarios scenario.Scenarios, configured string) (string, error) {
+	if configured != "" {
+		s, err := scenarios.Get(configured)
+		if err != nil {
+			return "", fmt.Errorf("TP_ENTRY_SCENARIO=%q: %w", configured, err)
+		}
+		return s.ID, nil
+	}
+
+	first := scenarios.FirstByID()
+	if first == nil {
+		return "", errors.New("no scenarios available")
+	}
+	return first.ID, nil
 }
 
 // loadScenarios loads the fixed scenarios subdirectory and rejects an empty
@@ -124,44 +145,44 @@ func renderPartial(w http.ResponseWriter, name string, data m) {
 	}
 }
 
-// lookup resolves a scenario and validates the 1-based hint number.
-func (h Handler) lookup(id, hintN string) (s *scenario.Scenario, n int, ok bool) {
-	s, err := h.scenarios.Get(id)
+// lookupScenario resolves a scenario by ID and validates the given hint number.
+func (h Handler) lookupScenario(scenarioID, hintParam string) (s *scenario.Scenario, hintNumber int, ok bool) {
+	s, err := h.scenarios.Get(scenarioID)
 	if err != nil {
 		return nil, 0, false
 	}
 
-	n, err = strconv.Atoi(hintN)
-	if err != nil || n < 1 || n > len(s.Hints) {
+	hintNumber, err = strconv.Atoi(hintParam)
+	if err != nil || hintNumber < 1 || hintNumber > len(s.Hints) {
 		return nil, 0, false
 	}
 
-	return s, n, true
+	return s, hintNumber, true
 }
 
-// idFromRequest reads the session id from r.Context().
-func idFromRequest(r *http.Request) session.ID {
-	id, _ := r.Context().Value(middleware.Key("sessionID")).(string)
-	return session.ID(id)
+// sessionIDFromCtx reads the session ID from r.Context().
+func sessionIDFromCtx(c context.Context) session.ID {
+	raw, _ := c.Value(middleware.Key("sessionID")).(string)
+	return session.ID(raw)
 }
 
-// verdict runs the current drill's end-state checks in the caller's container
+// verdict runs the current scenario's end-state checks in the caller's container.
 func (h Handler) verdict(r *http.Request) (result, int) {
-	s, err := h.scenarios.Get(h.currentTaskID(r))
+	s, err := h.scenarios.Get(h.currentScenarioID(r))
 	if err != nil && errors.Is(err, scenario.ErrNotFound) {
 		return result{}, http.StatusNotFound
 	}
 
-	id := idFromRequest(r)
+	sessionID := sessionIDFromCtx(r.Context())
 
-	if !id.Valid() {
+	if !sessionID.Valid() {
 		log.Error("verdict: invalid session id")
 		return result{}, http.StatusBadRequest
 	}
 
-	sess, ok := h.manager.Lookup(id)
+	sess, ok := h.manager.Lookup(sessionID)
 	if !ok || sess.Container == nil {
-		log.Errorf("verdict: no container for session %q", id)
+		log.Errorf("verdict: no container for session %q", sessionID)
 		return result{}, http.StatusNotFound
 	}
 
@@ -177,10 +198,10 @@ func (h Handler) verdict(r *http.Request) (result, int) {
 	return res, http.StatusOK
 }
 
-// resetLines resets all captured commands of a session, so the next drill's
-// solve note starts from its own typing.
+// resetLines resets all captured commands of a session, so the next
+// scenario's solve note starts from its own typing.
 func (h Handler) resetLines(r *http.Request) {
-	sess, ok := h.manager.Lookup(idFromRequest(r))
+	sess, ok := h.manager.Lookup(sessionIDFromCtx(r.Context()))
 	if !ok {
 		return
 	}
@@ -188,24 +209,24 @@ func (h Handler) resetLines(r *http.Request) {
 	sess.ResetLines()
 }
 
-// currentTaskID resolves the drill from the signed cookie, falling back
-// to scenario entry if it is missing or forged.
-func (h Handler) currentTaskID(r *http.Request) string {
+// currentScenarioID resolves the scenario from the signed cookie, falling
+// back to the configured entry scenario if it is missing or forged.
+func (h Handler) currentScenarioID(r *http.Request) string {
 	if cookie, err := r.Cookie("tpg-progress"); err == nil {
 		if unsealed, ok := h.sealer.Unseal(cookie.Value); ok {
 			return unsealed
 		}
 	}
 
-	return defaultTaskID
+	return h.entryScenarioID
 }
 
-// progressCookie returns a signed pointer to the current task.
-func (h Handler) progressCookie(id string) *http.Cookie {
+// progressCookie returns a signed pointer to the current scenario.
+func (h Handler) progressCookie(scenarioID string) *http.Cookie {
 	return &http.Cookie{
 		Name:     "tpg-progress",
 		Path:     "/",
-		Value:    h.sealer.Seal(id),
+		Value:    h.sealer.Seal(scenarioID),
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   86400 * 7, // 1 week

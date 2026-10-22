@@ -6,13 +6,10 @@ import (
 )
 
 // ErrPoolExhausted is returned when all live container slots are in use.
-// The pool refuses to create more rather than oversubscribing the host.
 var ErrPoolExhausted = errors.New("container pool exhausted")
 
 // Pool manages a fixed-size FIFO pool of containers.
-// size caps TOTAL live containers (idle + checked out), not just idle
-// ones — without this, N concurrent users means N containers and the
-// host dies (1000 users = 1000 × memory/cpus).
+// size caps TOTAL live containers (idle + checked out)
 type Pool struct {
 	mu         sync.Mutex
 	containers []*Container

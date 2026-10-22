@@ -9,30 +9,30 @@ func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cur := h.currentTaskID(r)
-	next := h.scenarios.NextInPath(cur)
-	if next == nil {
+	currentScenarioID := h.currentScenarioID(r)
+	nextScenario := h.scenarios.NextInPath(currentScenarioID)
+	if nextScenario == nil {
 		// end of path
-		log.Debugf("advance: %s is the last in path", cur)
+		log.Debugf("advance: %s is the last in path", currentScenarioID)
 		w.WriteHeader(http.StatusConflict)
 		return
 	}
 
-	log.Debugf("advance: %s -> %s", cur, next.ID)
-	id := idFromRequest(r)
+	log.Debugf("advance: %s -> %s", currentScenarioID, nextScenario.ID)
+	sessionID := sessionIDFromCtx(r.Context())
 
-	// seed the next drill before the reload
-	if sess, ok := h.manager.Lookup(id); ok && sess.Container != nil {
-		if err := next.Apply(sess.Container, id.String()); err != nil {
-			log.Errorf("advance: seed %s: %v", next.ID, err)
+	// seed the next scenario before the reload
+	if sess, ok := h.manager.Lookup(sessionID); ok && sess.Container != nil {
+		if err := nextScenario.Apply(sess.Container, sessionID.String()); err != nil {
+			log.Errorf("advance: seed %s: %v", nextScenario.ID, err)
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
 	} else {
-		log.Debugf("advance: no live session for %s, not seeding %s", id, next.ID)
+		log.Debugf("advance: no live session for %s, not seeding %s", sessionID, nextScenario.ID)
 	}
 
-	http.SetCookie(w, h.progressCookie(next.ID))
+	http.SetCookie(w, h.progressCookie(nextScenario.ID))
 
 	h.resetLines(r)
 
@@ -41,17 +41,17 @@ func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) GetHintPartial(w http.ResponseWriter, r *http.Request) {
-	s, n, ok := h.lookup(h.currentTaskID(r), r.PathValue("n"))
+	s, hintNumber, ok := h.lookupScenario(h.currentScenarioID(r), r.PathValue("n"))
 	if !ok {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
 
 	renderPartial(w, "partials/hint.gohtml", m{
-		"hint":    s.Hints[n-1],
-		"next":    n + 1,
-		"hasNext": n < len(s.Hints),
-		"shown":   n,
+		"hint":    s.Hints[hintNumber-1],
+		"next":    hintNumber + 1,
+		"hasNext": hintNumber < len(s.Hints),
+		"shown":   hintNumber,
 		"total":   len(s.Hints),
 	})
 }
@@ -63,16 +63,16 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var nextID string
+	var nextScenarioID string
 	if result.solved {
-		if s := h.scenarios.NextInPath(h.currentTaskID(r)); s != nil {
-			nextID = s.ID
+		if s := h.scenarios.NextInPath(h.currentScenarioID(r)); s != nil {
+			nextScenarioID = s.ID
 		}
 	}
 
 	renderPartial(w, "partials/verdict.gohtml", m{
 		"valid":   result.solved,
 		"missing": result.missing,
-		"nextID":  nextID,
+		"nextID":  nextScenarioID,
 	})
 }

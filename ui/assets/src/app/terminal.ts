@@ -78,9 +78,8 @@ const setDimensions = (fit: FitAddon) => {
 
 const handleInputs = (term: Terminal) => {
   // submitted commands counter: buffer the current line, count it only
-  // if non-blank on Enter (bare newlines don't count). Backspace pops.
-  // CSI sequences (arrows etc.) are skipped by char code — no regex
-  // control escapes (linter flags those).
+  // if non-blank on Enter (bare newlines don't count).
+  // CSI sequences (arrows etc) are skipped by char code.
   let cmds = 0;
   let cur = "";
 
@@ -120,9 +119,7 @@ const loadOrMintToken = (): string => {
   try {
     const saved = ls.getItem(storageKey);
     if (saved) return saved;
-  } catch {
-    /* private mode: fall through to minting, no resume */
-  }
+  } catch {} // private mode = no resume
 
   const b = new Uint8Array(16);
   crypto.getRandomValues(b);
@@ -130,7 +127,7 @@ const loadOrMintToken = (): string => {
   const fresh = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
   try {
     ls.setItem(storageKey, fresh);
-  } catch {} // private browser mode
+  } catch {}
   return fresh;
 };
 
@@ -149,27 +146,22 @@ const connectSocket = (fit: FitAddon, token: string): WebSocket => {
 
 // restart performs the client half of a reset: it posts the token to the
 // given endpoint, drops the local token, and reloads into a fresh session.
-// Any non-2xx (or an unreachable server) still reloads: worst case the old
-// session lingers in grace and the sweeper recycles it. confirmMsg gates
-// the destructive one behind a plain confirm.
 const restart = (token: string, id: string, endpoint: string, confirmMsg?: string) => {
   $(id)?.addEventListener("click", async (e: Event) => {
     e.preventDefault();
     if (confirmMsg && !confirm(confirmMsg)) return;
+
     try {
       await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ token }),
       });
-    } catch {
-      /* unreachable: local reset below still gets a fresh shell */
-    }
+    } catch {}
+
     try {
       ls.removeItem(storageKey);
-    } catch {
-      /* private mode */
-    }
+    } catch {}
     location.reload();
   });
 };
@@ -177,16 +169,16 @@ const restart = (token: string, id: string, endpoint: string, confirmMsg?: strin
 const handleReset = (token: string) => {
   // Restore: abandon the current session (shell killed, container destroyed,
   // the only way out of a wedged shell) and reload into a clean one for the
-  // same drill. The progress cookie is untouched.
+  // same scenario. The progress cookie is untouched.
   restart(token, "reset-btn", "/api/v1/sessions/reset");
 
-  // Reset progress: rewind the track to its first drill (server re-seals the
+  // Reset progress: rewind the track to its first scenario (server re-seals the
   // cookie) and start clean there. Destructive of your place, so it asks.
   restart(
     token,
     "reset-progress-btn",
     "/api/v1/progress/reset",
-    "Reset progress back to the first drill in this track?",
+    "Reset progress back to the first scenario in this track?",
   );
 };
 
@@ -217,7 +209,6 @@ const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket) => {
 };
 
 const handleDevJump = (token: string) => {
-  // Dev only: the token is client-side, so fill it here and jump on pick.
   const form = document.querySelector<HTMLFormElement>(".dev-jump");
   if (!form) return;
 

@@ -188,6 +188,6 @@ x:
 `)
 
 	if _, err := Load(root); err == nil {
-		t.Error("Load with no checks: got nil error, want error (a drill must be gradable)")
+		t.Error("Load with no checks: got nil error, want error (a scenario must be gradable)")
 	}
 }

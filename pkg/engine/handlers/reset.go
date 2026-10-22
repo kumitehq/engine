@@ -16,13 +16,13 @@ func (h Handler) ResetSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id := session.ID(body["token"])
-	if !id.Valid() {
+	sessionID := session.ID(body["token"])
+	if !sessionID.Valid() {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
-	if !h.manager.Abandon(id) {
+	if !h.manager.Abandon(sessionID) {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
@@ -30,7 +30,7 @@ func (h Handler) ResetSession(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ResetProgress rewinds the caller's track to its first drill.
+// ResetProgress rewinds the caller's track to its first scenario.
 // The cookie is authority so the client cannot name a track.
 func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
 	body := make(map[string]string)
@@ -40,23 +40,23 @@ func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id := session.ID(body["token"])
-	if !id.Valid() {
+	sessionID := session.ID(body["token"])
+	if !sessionID.Valid() {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
-	cur := h.currentTaskID(r)
-	head := h.scenarios.FirstInPath(cur)
-	if head == nil {
-		log.Errorf("progress: reset: no head for %q", cur)
+	currentScenarioID := h.currentScenarioID(r)
+	firstScenario := h.scenarios.FirstInPath(currentScenarioID)
+	if firstScenario == nil {
+		log.Errorf("progress: reset: no first scenario for %q", currentScenarioID)
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
 
-	log.Debugf("progress: reset %s -> %s", cur, head.ID)
-	http.SetCookie(w, h.progressCookie(head.ID))
-	h.manager.Abandon(id)
+	log.Debugf("progress: reset %s -> %s", currentScenarioID, firstScenario.ID)
+	http.SetCookie(w, h.progressCookie(firstScenario.ID))
+	h.manager.Abandon(sessionID)
 
 	w.WriteHeader(http.StatusNoContent)
 }

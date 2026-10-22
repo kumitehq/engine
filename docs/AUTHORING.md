@@ -1,6 +1,6 @@
 # Authoring a scenario
 
-A scenario is a YAML entry that describes one terminal task: what the user sees, what the container starts with, and how to tell whether the task is done. A file can hold one scenario or several. The engine ships without content. You mount a `scenarios` directory, add the YAML and open `/app`.
+A scenario is a YAML entry that describes one terminal task: what the user sees, what the container starts with, and how to tell whether the task is done. A file can hold one scenario or several. The engine ships without content. You mount a `scenarios` directory, add the YAML and open `/app`. The engine serves the app at `/app`; `/` redirects there. Landing, accounts, and billing belong to the hosted service.
 
 ## Mounting a scenario
 
@@ -21,6 +21,10 @@ var/
 ```
 
 With the default container, mount your content at `/app/var/scenarios`. The collection directory is just a label. Use `core`, `extra`, or anything else; the engine does not assign meaning to it. The engine needs at least one scenario. If the mount is missing or empty, it exits at startup with a message that points to this doc.
+
+## Choose the entry scenario
+
+By default, `/app` starts at the alphabetically first scenario ID. Set `TP_ENTRY_SCENARIO` to a scenario ID when you want a different starting point. The ID must exist in the mount; an unknown ID stops the engine at startup. A signed progress cookie still takes precedence, so returning users resume where they left off.
 
 ## Write the file
 
@@ -128,6 +132,7 @@ If that works, the scenario is done. The checks are the source of truth; you do 
 - A fixture path is relative, dirty, duplicated, or outside `/workspace`.
 - `setup` assumes a variable other than `$WORKSPACE` or `$SESSION_ID` is expanded.
 - The mount is empty, or a file sits outside `<path>/<collection>/`.
+- `TP_ENTRY_SCENARIO` names a scenario that is not in the mount.
 
 The loader rejects malformed files, duplicate keys or orders, missing checks, bad fixture paths, and files outside the path/collection layout at startup. A missing setup variable is not a load error: the shell sees an empty value.
 

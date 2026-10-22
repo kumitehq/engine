@@ -8,9 +8,7 @@ import (
 )
 
 // Container represents a running container in the pool.
-type Container struct {
-	ID string
-}
+type Container struct{ ID string }
 
 // NewContainer creates a detached container with security constraints
 // and returns it.
@@ -45,8 +43,7 @@ func NewContainer() (*Container, error) {
 	return &Container{ID: id[:12]}, nil
 }
 
-// Rename renames the container. The name is cosmetic: the struct ID, not
-// the name, drives Exec/Kill.
+// Rename renames the container. The name is cosmetic only, the ID is used to identify.
 func (c *Container) Rename(name string) error {
 	if out, err := exec.Command("docker", "rename", c.ID, name).CombinedOutput(); err != nil {
 		return fmt.Errorf("docker rename: %w: %s", err, strings.TrimSpace(string(out)))
@@ -57,7 +54,7 @@ func (c *Container) Rename(name string) error {
 // Exec returns a command that execs into this container.
 // Keep -t: stdin is a real TTY (the PTY tty end), so the container side
 // gets line discipline. -t against plain pipes kills the shell instantly.
-// env adds -e KEY=VAL flags (docker CLI does not forward host env).
+// env adds -e KEY=VAL flags as docker CLI does not forward host env.
 func (c *Container) Exec(env []string, args ...string) *exec.Cmd {
 	parts := []string{"exec", "-i", "-t"}
 	for _, e := range env {
