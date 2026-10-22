@@ -1,6 +1,6 @@
 # Authoring a scenario
 
-A scenario is a YAML entry that describes one terminal task: what the user sees, what the container starts with, and how to tell whether the task is done. A file can hold one scenario or several. The engine ships without content. You mount a `scenarios` directory, add the YAML and open `/app`. The engine serves the app at `/app`; `/` redirects there. Landing, accounts, and billing belong to the hosted service.
+A scenario is a YAML entry that describes one terminal task: what the user sees, what the container starts with, and how to tell whether the task is done. A file can hold one scenario or several. The engine ships without content. You mount a `scenarios` directory, add the YAML and open `/app`. The engine serves the app at `/app`; `/` redirects there.
 
 ## Mounting a scenario
 

@@ -117,7 +117,7 @@
 }
 
 /* workstation inset lives on the chrome, not the body,
-   so full-bleed pages (landing) reach the viewport edges */
+   so full-bleed pages reach the viewport edges */
 body > .topbar {
   margin: var(--gap) var(--gap) 0;
 }

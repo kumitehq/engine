@@ -25,9 +25,9 @@ const simplifyKeys = () => {
 }
 
 export default defineConfig({
-  // the Go server mounts dist/ at /assets/, so every emitted URL (fonts
+  // the Go server mounts dist/ at /app/assets/, so every emitted URL (fonts
   // referenced from the built CSS in particular) has to carry that prefix
-  base: "/assets/",
+  base: "/app/assets/",
   plugins: [simplifyKeys()],
   resolve: {
     alias: {
@@ -43,7 +43,6 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         app: "src/app/app.ts",
-        landing: "src/marketing/landing.ts",
       },
     },
   },

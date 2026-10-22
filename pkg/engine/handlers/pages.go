@@ -7,8 +7,7 @@ import (
 	"github.com/tjblackheart/tpg/ui"
 )
 
-// Root sends self-hosted traffic to the app. The hosted service intercepts
-// / with its own landing page.
+// Root redirects / to the app.
 func (h Handler) Root(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/app", http.StatusFound)
 }

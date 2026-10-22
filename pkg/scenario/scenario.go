@@ -164,8 +164,7 @@ func Load(rootDir string) (Scenarios, error) {
 
 // dirCollection returns the scenario path and collection from the file
 // location: root/<path>/<collection>/.... Both segments are required, but
-// the collection name is opaque. The cloud can use "free" and "pro"; the
-// engine does not interpret either.
+// the collection name is opaque; the engine only uses it for grouping.
 func dirCollection(rootDir, file string) (path, collection string, err error) {
 	rel, err := filepath.Rel(rootDir, filepath.Dir(file))
 	if err != nil {

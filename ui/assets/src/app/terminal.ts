@@ -170,14 +170,14 @@ const handleReset = (token: string) => {
   // Restore: abandon the current session (shell killed, container destroyed,
   // the only way out of a wedged shell) and reload into a clean one for the
   // same scenario. The progress cookie is untouched.
-  restart(token, "reset-btn", "/api/v1/sessions/reset");
+  restart(token, "reset-btn", "/app/session/reset");
 
   // Reset progress: rewind the track to its first scenario (server re-seals the
   // cookie) and start clean there. Destructive of your place, so it asks.
   restart(
     token,
     "reset-progress-btn",
-    "/api/v1/progress/reset",
+    "/app/progress/reset",
     "Reset progress back to the first scenario in this track?",
   );
 };

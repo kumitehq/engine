@@ -294,7 +294,7 @@ func TestResetProgress(t *testing.T) {
 
 	// On "second" (linux, order 2): reset must seal the first linux scenario.
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"abcdef0123456789abcdef0123456789"}`))
+	r := httptest.NewRequest("POST", "/app/progress/reset", strings.NewReader(`{"token":"abcdef0123456789abcdef0123456789"}`))
 	r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: sealer.Seal("second")})
 	h.ResetProgress(w, r)
 
@@ -307,7 +307,7 @@ func TestResetProgress(t *testing.T) {
 
 	// No cookie uses the lowest scenario ID, then rewinds its track.
 	w = httptest.NewRecorder()
-	r = httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"abcdef0123456789abcdef0123456789"}`))
+	r = httptest.NewRequest("POST", "/app/progress/reset", strings.NewReader(`{"token":"abcdef0123456789abcdef0123456789"}`))
 	h.ResetProgress(w, r)
 
 	if got := sealed(w); got != "first" {
@@ -316,7 +316,7 @@ func TestResetProgress(t *testing.T) {
 
 	// A malformed token is refused before touching anything.
 	w = httptest.NewRecorder()
-	r = httptest.NewRequest("POST", "/api/v1/progress/reset", strings.NewReader(`{"token":"!!!"}`))
+	r = httptest.NewRequest("POST", "/app/progress/reset", strings.NewReader(`{"token":"!!!"}`))
 	h.ResetProgress(w, r)
 
 	if w.Code != http.StatusBadRequest {

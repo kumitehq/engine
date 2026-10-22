@@ -15,6 +15,10 @@ type Mux struct {
 }
 
 func New() *Mux {
+	return newMux(handlers.New())
+}
+
+func newMux(h *handlers.Handler) *Mux {
 	m := flow.New()
 
 	m.Use(
@@ -26,11 +30,10 @@ func New() *Mux {
 		http.NewCrossOriginProtection().Handler,
 	)
 
-	h := handlers.New()
 	m.HandleFunc("/", h.Root, "GET")
 	m.HandleFunc("/app", h.App, "GET")
-	m.HandleFunc("/assets/manifest.json", http.NotFound)
-	m.HandleFunc("/assets/...", h.Assets, "GET")
+	m.HandleFunc("/app/assets/manifest.json", http.NotFound)
+	m.HandleFunc("/app/assets/...", h.Assets, "GET")
 
 	// partials
 	m.Group(func(mm *flow.Mux) {
@@ -43,8 +46,8 @@ func New() *Mux {
 	// json/api
 	m.Group(func(mm *flow.Mux) {
 		mm.Use(middleware.SetHeader("content-type", "application/json"))
-		mm.HandleFunc("/api/v1/sessions/reset", h.ResetSession, "POST")
-		mm.HandleFunc("/api/v1/progress/reset", h.ResetProgress, "POST")
+		mm.HandleFunc("/app/session/reset", h.ResetSession, "POST")
+		mm.HandleFunc("/app/progress/reset", h.ResetProgress, "POST")
 	})
 
 	// dev routes

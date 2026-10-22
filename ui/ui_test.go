@@ -22,6 +22,41 @@ func TestMarkdown(t *testing.T) {
 	}
 }
 
+func TestBaseUsesAppAssetPrefix(t *testing.T) {
+	if err := ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+
+	p, err := GetPage("pages/app/app.gohtml")
+	if err != nil {
+		t.Fatalf("GetPage: %v", err)
+	}
+
+	var b strings.Builder
+	err = p.ExecuteTemplate(&b, "base", map[string]any{
+		"task":      scenario.Task{ID: "linux-1", Title: "First Steps"},
+		"hintTotal": 0,
+		"script":    "app.ts",
+	})
+	if err != nil {
+		t.Fatalf("ExecuteTemplate: %v", err)
+	}
+
+	out := b.String()
+	for _, want := range []string{
+		`href="/app/assets/brand/mark.svg"`,
+		`href="/app/assets/style-`,
+		`src="/app/assets/app-`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("base missing %q, got %q", want, out)
+		}
+	}
+	if strings.Contains(out, `href="/assets/`) || strings.Contains(out, `src="/assets/`) {
+		t.Errorf("base still uses the old asset prefix: %q", out)
+	}
+}
+
 func TestRunbookPartialRenders(t *testing.T) {
 	if err := ParseTemplates(); err != nil {
 		t.Fatal(err)

@@ -103,7 +103,7 @@ func loadScenarios(root string) (scenario.Scenarios, error) {
 
 func noScenariosError(root string) error {
 	return fmt.Errorf(
-		"no scenarios under %s: add %s/<path>/<collection>/*.yaml (see docs/AUTHORING.md) or use the hosted service",
+		"no scenarios under %s: add %s/<path>/<collection>/*.yaml (see docs/AUTHORING.md)",
 		root, root,
 	)
 }
