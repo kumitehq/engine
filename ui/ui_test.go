@@ -174,6 +174,24 @@ func TestVerdictSolveNote(t *testing.T) {
 	}
 }
 
+func TestBundledFontLicenses(t *testing.T) {
+	for _, name := range []string{
+		"assets/dist/licenses/OFL-Fira-Sans.txt",
+		"assets/dist/licenses/OFL-JetBrains-Mono.txt",
+		"assets/dist/licenses/THIRD_PARTY_NOTICES.md",
+	} {
+		b, err := Assets.ReadFile(name)
+		if err != nil {
+			t.Errorf("bundled license missing %s: %v", name, err)
+			continue
+		}
+		if !strings.Contains(string(b), "SIL OPEN FONT LICENSE") &&
+			!strings.Contains(string(b), "Fira Sans") {
+			t.Errorf("bundled license %s has unexpected content", name)
+		}
+	}
+}
+
 func TestRunbookCheckButton(t *testing.T) {
 	if err := ParseTemplates(); err != nil {
 		t.Fatal(err)
