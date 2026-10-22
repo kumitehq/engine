@@ -1,0 +1,325 @@
+@import url("@xterm/xterm/css/xterm.css");
+
+/* thin chrome bars as floating panels */
+.topbar,
+.statusbar {
+  flex: 0 0 var(--bar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.9rem;
+  background: var(--panel);
+  border-radius: var(--radius);
+  color: var(--faint);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.topbar .live,
+.statusbar .live {
+  color: var(--accent);
+}
+
+.topbar .dead,
+.statusbar .dead {
+  color: var(--alarm);
+}
+
+.statusbar button {
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--faint);
+  background: transparent;
+  border: 1px solid var(--faint);
+  border-radius: 4px;
+  padding: 0.1rem 0.5rem;
+  cursor: pointer;
+}
+
+.statusbar button:hover,
+.statusbar button:focus-visible {
+  color: var(--accent);
+  border-color: var(--faint);
+  outline: none;
+}
+
+/* development mode: deep red, dev builds only */
+.dev-bar {
+  --dev-bg: #7f1d1d;
+  --dev-ink: #fee2e2;
+
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3rem 0.9rem;
+  background: var(--dev-bg);
+  color: var(--dev-ink);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.dev-bar strong {
+  letter-spacing: 0.02em;
+}
+
+.dev-jump {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.dev-jump label {
+  opacity: 0.7;
+}
+
+.dev-jump select {
+  max-width: 26rem;
+  font: inherit;
+  color: var(--dev-ink);
+  background: color-mix(in srgb, #000 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dev-ink) 35%, transparent);
+  border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+}
+
+.dev-jump option {
+  color: var(--ink);
+  background: #fff;
+}
+
+@media (max-width: 720px) {
+  .dev-bar {
+    flex-wrap: wrap;
+  }
+
+  .dev-jump {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .dev-jump select {
+    flex: 1;
+    max-width: none;
+  }
+}
+
+/* main row: runbook + terminal */
+.workbench {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--gap);
+  margin: var(--gap);
+}
+
+/* workstation inset lives on the chrome, not the body,
+   so full-bleed pages (landing) reach the viewport edges */
+body > .topbar {
+  margin: var(--gap) var(--gap) 0;
+}
+
+body > .statusbar {
+  margin: 0 var(--gap) var(--gap);
+}
+
+.runbook {
+  flex: 0 0 320px;
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 1rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+
+.runbook::-webkit-scrollbar {
+  width: 8px;
+}
+
+.runbook::-webkit-scrollbar-thumb {
+  background: var(--edge);
+  border-radius: 4px;
+}
+
+.runbook h2 {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--faint);
+  margin-bottom: 0.75rem;
+}
+
+.runbook h3 {
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.runbook p {
+  margin-bottom: 1rem;
+  max-width: 60ch;
+}
+
+.runbook hr {
+  border: 0;
+  border-top: 1px solid var(--edge);
+  margin: 1rem 0;
+}
+
+.runbook code {
+  color: var(--accent);
+}
+
+.runbook li {
+  margin-left: 20px !important;
+}
+
+.hints {
+  list-style: none;
+  margin-bottom: 1rem;
+}
+
+.hints li {
+  background: var(--edge);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+  padding: 0.4rem 0.5rem 0.4rem 0.6rem;
+  margin-bottom: 0.5rem;
+  margin-left: 0 !important;
+}
+
+.hints p {
+  margin-bottom: 0 !important;
+}
+
+.hints li[hidden] {
+  display: none;
+}
+
+.runbook button {
+  font: inherit;
+  color: var(--paper);
+  background: transparent;
+  border: 1px solid var(--faint);
+  border-radius: 5px;
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+}
+
+.runbook button:hover:not(:disabled),
+.runbook button:focus-visible:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  outline: none;
+}
+
+.runbook button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+/* fragment-swapped next-stage link: same chrome as the buttons it
+   replaces (the OOB swap keeps the #check-btn id on an anchor). Plain
+   navigation reloads the page so the terminal boots cleanly. */
+.runbook a.btn {
+  display: inline-block;
+  font: inherit;
+  color: var(--paper);
+  background: transparent;
+  border: 1px solid var(--faint);
+  border-radius: 5px;
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.runbook a.btn:hover,
+.runbook a.btn:focus-visible {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  outline: none;
+}
+
+.runbook .meta {
+  margin-top: 0.75rem;
+  color: var(--faint);
+  font-size: 0.75rem;
+}
+
+#verdict {
+  margin-top: 0.75rem;
+}
+
+#verdict:empty {
+  display: none;
+}
+
+.verdict {
+  background: var(--edge);
+  border-left: 2px solid var(--faint);
+  border-radius: 0 4px 4px 0;
+  padding: 0.4rem 0.5rem 0.4rem 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.verdict.solved {
+  border-left-color: var(--accent);
+}
+
+.verdict-note {
+  margin-top: 0.25rem;
+  color: var(--faint);
+  font-size: 0.9em;
+}
+
+
+.error {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.error h1 {
+  font-size: 6rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.error h2 {
+  margin-top: 0.75rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--faint);
+}
+
+#terminal {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  overflow: hidden;
+}
+
+/* focused terminal (xterm's hidden textarea has focus) vs browser chrome
+   (F6/address bar): border only while the terminal itself is focused */
+#terminal:focus-within {
+  border-color: var(--faint);
+}
+
+#terminal:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
