@@ -222,7 +222,7 @@ func (h Handler) currentScenarioID(r *http.Request) string {
 }
 
 // progressCookie returns a signed pointer to the current scenario.
-func (h Handler) progressCookie(scenarioID string) *http.Cookie {
+func (h Handler) progressCookie(r *http.Request, scenarioID string) *http.Cookie {
 	return &http.Cookie{
 		Name:     "tpg-progress",
 		Path:     "/",
@@ -230,6 +230,7 @@ func (h Handler) progressCookie(scenarioID string) *http.Cookie {
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   86400 * 7, // 1 week
+		Secure:   isSecure(r),
 	}
 }
 
@@ -245,4 +246,9 @@ func dim(r *http.Request, key string, fallback uint16) uint16 {
 	default: // rows
 		return uint16(min(max(n, 5), 100))
 	}
+}
+
+func isSecure(r *http.Request) bool {
+	v, _ := r.Context().Value(middleware.Key("secure")).(bool)
+	return v
 }

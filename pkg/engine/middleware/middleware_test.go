@@ -2,6 +2,7 @@ package middleware_test
 
 import (
 	"bytes"
+	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -242,5 +243,45 @@ func TestSetHeader(t *testing.T) {
 
 	if v := w.Header().Get("x-custom"); v != "test-value" {
 		t.Errorf("want x-custom: test-value, got %q", v)
+	}
+}
+
+func TestSetSecure(t *testing.T) {
+	tests := []struct {
+		name string
+		tls  bool
+		xfp  string
+		want bool
+	}{
+		{"direct tls", true, "", true},
+		{"forwarded https", false, "https", true},
+		{"forwarded uppercase", false, "HTTPS", true},
+		{"forwarded list", false, "https, http", true},
+		{"forwarded http", false, "http", false},
+		{"tls wins over header", true, "http", true},
+		{"missing", false, "", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got bool
+			next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				got, _ = r.Context().Value(middleware.Key("secure")).(bool)
+			})
+
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			if tt.tls {
+				r.TLS = &tls.ConnectionState{}
+			}
+			if tt.xfp != "" {
+				r.Header.Set("X-Forwarded-Proto", tt.xfp)
+			}
+
+			middleware.SetSecure(next).ServeHTTP(httptest.NewRecorder(), r)
+
+			if got != tt.want {
+				t.Errorf("secure = %t, want %t", got, tt.want)
+			}
+		})
 	}
 }

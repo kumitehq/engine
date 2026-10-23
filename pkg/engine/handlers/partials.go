@@ -32,7 +32,7 @@ func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 		log.Debugf("advance: no live session for %s, not seeding %s", sessionID, nextScenario.ID)
 	}
 
-	http.SetCookie(w, h.progressCookie(nextScenario.ID))
+	http.SetCookie(w, h.progressCookie(r, nextScenario.ID))
 
 	h.resetLines(r)
 

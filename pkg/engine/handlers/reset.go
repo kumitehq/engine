@@ -55,7 +55,7 @@ func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
 	}
 
 	log.Debugf("progress: reset %s -> %s", currentScenarioID, firstScenario.ID)
-	http.SetCookie(w, h.progressCookie(firstScenario.ID))
+	http.SetCookie(w, h.progressCookie(r, firstScenario.ID))
 	h.manager.Abandon(sessionID)
 
 	w.WriteHeader(http.StatusNoContent)

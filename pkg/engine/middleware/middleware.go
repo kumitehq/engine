@@ -110,3 +110,17 @@ func SessionID(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
+
+// SetSecure sets a context flag if the request was made via a secure protocol.
+// It checks both the TLS connection state and the X-Forwarded-Proto header.
+func SetSecure(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		secure := r.TLS != nil
+		if !secure {
+			proto, _, _ := strings.Cut(r.Header.Get("X-Forwarded-Proto"), ",")
+			secure = strings.EqualFold(strings.TrimSpace(proto), "https")
+		}
+		ctx := context.WithValue(r.Context(), Key("secure"), secure)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}

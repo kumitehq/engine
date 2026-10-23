@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -436,5 +437,47 @@ func TestAppScenarioFromProgressCookie(t *testing.T) {
 	}
 	if !strings.Contains(w.Body.String(), "First") {
 		t.Errorf("truncated seal must fall back to the lowest scenario ID, got %q", w.Body.String())
+	}
+}
+
+func TestProgressCookieSecure(t *testing.T) {
+	h := Handler{sealer: utils.NewSealer([]byte("test"))}
+
+	tests := []struct {
+		name string
+		tls  bool
+		xfp  string
+		want bool
+	}{
+		{"direct tls", true, "", true},
+		{"forwarded https", false, "https", true},
+		{"forwarded http", false, "http", false},
+		{"missing", false, "", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var cookie *http.Cookie
+			next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				cookie = h.progressCookie(r, "first")
+			})
+
+			r := httptest.NewRequest(http.MethodGet, "/app", nil)
+			if tt.tls {
+				r.TLS = &tls.ConnectionState{}
+			}
+			if tt.xfp != "" {
+				r.Header.Set("X-Forwarded-Proto", tt.xfp)
+			}
+
+			middleware.SetSecure(next).ServeHTTP(httptest.NewRecorder(), r)
+
+			if cookie == nil {
+				t.Fatal("progressCookie returned nil")
+			}
+			if cookie.Secure != tt.want {
+				t.Errorf("Secure = %t, want %t", cookie.Secure, tt.want)
+			}
+		})
 	}
 }

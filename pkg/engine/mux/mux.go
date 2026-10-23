@@ -27,6 +27,7 @@ func newMux(h *handlers.Handler) *Mux {
 		middleware.RealIP,
 		middleware.RequestLog,
 		middleware.SessionID,
+		middleware.SetSecure,
 		http.NewCrossOriginProtection().Handler,
 	)
 
