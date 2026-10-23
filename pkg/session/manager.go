@@ -11,9 +11,8 @@ import (
 	"github.com/tjblackheart/tpg/pkg/container"
 )
 
-// Manager tracks sessions by session id and manages the container pool.
-// The id is the identity end to end: map key here, container name in the
-// pool, resume capability for the client.
+// Manager owns live sessions and the container pool. The session ID is the
+// key everywhere: map entry, container name, and client resume token.
 type Manager struct {
 	pool     *container.Pool
 	sessions map[ID]*Session
@@ -33,9 +32,8 @@ func NewManager(size int) *Manager {
 	return m
 }
 
-// Create starts a new session keyed by id, with a container from the pool.
-// The shell itself is started by the caller (needs dims) and registered via
-// AttachShell. On any error after Create, call Done to recycle.
+// Create reserves a container and records a session. The caller starts the
+// shell and registers it with AttachShell; on error, call Done.
 func (m *Manager) Create(id ID) (*Session, error) {
 	log.Debugf("session: create %s", id)
 
@@ -62,11 +60,9 @@ func (m *Manager) Create(id ID) (*Session, error) {
 	return s, nil
 }
 
-// Reattach binds a new connection to an existing live session (sticky
-// resume) and makes it the current sink: all shell output from here on
-// goes to the new connection only. It steals any previous attachment:
-// the old detach func is returned for the caller to invoke outside the
-// lock. The epoch guards stale Detach calls from the displaced handler.
+// Reattach points a new connection at a live shell and returns the old detach
+// func. The caller invokes it after unlocking to close the stale connection.
+// The epoch rejects late Detach calls from the displaced handler.
 func (m *Manager) Reattach(id ID, conn *websocket.Conn) (s *Session, epoch int, prev func(), ok bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -89,10 +85,9 @@ func (m *Manager) Reattach(id ID, conn *websocket.Conn) (s *Session, epoch int, 
 	return s, s.epoch, prev, true
 }
 
-// AttachShell registers a freshly started shell on a session record
-// created by Create, with conn as its first sink. Returns false if the
-// record vanished mid-start (shutdown raced us).
-// Caller must tear the shell down itself.
+// AttachShell registers a freshly started shell on a session from Create,
+// with conn as its first sink. It returns false if the record vanished
+// mid-start. The caller must tear the shell down itself.
 func (m *Manager) AttachShell(id ID, cmd *exec.Cmd, master *os.File, conn *websocket.Conn) (int, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -113,10 +108,8 @@ func (m *Manager) AttachShell(id ID, cmd *exec.Cmd, master *os.File, conn *webso
 	return 1, true
 }
 
-// Lookup returns the session record for id, attached or detached.
-// Files persist in the container either way, so checks don't care.
-//
-// Note: Use it for read-only operations (validation), never for piping.
+// Lookup returns the session for id, attached or detached. Use it for
+// validation, never for piping.
 func (m *Manager) Lookup(id ID) (*Session, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -125,9 +118,8 @@ func (m *Manager) Lookup(id ID) (*Session, bool) {
 	return s, ok
 }
 
-// Detach marks a session detached (grace hold starts), but only if epoch
-// matches the caller's attachment. Stale handlers (displaced by steal,
-// or racing a teardown) no-op instead of corrupting state.
+// Detach starts the grace hold, but only if epoch matches the caller's
+// attachment. Stale handlers no-op instead of corrupting state.
 func (m *Manager) Detach(id ID, epoch int) {
 	m.mu.Lock()
 	s, ok := m.sessions[id]
@@ -139,15 +131,14 @@ func (m *Manager) Detach(id ID, epoch int) {
 	s.detached = true
 	s.detachedAt = time.Now()
 	s.detach = nil
-	s.setSink(nil) // pump drops output until someone reattaches
+	s.setSink(nil) // drop output until someone reattaches
 	m.mu.Unlock()
 
 	log.Debugf("session: detached %s epoch=%d", id, epoch)
 }
 
-// ShellDied tears down a session whose shell exited. The cmd pointer
-// comparison guards against a stale Wait from a previous shell generation:
-// only the record's current shell can trigger teardown.
+// ShellDied tears down a session whose shell exited. The cmd check rejects a
+// stale Wait from a previous shell generation.
 func (m *Manager) ShellDied(id ID, cmd *exec.Cmd) {
 	m.mu.Lock()
 	s, ok := m.sessions[id]
@@ -191,12 +182,10 @@ func (m *Manager) Done(id ID) {
 	log.Debugf("session: done %s", id)
 }
 
-// PumpShell starts the session's single reader pump. Exactly one pump runs
-// per shell for its whole lifetime: it owns master reads, so a resumed
-// attachment can never compete with a stale reader for output (which
-// used to eat the first burst after every reload). Output with no
-// attachment is dropped; the shell keeps running for resume.
-func (m *Manager) PumpShell(s *Session) {
+// StartOutput starts the session's only reader. It owns master reads, so a
+// resumed attachment cannot compete with a stale reader. Output with no
+// attachment is dropped; the shell keeps running.
+func (m *Manager) StartOutput(s *Session) {
 	go func() {
 		buf := make([]byte, 32*1024)
 		for {
@@ -229,16 +218,12 @@ func (m *Manager) PumpShell(s *Session) {
 	}()
 }
 
-// Abandon destroys a session immediately: drops the attachment, kills the
-// shell, closes the master, and DISCARDS the container (docker kill+rm)
-// rather than returning it to the pool. A wedged shell's processes (fork
-// bombs and friends) survive shell death, so recycling would hand the next
-// user a pre-bricked box. Reports whether a session existed; unknown ids
-// are not an error (already gone == same outcome for the caller).
+// Abandon destroys a session and discards its container. A wedged shell can
+// leave processes behind, so recycling could hand the next user a broken box.
+// It reports whether a session existed.
 //
-// Never calls cmd.Wait: the serveFresh-spawned Wait goroutine owns reaping
-// and its ShellDied safely no-ops on the deleted record (a second Wait
-// would panic).
+// It never calls cmd.Wait: the serveFresh goroutine owns reaping, and a
+// second Wait would panic.
 func (m *Manager) Abandon(id ID) bool {
 	type teardown struct {
 		detach func()

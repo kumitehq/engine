@@ -19,9 +19,8 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 		log.Errorf("ws: %v", err)
 		return
 	}
-	// no need to close: handled by the proxy
 
-	// "resume" is the session ID and is used to reattach the container
+	// "resume" is the session ID used to reattach the container.
 	sessionID := session.ID(r.URL.Query().Get("resume"))
 	if !sessionID.Valid() {
 		sessionID = session.NewID()
@@ -53,12 +52,12 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, sessionI
 	}
 
 	if prev != nil {
-		prev() // steal: drop the previous attachment (stale tab)
+		prev() // drop the stale attachment
 	}
 	log.Infof("ws: resumed session %s", sessionID)
 	log.Debugf("ws: resumed attach %s epoch=%d steal=%t", sessionID, epoch, prev != nil)
 
-	// force prompt redraw/reset (ctrl+l)
+	// Force a prompt redraw.
 	_, _ = sess.Master.Write([]byte{0x0c})
 
 	proxy.WriteLoop(ctx, conn, sess.Master, sess.AppendLine)
@@ -71,8 +70,6 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, sessionI
 func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID session.ID, env []string, rows, cols uint16, scenarioID string) {
 	sess, err := h.manager.Create(sessionID)
 	if err != nil {
-		// Pool is exhausted: deny connect
-		// TODO: communicate this to the user (better)
 		if errors.Is(err, container.ErrPoolExhausted) {
 			log.Warnf("ws: pool exhausted, turning client away")
 			conn.Close(websocket.StatusTryAgainLater, "server busy, try again")
@@ -132,7 +129,7 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 		h.manager.ShellDied(sessionID, cmd)
 	}()
 
-	h.manager.PumpShell(sess)
+	h.manager.StartOutput(sess)
 	proxy.WriteLoop(ctx, conn, master, sess.AppendLine)
 	h.manager.Detach(sessionID, epoch)
 }
