@@ -26,7 +26,6 @@ func (h Handler) Jump(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// drop session, force reload.
 	log.Debugf("jump: %s -> %s", h.currentScenarioID(r), nextScenario.ID)
 	h.manager.Abandon(sessionID)
 

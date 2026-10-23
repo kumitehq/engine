@@ -12,7 +12,6 @@ func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 	currentScenarioID := h.currentScenarioID(r)
 	nextScenario := h.scenarios.NextInPath(currentScenarioID)
 	if nextScenario == nil {
-		// end of path
 		log.Debugf("advance: %s is the last in path", currentScenarioID)
 		w.WriteHeader(http.StatusConflict)
 		return
@@ -21,7 +20,7 @@ func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 	log.Debugf("advance: %s -> %s", currentScenarioID, nextScenario.ID)
 	sessionID := sessionIDFromCtx(r.Context())
 
-	// seed the next scenario before the reload
+	// Seed before the reload so the next connect starts clean.
 	if sess, ok := h.manager.Lookup(sessionID); ok && sess.Container != nil {
 		if err := nextScenario.Apply(sess.Container, sessionID.String()); err != nil {
 			log.Errorf("advance: seed %s: %v", nextScenario.ID, err)

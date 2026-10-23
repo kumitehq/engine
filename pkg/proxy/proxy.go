@@ -33,9 +33,8 @@ type Proxy struct {
 	rows, cols uint16
 }
 
-// New creates a proxy for the given exec command and initial terminal
-// size. Size comes from the browser (fit dimensions at connect); the
-// container side is synced separately (stty via exec env).
+// New creates a proxy for cmd and the initial terminal size. The browser
+// sends fit dimensions at connect; the container side is synced separately.
 func New(cmd *exec.Cmd, rows, cols uint16) *Proxy {
 	if rows == 0 {
 		rows = ptyRows
@@ -70,10 +69,9 @@ func WriteLoop(ctx context.Context, ws *websocket.Conn, master *os.File, onRecv 
 	}
 }
 
-// Start allocates the PTY, attaches the command's stdio to its tty end,
-// and starts the command. It returns the master end, which stays open for
-// the shell's lifetime — possibly across several WebSocket attachments.
-// Close it exactly once when the shell is done.
+// Start allocates the PTY, attaches cmd's stdio to its tty end, and starts
+// cmd. The returned master stays open across WebSocket attachments and must
+// be closed once when the shell is done.
 func (p *Proxy) Start() (*os.File, error) {
 	ptmx, tty, err := pty.Open()
 	if err != nil {

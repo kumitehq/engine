@@ -1,13 +1,11 @@
 package proxy
 
-// lineBuffer reconstructs the command lines a user types from raw terminal
-// input. The tty delivers bytes exactly as typed, so this mirrors the editing
-// keys that change the line (backspace, Ctrl+W) and the ones that abandon it
-// (Ctrl+C, Ctrl+U).
+// lineBuffer turns raw terminal input into submitted command lines. It
+// mirrors the keys that edit or abandon the current line.
 type lineBuffer struct{ line []byte }
 
-// feed consumes a chunk of input and returns the command lines completed in
-// it. A chunk may split a line or hold several; state carries across calls.
+// feed consumes a chunk and returns the lines completed in it. A chunk may
+// split a line or hold several; state carries across calls.
 func (b *lineBuffer) feed(msg []byte) []string {
 	var out []string
 

@@ -25,8 +25,8 @@ func (s Scenario) ShouldReset() bool {
 	return s.Reset == nil || *s.Reset
 }
 
-// Apply prepares a fresh container: wipe /workspace unless reset: false,
-// write files:, then run setup:. sessionID fills $SESSION_ID.
+// Apply wipes and seeds the container. reset: false keeps existing files.
+// sessionID fills $SESSION_ID for setup commands.
 func (s Scenario) Apply(c *container.Container, sessionID string) error {
 	if c == nil {
 		return fmt.Errorf("seed %q: nil container", s.ID)

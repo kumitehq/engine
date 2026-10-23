@@ -68,7 +68,7 @@ docker-run:
 		t.Errorf("Get(nope) = %v, want ErrNotFound", err)
 	}
 
-	// ByPath ordering (file order is second,first — order field wins)
+	// ByPath ordering: file order is second,first; the order field wins.
 	linux := s.ByPath("linux")
 	if len(linux) != 2 || linux[0].ID != "linux-first" || linux[1].ID != "linux-second" {
 		t.Errorf("ByPath(linux) = %v, want [linux-first linux-second]", linux)
@@ -364,7 +364,7 @@ func TestMissingCommands(t *testing.T) {
 
 func TestKeyIsCanonicalID(t *testing.T) {
 	root := t.TempDir()
-	// stale inner id: ignored, map key wins — one identifier per scenario
+	// Stale inner ID is ignored; the map key wins.
 	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "real:\n  id: stale\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
 
 	s, err := Load(root)

@@ -18,8 +18,6 @@ func (p *proxyWriter) Write(b []byte) (n int, err error) {
 	return p.dest.Write(b)
 }
 
-//
-
 type Logger struct {
 	*slog.Logger
 	writer *proxyWriter

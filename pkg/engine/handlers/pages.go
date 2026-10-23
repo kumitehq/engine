@@ -22,7 +22,6 @@ func (h Handler) App(w http.ResponseWriter, r *http.Request) {
 
 	data := m{"task": sc.Task(), "hintTotal": len(sc.Hints), "script": "app.ts"}
 	if env.IsDevelopment() {
-		// Dev jump menu sees every scenario available
 		data["levels"] = h.scenarios.Summaries()
 		data["current"] = scenarioID
 	}

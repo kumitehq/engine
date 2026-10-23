@@ -44,7 +44,7 @@ func newMux(h *handlers.Handler) *Mux {
 		mm.HandleFunc("/app/next", h.AdvancePartial, "POST")
 	})
 
-	// json/api
+	// JSON resets
 	m.Group(func(mm *flow.Mux) {
 		mm.Use(middleware.SetHeader("content-type", "application/json"))
 		mm.HandleFunc("/app/session/reset", h.ResetSession, "POST")

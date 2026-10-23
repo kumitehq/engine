@@ -18,9 +18,9 @@ import (
 
 type (
 	// Scenario defines one exercise.
-	// ID is derived from the YAML map key, never from the document itself, so
-	// there is one identifier per scenario and no duplication to drift.
-	// TODO: refactor to DB storage and define on import.
+	// ID comes from the YAML map key, so there is one identifier per scenario
+	// and no copy to drift.
+	// TODO: move scenario storage behind an import step.
 	Scenario struct {
 		ID               string   `yaml:"-" json:"id"`
 		Title            string   `yaml:"title" json:"title"`
@@ -29,24 +29,20 @@ type (
 		RequiredCommands []string `yaml:"required_commands" json:"required_commands"`
 		Checks           []Check  `yaml:"checks" json:"-"`
 		Order            int      `yaml:"order" json:"order"`
-		// Fixtures seed the container before the shell starts. Server-only:
-		// they never leave the backend, exactly like Checks. See seed.go.
+		// Fixtures are server-only and never reach the client. See seed.go.
 		Files []File   `yaml:"files" json:"-"`
 		Setup []string `yaml:"setup" json:"-"`
-		// Reset controls the pre-seed wipe of /workspace. Absent (nil) means
-		// true: a fresh connect must never inherit a recycled container's
-		// files. A scenario built on its predecessor's state sets reset: false.
+		// Reset wipes /workspace before seeding. Nil means true, so a recycled
+		// container cannot leak files. Set false to build on the previous scenario.
 		Reset *bool `yaml:"reset" json:"-"`
-		// Path and Collection are derived from location, i.e.
-		// "root/<path>/<collection>". Collection is opaque; content decides
-		// what the directory names mean.
+		// Path and Collection come from the directory layout. Collection is an
+		// opaque grouping label; content decides what it means.
 		Path       string `yaml:"-" json:"path"`
 		Collection string `yaml:"-" json:"collection"`
 	}
 
-	// File is one fixture written into the container before the shell
-	// starts. Content is piped over exec stdin and never interpolated into
-	// a shell, so arbitrary bytes are safe; only Path is argv-passed.
+	// File is a fixture written before the shell starts. Content goes over exec
+	// stdin and only Path is passed as argv, so arbitrary bytes are safe.
 	File struct {
 		Path    string `yaml:"path"`
 		Content string `yaml:"content"`
@@ -54,8 +50,8 @@ type (
 
 	Scenarios []Scenario
 
-	// Task defines one scenario to be handled by the user.
-	// It only contains data needed to get started, but not the solution.
+	// Task is the client-facing view of a scenario. It has no checks or
+	// fixtures.
 	Task struct {
 		ID           string `json:"id"`
 		Title        string `json:"title"`
@@ -65,8 +61,7 @@ type (
 		Order        int    `json:"order"`
 	}
 
-	// Summary is the cheat-free list view of a scenario: enough to
-	// navigate, nothing to solve with. Used by list and path endpoints.
+	// Summary is the list view: enough to navigate, no solution data.
 	Summary struct {
 		ID         string `json:"id"`
 		Title      string `json:"title"`
@@ -75,13 +70,13 @@ type (
 		Order      int    `json:"order"`
 	}
 
-	// Check defines what is needed to verdict a scenario.
+	// Check is one end-state probe.
 	Check struct {
 		Run    []string `yaml:"run"`
 		Equals string   `yaml:"equals"`
 	}
 
-	// Verdict is the end result on check.
+	// Verdict is the result of a check run.
 	Verdict struct {
 		Valid bool `json:"valid"`
 	}
@@ -94,9 +89,8 @@ var (
 )
 
 // Load reads all YAML scenarios below rootDir. Each file holds a map of
-// id → scenario; the scenario path comes from the file's directory
-// relative to rootDir. Duplicate ids or duplicate orders within a path
-// are load errors: content mistakes must fail startup, not ship silently.
+// id to scenario; path and collection come from the directory. Duplicate IDs
+// or orders fail startup.
 func Load(rootDir string) (Scenarios, error) {
 	var scenarios Scenarios
 	lookup = make(map[string]int) // reset for tests
@@ -162,9 +156,8 @@ func Load(rootDir string) (Scenarios, error) {
 	return scenarios, nil
 }
 
-// dirCollection returns the scenario path and collection from the file
-// location: root/<path>/<collection>/.... Both segments are required, but
-// the collection name is opaque; the engine only uses it for grouping.
+// dirCollection returns path and collection from root/<path>/<collection>/.
+// Both segments are required; the collection is only a grouping label.
 func dirCollection(rootDir, file string) (path, collection string, err error) {
 	rel, err := filepath.Rel(rootDir, filepath.Dir(file))
 	if err != nil {
@@ -179,9 +172,8 @@ func dirCollection(rootDir, file string) (path, collection string, err error) {
 	return parts[0], parts[1], nil
 }
 
-// checkOrder rejects duplicate orders within a path+collection track:
-// progression must be unambiguous, and a copy-paste mistake should fail
-// startup, not ship. Same order across tracks is fine.
+// checkOrder rejects duplicate orders in one track so progression stays
+// unambiguous. The same order in different tracks is fine.
 func checkOrder(scenarios Scenarios) error {
 	seen := make(map[string]map[int]string) // "path/collection" -> order -> id
 	for _, s := range scenarios {
@@ -212,7 +204,7 @@ func (s Scenario) Task() Task {
 	}
 }
 
-// Summary returns the cheat-free list view: navigation only.
+// Summary returns the list view: navigation only.
 func (s Scenario) Summary() Summary {
 	return Summary{
 		ID:         s.ID,
@@ -260,14 +252,11 @@ func clip(s string, n int) string {
 	return s[:n] + "..."
 }
 
-// MissingCommands returns the required commands that never appear in the
-// captured input lines. A requirement is met by the command word alone:
-// flags, paths and arguments are ignored, so any invocation counts. A line
-// may hold several simple commands (shell separators split it), and leading
-// VAR=value assignments are skipped to reach the command.
+// MissingCommands returns required commands that never appear in the input
+// lines. Matching uses only the command word; flags, paths, arguments, and
+// leading VAR=value assignments are ignored.
 //
-// Advisory only: the verdict is the end-state checks (ValidateSolution).
-// This feeds the "you got there without ..." note, it never gates.
+// Advisory only: ValidateSolution decides the verdict.
 func (s Scenario) MissingCommands(lines []string) []string {
 	if len(s.RequiredCommands) == 0 {
 		return nil
@@ -294,9 +283,7 @@ func (s Scenario) MissingCommands(lines []string) []string {
 	return missed
 }
 
-// commandWords extracts the command word of every simple command in a line.
-// Shell separators split a line into simple commands; a leading run of
-// VAR=value assignments is discarded, since the command follows them.
+// commandWords returns the command word of each simple command in a line.
 func commandWords(line string) []string {
 	var words []string
 
@@ -331,7 +318,7 @@ func isAssignment(s string) bool {
 	return true
 }
 
-// Summaries returns all scenarios as summaries, path, collection, order, id stable.
+// Summaries returns all scenarios sorted by path, collection, order, then ID.
 func (s Scenarios) Summaries() []Summary {
 	out := make([]Summary, 0, len(s))
 	for _, sc := range s {
@@ -390,10 +377,8 @@ func (s Scenarios) ByPath(path string) Scenarios {
 	return out
 }
 
-// NextInPath returns the scenario following id in its own path track
-// (order ascending), or nil at the end of the path or for unknown ids.
-// Tracks never cross: the last linux scenario has no next even if other
-// paths hold higher orders.
+// NextInPath returns the next scenario in id's own path, or nil at the end
+// of the path or for unknown IDs. Tracks never cross.
 func (s Scenarios) NextInPath(id string) *Scenario {
 	cur, err := s.Get(id)
 	if err != nil {
@@ -418,9 +403,8 @@ func (s Scenarios) Get(id string) (*Scenario, error) {
 	return nil, ErrNotFound
 }
 
-// FirstInPath returns the first scenario of id's own path track (order
-// ascending), or nil for unknown ids. It is the reset-progress target and
-// mirrors NextInPath: tracks never cross.
+// FirstInPath returns the first scenario in id's own path, or nil for an
+// unknown ID. It is the reset-progress target.
 func (s Scenarios) FirstInPath(id string) *Scenario {
 	cur, err := s.Get(id)
 	if err != nil {

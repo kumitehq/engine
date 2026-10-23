@@ -13,7 +13,7 @@ type Key string
 
 var log = logger.New("mw")
 
-// SetLogger sets the logger for the middleware package if necessary. Used in tests.
+// SetLogger replaces the package logger. Used by tests.
 func SetLogger(l *logger.Logger) { log = l }
 
 func Heartbeat(pattern string) func(http.Handler) http.Handler {
@@ -98,7 +98,7 @@ func SetHeader(key, value string) func(http.Handler) http.Handler {
 	}
 }
 
-// SessionID puts the request's session id on the context. The wire field is
+// SessionID puts the request's session ID on the context. The wire field is
 // still named token.
 func SessionID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -111,8 +111,8 @@ func SessionID(next http.Handler) http.Handler {
 	})
 }
 
-// SetSecure sets a context flag if the request was made via a secure protocol.
-// It checks both the TLS connection state and the X-Forwarded-Proto header.
+// SetSecure marks requests that arrived over HTTPS. It checks TLS and the
+// first X-Forwarded-Proto value.
 func SetSecure(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		secure := r.TLS != nil
