@@ -77,9 +77,7 @@ const setDimensions = (fit: FitAddon) => {
 };
 
 const handleInputs = (term: Terminal) => {
-  // submitted commands counter: buffer the current line, count it only
-  // if non-blank on Enter (bare newlines don't count).
-  // CSI sequences (arrows etc) are skipped by char code.
+  // Count submitted commands. Blank lines do not count.
   let cmds = 0;
   let cur = "";
 
@@ -88,7 +86,7 @@ const handleInputs = (term: Terminal) => {
     while (i < d.length) {
       const code = d.charCodeAt(i);
       if (code === 27 && d[i + 1] === "[") {
-        // CSI: ESC [ params final-byte — skip the whole sequence
+        // Skip the whole CSI sequence.
         let j = i + 2;
         while (j < d.length && ((d[j] >= "0" && d[j] <= "9") || d[j] === ";")) j++;
         i = j < d.length ? j + 1 : d.length;
@@ -114,8 +112,8 @@ const handleInputs = (term: Terminal) => {
 };
 
 const loadOrMintToken = (): string => {
-  // resume token: generated once, stored locally, sent on every connect
-  // so reloads reattach to the same shell (sticky sessions).
+  // Resume token: minted once, stored locally, sent on every connect so
+  // reloads reattach to the same shell.
   try {
     const saved = ls.getItem(storageKey);
     if (saved) return saved;
@@ -132,8 +130,7 @@ const loadOrMintToken = (): string => {
 };
 
 const connectSocket = (fit: FitAddon, token: string): WebSocket => {
-  // Send fitted dimensions so both PTYs agree on width — otherwise
-  // long lines wrap/corrupt (container defaults to 80 cols).
+  // Send fitted dimensions; both PTYs need the same width or long lines wrap.
   const params = new URLSearchParams({ resume: token });
   const dims = fit.proposeDimensions();
   if (dims) {
@@ -144,8 +141,7 @@ const connectSocket = (fit: FitAddon, token: string): WebSocket => {
   return new WebSocket(`${proto}//${location.host}/ws?${params}`);
 };
 
-// restart performs the client half of a reset: it posts the token to the
-// given endpoint, drops the local token, and reloads into a fresh session.
+// restart posts the token, drops the local token, and reloads.
 const restart = (token: string, id: string, endpoint: string, confirmMsg?: string) => {
   $(id)?.addEventListener("click", async (e: Event) => {
     e.preventDefault();
@@ -185,7 +181,7 @@ const handleReset = (token: string) => {
 const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket) => {
   ws.addEventListener("open", () => {
     term.reset();
-    term.loadAddon(new AttachAddon(ws)); // OPEN now → no throw
+    term.loadAddon(new AttachAddon(ws)); // Load after open; it throws before.
     fit.fit();
     setDimensions(fit);
     setConnectionStr(true);

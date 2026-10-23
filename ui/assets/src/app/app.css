@@ -222,9 +222,8 @@ body > .statusbar {
   cursor: default;
 }
 
-/* fragment-swapped next-stage link: same chrome as the buttons it
-   replaces (the OOB swap keeps the #check-btn id on an anchor). Plain
-   navigation reloads the page so the terminal boots cleanly. */
+/* fragment-swapped next-scenario link: same chrome as the buttons it
+   replaces. Plain navigation reloads the page so the terminal boots cleanly. */
 .runbook a.btn {
   display: inline-block;
   font: inherit;

@@ -101,18 +101,18 @@ func TestVerdictPartialRenders(t *testing.T) {
 	}{
 		{
 			"solved with next", true, "linux-2",
-			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Next stage", `id="check-btn-next"`, `hx-post="/app/next"`},
+			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Next scenario", `id="check-btn-next"`, `hx-post="/app/next"`},
 			nil,
 		},
 		{
 			"solved at end of path", true, "",
 			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Path complete", `id="check-btn-done"`},
-			[]string{"Next stage", "check-btn-next"},
+			[]string{"Next scenario", "check-btn-next"},
 		},
 		{
 			"unsolved keeps button", false, "",
 			[]string{"verdict open", "Not yet"},
-			[]string{"check-btn", "Next stage"},
+			[]string{"check-btn", "Next scenario"},
 		},
 	} {
 		var b strings.Builder

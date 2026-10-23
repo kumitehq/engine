@@ -5,8 +5,7 @@
     {{ if .missing }}
     <div class="verdict-note">
       This scenario expects you to use <strong><code>{{ join .missing ", " }}</code></strong>,
-      but you got there without {{ pluralize .missing }}. Good? Bad?
-      Who are we to judge?
+      but you got there another way.
     </div>
     {{ end }}
   </div>
@@ -15,7 +14,7 @@
     <button id="check-btn-next" class="btn primary"
       hx-post="/app/next"
       hx-vals='js:{token: localStorage.getItem("tpg-session")}'
-    >Next stage →</button>
+    >Next scenario →</button>
     {{ else }}
     <button id="check-btn-done" type="button" disabled>Path complete.</button>
     {{ end }}
