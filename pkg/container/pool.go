@@ -8,8 +8,8 @@ import (
 // ErrPoolExhausted is returned when all live container slots are in use.
 var ErrPoolExhausted = errors.New("container pool exhausted")
 
-// Pool manages a fixed-size FIFO pool of containers.
-// size caps TOTAL live containers (idle + checked out)
+// Pool is a fixed-size FIFO pool. size caps live containers, idle and
+// checked out.
 type Pool struct {
 	mu         sync.Mutex
 	containers []*Container
@@ -19,6 +19,7 @@ type Pool struct {
 
 // NewPool creates a pool that keeps at most `size` containers alive.
 func NewPool(size int) *Pool {
+	log.Debugf("pool: creating new pool of size %d", size)
 	return &Pool{
 		containers: make([]*Container, 0, size),
 		size:       size,
@@ -31,15 +32,13 @@ func (p *Pool) Get() (*Container, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
-	// pool has idle containers: pop the oldest one
 	if len(p.containers) > 0 {
 		c := p.containers[0]
 		p.containers[0] = nil
 		p.containers = p.containers[1:]
-		return c, nil // live unchanged: idle-1, checked-out+1
+		return c, nil
 	}
 
-	// no idle container and at capacity: refuse, don't create
 	if p.live >= p.size {
 		return nil, ErrPoolExhausted
 	}
@@ -62,13 +61,13 @@ func (p *Pool) Done(c *Container) {
 		p.containers[0].Kill()
 		p.containers[0] = nil
 		p.containers = p.containers[1:]
-		p.live-- // one live container destroyed...
+		p.live--
 	}
 
-	p.containers = append(p.containers, c) // ...and c stays live, just idle
+	p.containers = append(p.containers, c)
 }
 
-// Discard kills a checked-out container without returning it to the pool (shutdown)
+// Discard kills a checked-out container without returning it to the pool.
 func (p *Pool) Discard(c *Container) {
 	p.mu.Lock()
 	defer p.mu.Unlock()

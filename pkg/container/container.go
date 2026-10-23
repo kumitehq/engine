@@ -5,13 +5,16 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+
+	"github.com/tjblackheart/tpg/pkg/logger"
 )
+
+var log = logger.New("container")
 
 // Container represents a running container in the pool.
 type Container struct{ ID string }
 
-// NewContainer creates a detached container with security constraints
-// and returns it.
+// NewContainer starts a locked-down container and returns it.
 func NewContainer() (*Container, error) {
 	var stdout bytes.Buffer
 
@@ -51,10 +54,9 @@ func (c *Container) Rename(name string) error {
 	return nil
 }
 
-// Exec returns a command that execs into this container.
-// Keep -t: stdin is a real TTY (the PTY tty end), so the container side
-// gets line discipline. -t against plain pipes kills the shell instantly.
-// env adds -e KEY=VAL flags as docker CLI does not forward host env.
+// Exec returns a docker exec command for this container. -t is required
+// because stdin is the PTY tty end; against plain pipes it kills the shell.
+// env becomes -e flags because docker does not forward host env.
 func (c *Container) Exec(env []string, args ...string) *exec.Cmd {
 	parts := []string{"exec", "-i", "-t"}
 	for _, e := range env {
@@ -65,12 +67,8 @@ func (c *Container) Exec(env []string, args ...string) *exec.Cmd {
 	return exec.Command("docker", parts...)
 }
 
-// ExecNoninteractive execs a command without an interactive shell.
-// Use it to call the validations.
-//
-// -i attaches stdin so callers can pipe data in (fixture files). A nil
-// cmd.Stdin is /dev/null, i.e. immediate EOF, so probes that never read
-// stdin behave exactly as before.
+// ExecNoninteractive execs a command without an interactive shell. -i lets
+// callers pipe fixture data in; a nil stdin still behaves like /dev/null.
 func (c *Container) ExecNoninteractive(args ...string) *exec.Cmd {
 	parts := []string{"exec", "-i"}
 	parts = append(parts, c.ID)
