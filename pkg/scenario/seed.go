@@ -33,7 +33,7 @@ func (s Scenario) Apply(c *container.Container, sessionID string) error {
 	}
 
 	reset := s.ShouldReset()
-	log.Debugf("seed %s: reset=%t files=%d setup=%d", s.ID, reset, len(s.Files), len(s.Setup))
+	log.Debug("seed", "id", s.ID, "reset", reset, "files", len(s.Files), "setups", len(s.Setup))
 
 	if reset {
 		cmd := c.ExecNoninteractive("find", workspaceDir, "-mindepth", "1", "-depth", "-delete")

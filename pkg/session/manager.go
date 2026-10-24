@@ -35,7 +35,7 @@ func NewManager(size int) *Manager {
 // Create reserves a container and records a session. The caller starts the
 // shell and registers it with AttachShell; on error, call Done.
 func (m *Manager) Create(id ID) (*Session, error) {
-	log.Debugf("session: create %s", id)
+	log.Debug("create", "id", id)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -47,7 +47,7 @@ func (m *Manager) Create(id ID) (*Session, error) {
 
 	// Name is cosmetic: it keeps docker ps mapped to the session.
 	if err := c.Rename("kumite-user-" + id.String()); err != nil {
-		log.Debugf("session: rename %s: %v", id, err)
+		log.Debug("rename", "id", id, "err", err)
 	}
 
 	s := &Session{
@@ -134,7 +134,7 @@ func (m *Manager) Detach(id ID, epoch int) {
 	s.setSink(nil) // drop output until someone reattaches
 	m.mu.Unlock()
 
-	log.Debugf("session: detached %s epoch=%d", id, epoch)
+	log.Debug("detached", "id", id, "epoch", epoch)
 }
 
 // ShellDied tears down a session whose shell exited. The cmd check rejects a
@@ -151,7 +151,7 @@ func (m *Manager) ShellDied(id ID, cmd *exec.Cmd) {
 	delete(m.sessions, id)
 	m.mu.Unlock()
 
-	log.Debugf("session: shell died %s", id)
+	log.Debug("shell died", "id", id)
 
 	if master != nil {
 		master.Close()
@@ -179,7 +179,7 @@ func (m *Manager) Done(id ID) {
 		m.pool.Done(s.Container)
 	}
 
-	log.Debugf("session: done %s", id)
+	log.Debug("done", "id", id)
 }
 
 // StartOutput starts the session's only reader. It owns master reads, so a
@@ -260,7 +260,7 @@ func (m *Manager) Abandon(id ID) bool {
 		m.pool.Discard(td.c)
 	}
 
-	log.Debugf("session: abandon %s", id)
+	log.Debug("abandon", "id", id)
 
 	return true
 }
@@ -284,7 +284,7 @@ func (m *Manager) KillAll() {
 	m.sessions = make(map[ID]*Session)
 	m.mu.Unlock()
 
-	log.Debugf("session: kill all (%d sessions)", len(tds))
+	log.Debug("killing all", "count", len(tds))
 
 	for _, t := range tds {
 		if t.detach != nil {
@@ -331,7 +331,7 @@ func (m *Manager) sweepOnce(now time.Time) {
 	m.mu.Unlock()
 
 	for _, t := range tds {
-		log.Debugf("session: reaped %s after grace", t.id)
+		log.Debug("reap after grace", "id", t.id)
 
 		if t.cmd != nil && t.cmd.Process != nil {
 			t.cmd.Process.Kill()

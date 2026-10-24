@@ -19,7 +19,7 @@ type Pool struct {
 
 // NewPool creates a pool that keeps at most `size` containers alive.
 func NewPool(size int) *Pool {
-	log.Debugf("pool: creating new pool of size %d", size)
+	log.Debug("new pool created", "size", size)
 	return &Pool{
 		containers: make([]*Container, 0, size),
 		size:       size,

@@ -151,7 +151,7 @@ func Load(rootDir string) (Scenarios, error) {
 	for _, s := range scenarios {
 		tracks[s.Path+"/"+s.Collection]++
 	}
-	log.Debugf("load: %d scenarios from %s: %v", len(scenarios), rootDir, tracks)
+	log.Debug("load", "count", len(scenarios), "root", rootDir, "tracks", tracks)
 
 	return scenarios, nil
 }
@@ -223,18 +223,18 @@ func (s Scenario) ValidateSolution(c *container.Container) bool {
 	}
 
 	for _, check := range s.Checks {
-		log.Debugf("%s: check %v", s.ID, check.Run)
+		log.Debug("check", "id", s.ID, "run", check.Run)
 
 		out, err := c.ExecNoninteractive(check.Run...).CombinedOutput()
 		if err != nil {
-			log.Debugf("%s: check failed: %v: %s", s.ID, err, clip(string(out), 300))
+			log.Debug("check failed", "id", s.ID, "err", err, "output", clip(string(out), 300))
 			return false
 		}
 
 		if check.Equals != "" {
 			out = []byte(strings.Trim(string(out), " \r\n\t"))
 			if !bytes.Equal([]byte(check.Equals), out) {
-				log.Debugf("%s: check mismatch: got %q want %q", s.ID, clip(string(out), 300), clip(check.Equals, 300))
+				log.Debug("check mismatch", "id", s.ID, "got", clip(string(out), 300), "want", clip(check.Equals, 300))
 				return false
 			}
 		}

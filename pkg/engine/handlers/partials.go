@@ -12,12 +12,12 @@ func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 	currentScenarioID := h.currentScenarioID(r)
 	nextScenario := h.scenarios.NextInPath(currentScenarioID)
 	if nextScenario == nil {
-		log.Debugf("advance: %s is the last in path", currentScenarioID)
+		log.Debug("advance: last in path", "id", currentScenarioID)
 		w.WriteHeader(http.StatusConflict)
 		return
 	}
 
-	log.Debugf("advance: %s -> %s", currentScenarioID, nextScenario.ID)
+	log.Debug("advance", "from", currentScenarioID, "to", nextScenario.ID)
 	sessionID := sessionIDFromCtx(r.Context())
 
 	// Seed before the reload so the next connect starts clean.
@@ -28,7 +28,7 @@ func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		log.Debugf("advance: no live session for %s, not seeding %s", sessionID, nextScenario.ID)
+		log.Debug("advance: no live session", "session", sessionID, "scenario", nextScenario.ID)
 	}
 
 	http.SetCookie(w, h.progressCookie(r, nextScenario.ID))

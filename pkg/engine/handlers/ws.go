@@ -34,7 +34,7 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	scenarioID := h.currentScenarioID(r)
-	log.Debugf("ws: connect %s (%s) %dx%d", sessionID, scenarioID, cols, rows)
+	log.Debug("ws: connect", "id", sessionID, "scenario", scenarioID, "cols", cols, "rows", rows)
 
 	if h.serveResume(r.Context(), conn, sessionID) {
 		return
@@ -54,8 +54,8 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, sessionI
 	if prev != nil {
 		prev() // drop the stale attachment
 	}
-	log.Infof("ws: resumed session %s", sessionID)
-	log.Debugf("ws: resumed attach %s epoch=%d steal=%t", sessionID, epoch, prev != nil)
+	log.Info("ws: resume", "id", sessionID)
+	log.Debug("ws: resume", "id", sessionID, "epoch", epoch, "steal", prev != nil)
 
 	// Force a prompt redraw.
 	_, _ = sess.Master.Write([]byte{0x0c})
@@ -97,7 +97,6 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 		return
 	}
 
-	log.Debugf("ws: seeded %s for %s", scenarioID, sessionID)
 	log.Infof("ws: establishing new session %s (%s)", sessionID, scenarioID)
 
 	cmd := sess.Container.Exec(env, "bash", "--rcfile", "/etc/kumite-bashrc", "-i")
@@ -121,8 +120,6 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 		conn.Close(websocket.StatusInternalError, "proxy error")
 		return
 	}
-
-	log.Debugf("ws: attached %s epoch=%d", sessionID, epoch)
 
 	go func() {
 		cmd.Wait()

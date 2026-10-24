@@ -73,7 +73,7 @@ func (s *Session) Lines() []string {
 
 // AppendLine records one input line. Called by the WebSocket write loop.
 func (s *Session) AppendLine(line string) {
-	log.Debugf("%s: line %q", s.ID, line)
+	log.Debug("line", "id", s.ID, "text", line)
 
 	s.linesMu.Lock()
 	defer s.linesMu.Unlock()
@@ -87,7 +87,7 @@ func (s *Session) ResetLines() {
 	s.lines = nil
 	s.linesMu.Unlock()
 
-	log.Debugf("%s: reset %d lines", s.ID, n)
+	log.Debug("reset", "id", s.ID, "lines", n)
 }
 
 func (s *Session) setSink(w *websocket.Conn) {
