@@ -21,10 +21,10 @@ RUN cat > /etc/kumite-bashrc <<'EOF'
   if [ -f /usr/share/bash-completion/bash_completion ]; then
     . /usr/share/bash-completion/bash_completion
   fi
-  # sync container tty size from exec env (KT_COLS/KT_ROWS set per-session
+  # sync container tty size from exec env (KE_COLS/KE_ROWS set per-session
   # by the server from the browser dimensions; docker exec -t defaults to
   # 80x24, which corrupts long-line display when xterm is wider)
-  if [ -n "$KT_COLS" ]; then stty cols "$KT_COLS" rows "${KT_ROWS:-24}" 2>/dev/null; fi
+  if [ -n "$KE_COLS" ]; then stty cols "$KE_COLS" rows "${KE_ROWS:-24}" 2>/dev/null; fi
 EOF
 
 RUN if [ -f /usr/bin/man.REAL ]; then mv /usr/bin/man.REAL /usr/bin/man; fi && \

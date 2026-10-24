@@ -113,7 +113,7 @@ func TestResolveEntryScenario(t *testing.T) {
 	}{
 		{"unset uses lowest ID", "", "first", ""},
 		{"configured scenario wins", "second", "second", ""},
-		{"unknown scenario fails", "ghost", "", "KT_ENTRY_SCENARIO=\"ghost\""},
+		{"unknown scenario fails", "ghost", "", "KE_ENTRY_SCENARIO=\"ghost\""},
 	}
 
 	for _, tt := range tests {

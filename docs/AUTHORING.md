@@ -4,10 +4,10 @@ A scenario is a YAML entry that describes one terminal task: what the user sees,
 
 ## Mounting a scenario
 
-Set `KT_DATA_PATH` to the parent data directory and put your content under `scenarios/` (the folder name is fixed):
+Set `KE_DATA_PATH` to the parent data directory and put your content under `scenarios/` (the folder name is fixed):
 
 ```text
-<KT_DATA_PATH>/scenarios/<path>/<collection>/*.yaml
+<KE_DATA_PATH>/scenarios/<path>/<collection>/*.yaml
 ```
 
 For a local run, that looks like this:
@@ -24,7 +24,7 @@ With the default container, mount your content at `/app/var/scenarios`. The coll
 
 ## Choose the entry scenario
 
-By default, `/app` starts at the alphabetically first scenario ID. Set `KT_ENTRY_SCENARIO` to a scenario ID when you want a different starting point. The ID must exist in the mount; an unknown ID stops the engine at startup. A signed progress cookie still takes precedence, so returning users resume where they left off.
+By default, `/app` starts at the alphabetically first scenario ID. Set `KE_ENTRY_SCENARIO` to a scenario ID when you want a different starting point. The ID must exist in the mount; an unknown ID stops the engine at startup. A signed progress cookie still takes precedence, so returning users resume where they left off.
 
 ## Write the file
 
@@ -132,7 +132,7 @@ If that works, the scenario is done. The checks are the source of truth; you do 
 - A fixture path is relative, dirty, duplicated, or outside `/workspace`.
 - `setup` assumes a variable other than `$WORKSPACE` or `$SESSION_ID` is expanded.
 - The mount is empty, or a file sits outside `<path>/<collection>/`.
-- `KT_ENTRY_SCENARIO` names a scenario that is not in the mount.
+- `KE_ENTRY_SCENARIO` names a scenario that is not in the mount.
 
 The loader rejects malformed files, duplicate keys or orders, missing checks, bad fixture paths, and files outside the path/collection layout at startup. A missing setup variable is not a load error: the shell sees an empty value.
 

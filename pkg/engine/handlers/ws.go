@@ -29,8 +29,8 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	cols := dim(r, "cols", 80)
 	rows := dim(r, "rows", 24)
 	env := []string{
-		"KT_COLS=" + strconv.Itoa(int(cols)),
-		"KT_ROWS=" + strconv.Itoa(int(rows)),
+		"KE_COLS=" + strconv.Itoa(int(cols)),
+		"KE_ROWS=" + strconv.Itoa(int(rows)),
 	}
 
 	scenarioID := h.currentScenarioID(r)

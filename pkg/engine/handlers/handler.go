@@ -68,7 +68,7 @@ func resolveEntryScenario(scenarios scenario.Scenarios, configured string) (stri
 	if configured != "" {
 		s, err := scenarios.Get(configured)
 		if err != nil {
-			return "", fmt.Errorf("KT_ENTRY_SCENARIO=%q: %w", configured, err)
+			return "", fmt.Errorf("KE_ENTRY_SCENARIO=%q: %w", configured, err)
 		}
 		return s.ID, nil
 	}

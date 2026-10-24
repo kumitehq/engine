@@ -12,12 +12,12 @@ func TestLookupFallback(t *testing.T) {
 }
 
 func TestLoadReadsEnv(t *testing.T) {
-	t.Setenv("KT_BIND_ADDR", "127.0.0.1:9999")
-	t.Setenv("KT_DATA_PATH", "/srv/data")
-	t.Setenv("KT_SECRET", "topsecret")
-	t.Setenv("KT_ENVIRONMENT", "  dev  ")
-	t.Setenv("KT_ENTRY_SCENARIO", "  hello  ")
-	t.Setenv("KT_MAX_POOL_SIZE", "2")
+	t.Setenv("KE_BIND_ADDR", "127.0.0.1:9999")
+	t.Setenv("KE_DATA_PATH", "/srv/data")
+	t.Setenv("KE_SECRET", "topsecret")
+	t.Setenv("KE_ENVIRONMENT", "  dev  ")
+	t.Setenv("KE_ENTRY_SCENARIO", "  hello  ")
+	t.Setenv("KE_MAX_POOL_SIZE", "2")
 
 	Setup()
 
@@ -47,7 +47,7 @@ func TestLoadReadsEnv(t *testing.T) {
 // Any value other than dev behaves as prod, so a typo or an unknown
 // deployment label never turns on the dev tools.
 func TestEnvironmentUnknownIsProd(t *testing.T) {
-	t.Setenv("KT_ENVIRONMENT", "staging")
+	t.Setenv("KE_ENVIRONMENT", "staging")
 
 	Setup()
 
@@ -61,9 +61,9 @@ func TestEnvironmentUnknownIsProd(t *testing.T) {
 // the fallback path, and LookupEnv treats an empty value as set.
 func TestLoadDefaults(t *testing.T) {
 	for _, k := range []string{
-		"KT_BIND_ADDR", "KT_DATA_PATH",
-		"KT_SECRET", "KT_ENVIRONMENT",
-		"KT_ENTRY_SCENARIO", "KT_MAX_POOL_SIZE",
+		"KE_BIND_ADDR", "KE_DATA_PATH",
+		"KE_SECRET", "KE_ENVIRONMENT",
+		"KE_ENTRY_SCENARIO", "KE_MAX_POOL_SIZE",
 	} {
 		os.Unsetenv(k)
 	}

@@ -17,8 +17,8 @@ COPY --from=deno /app/dist ./ui/assets/dist
 RUN go build -o builds/kumite -ldflags="-s -w -X main.version=${VERSION} -X main.build=${BUILD}" -trimpath ./cmd/kumite
 
 FROM docker.io/alpine:3
-ENV KT_BIND_ADDR=0.0.0.0:8000
-ENV KT_DATA_PATH=/app/var
+ENV KE_BIND_ADDR=0.0.0.0:8000
+ENV KE_DATA_PATH=/app/var
 WORKDIR /app
 COPY --from=builder /app/builds/kumite .
 RUN apk update && apk add docker-cli

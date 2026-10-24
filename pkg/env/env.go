@@ -16,14 +16,14 @@ var (
 func init() { Setup() }
 
 func Setup() {
-	addr = lookup("KT_BIND_ADDR", "0.0.0.0:8000")
-	path = lookup("KT_DATA_PATH", "var")
-	secret = lookup("KT_SECRET", utils.Secret())
-	environment = strings.TrimSpace(lookup("KT_ENVIRONMENT", "prod"))
-	entryScenario = strings.TrimSpace(lookup("KT_ENTRY_SCENARIO", ""))
+	addr = lookup("KE_BIND_ADDR", "0.0.0.0:8000")
+	path = lookup("KE_DATA_PATH", "var")
+	secret = lookup("KE_SECRET", utils.Secret())
+	environment = strings.TrimSpace(lookup("KE_ENVIRONMENT", "prod"))
+	entryScenario = strings.TrimSpace(lookup("KE_ENTRY_SCENARIO", ""))
 
 	maxPoolSize = 20
-	if val := lookup("KT_MAX_POOL_SIZE", "20"); val != "" {
+	if val := lookup("KE_MAX_POOL_SIZE", "20"); val != "" {
 		if n, err := strconv.Atoi(val); err == nil {
 			maxPoolSize = max(n, 1)
 		}
