@@ -22,6 +22,5 @@ ENV KE_DATA_PATH=/app/var
 WORKDIR /app
 COPY --from=builder /app/builds/kumite .
 RUN apk add --no-cache docker-cli
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -q --spider "http://127.0.0.1:${KE_BIND_ADDR##*:}/_/healthz"
+HEALTHCHECK CMD wget -q --spider "http://${KE_BIND_ADDR}/_/healthz"
 CMD ["/app/kumite"]
