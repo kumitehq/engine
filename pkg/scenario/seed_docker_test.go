@@ -116,9 +116,9 @@ func TestValidateSolutionOnSeededContainer(t *testing.T) {
 
 	s := Scenario{
 		ID:    "linux-1",
-		Files: []File{{Path: "/workspace/me.txt", Content: "playuser"}},
+		Files: []File{{Path: "/workspace/me.txt", Content: "kumite"}},
 		Checks: []Check{
-			{Run: []string{"cat", "/workspace/me.txt"}, Equals: "playuser"},
+			{Run: []string{"cat", "/workspace/me.txt"}, Equals: "kumite"},
 		},
 	}
 	if err := s.Apply(c, ""); err != nil {

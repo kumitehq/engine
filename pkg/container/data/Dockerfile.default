@@ -1,4 +1,4 @@
-# the default playground image that will be used in all containers.
+# the default Kumite image used in all containers.
 FROM ubuntu:26.04
 
 RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes && \
@@ -6,9 +6,9 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes && \
   man-db manpages manpages-posix \
   grep sed gawk vim less net-tools procps iproute2 findutils jq && \
   rm -rf /var/lib/apt/lists/* && \
-  useradd -m -u 1001 -s /bin/bash playuser && \
+  useradd -m -u 1001 -s /bin/bash kumite && \
   mkdir -p /workspace && \
-  chown playuser:playuser /workspace
+  chown kumite:kumite /workspace
 
 RUN cat > /etc/kumite-bashrc <<'EOF'
   alias ll="ls -lahF --color=auto --group-directories-first"
@@ -34,4 +34,4 @@ RUN if [ -f /usr/bin/man.REAL ]; then mv /usr/bin/man.REAL /usr/bin/man; fi && \
   mandb -q
 
 WORKDIR /workspace
-USER playuser
+USER kumite
