@@ -7,9 +7,9 @@ import (
 	"strconv"
 
 	"github.com/coder/websocket"
-	"github.com/tjblackheart/tpg/pkg/container"
-	"github.com/tjblackheart/tpg/pkg/proxy"
-	"github.com/tjblackheart/tpg/pkg/session"
+	"github.com/tjblackheart/kumite-engine/pkg/container"
+	"github.com/tjblackheart/kumite-engine/pkg/proxy"
+	"github.com/tjblackheart/kumite-engine/pkg/session"
 )
 
 // WS accepts a websocket connection and proxies it into a container.
@@ -29,8 +29,8 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	cols := dim(r, "cols", 80)
 	rows := dim(r, "rows", 24)
 	env := []string{
-		"TP_COLS=" + strconv.Itoa(int(cols)),
-		"TP_ROWS=" + strconv.Itoa(int(rows)),
+		"KT_COLS=" + strconv.Itoa(int(cols)),
+		"KT_ROWS=" + strconv.Itoa(int(rows)),
 	}
 
 	scenarioID := h.currentScenarioID(r)
@@ -100,7 +100,7 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 	log.Debugf("ws: seeded %s for %s", scenarioID, sessionID)
 	log.Infof("ws: establishing new session %s (%s)", sessionID, scenarioID)
 
-	cmd := sess.Container.Exec(env, "bash", "--rcfile", "/etc/tpg-bashrc", "-i")
+	cmd := sess.Container.Exec(env, "bash", "--rcfile", "/etc/kumite-bashrc", "-i")
 	p := proxy.New(cmd, rows, cols)
 
 	master, err := p.Start()

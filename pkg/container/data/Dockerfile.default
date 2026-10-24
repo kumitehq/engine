@@ -10,7 +10,7 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes && \
   mkdir -p /workspace && \
   chown playuser:playuser /workspace
 
-RUN cat > /etc/tpg-bashrc <<'EOF'
+RUN cat > /etc/kumite-bashrc <<'EOF'
   alias ll="ls -lahF --color=auto --group-directories-first"
   alias la="ls -A"
   alias l="ls -CF"
@@ -21,10 +21,10 @@ RUN cat > /etc/tpg-bashrc <<'EOF'
   if [ -f /usr/share/bash-completion/bash_completion ]; then
     . /usr/share/bash-completion/bash_completion
   fi
-  # sync container tty size from exec env (TP_COLS/TP_ROWS set per-session
+  # sync container tty size from exec env (KT_COLS/KT_ROWS set per-session
   # by the server from the browser dimensions; docker exec -t defaults to
   # 80x24, which corrupts long-line display when xterm is wider)
-  if [ -n "$TP_COLS" ]; then stty cols "$TP_COLS" rows "${TP_ROWS:-24}" 2>/dev/null; fi
+  if [ -n "$KT_COLS" ]; then stty cols "$KT_COLS" rows "${KT_ROWS:-24}" 2>/dev/null; fi
 EOF
 
 RUN if [ -f /usr/bin/man.REAL ]; then mv /usr/bin/man.REAL /usr/bin/man; fi && \

@@ -4,7 +4,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Terminal Plays</title>
+  <title>Kumite</title>
   <link rel="icon" type="image/svg+xml" href="/app/assets/brand/mark.svg">
   <link rel="icon" href="/app/assets/brand/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="/app/assets/brand/apple-touch-icon.png">
@@ -14,7 +14,7 @@
   <body>
     {{ if .debug }}
     <div class="dev-bar" role="status">
-      <strong title="TP_ENVIRONMENT={{ .environment }}">Devmode</strong>
+      <strong title="KT_ENVIRONMENT={{ .environment }}">Devmode</strong>
       {{ if .levels }}
       <form class="dev-jump" method="post" action="/app/jump">
         <input type="hidden" name="token" />

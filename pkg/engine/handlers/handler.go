@@ -11,13 +11,13 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tjblackheart/tpg/pkg/engine/middleware"
-	"github.com/tjblackheart/tpg/pkg/env"
-	"github.com/tjblackheart/tpg/pkg/logger"
-	"github.com/tjblackheart/tpg/pkg/scenario"
-	"github.com/tjblackheart/tpg/pkg/session"
-	"github.com/tjblackheart/tpg/pkg/utils"
-	"github.com/tjblackheart/tpg/ui"
+	"github.com/tjblackheart/kumite-engine/pkg/engine/middleware"
+	"github.com/tjblackheart/kumite-engine/pkg/env"
+	"github.com/tjblackheart/kumite-engine/pkg/logger"
+	"github.com/tjblackheart/kumite-engine/pkg/scenario"
+	"github.com/tjblackheart/kumite-engine/pkg/session"
+	"github.com/tjblackheart/kumite-engine/pkg/utils"
+	"github.com/tjblackheart/kumite-engine/ui"
 )
 
 type (
@@ -68,7 +68,7 @@ func resolveEntryScenario(scenarios scenario.Scenarios, configured string) (stri
 	if configured != "" {
 		s, err := scenarios.Get(configured)
 		if err != nil {
-			return "", fmt.Errorf("TP_ENTRY_SCENARIO=%q: %w", configured, err)
+			return "", fmt.Errorf("KT_ENTRY_SCENARIO=%q: %w", configured, err)
 		}
 		return s.ID, nil
 	}
@@ -212,7 +212,7 @@ func (h Handler) resetLines(r *http.Request) {
 // currentScenarioID resolves the scenario from the signed cookie, falling
 // back to the configured entry scenario if it is missing or forged.
 func (h Handler) currentScenarioID(r *http.Request) string {
-	if cookie, err := r.Cookie("tpg-progress"); err == nil {
+	if cookie, err := r.Cookie("kumite-progress"); err == nil {
 		if unsealed, ok := h.sealer.Unseal(cookie.Value); ok {
 			return unsealed
 		}
@@ -224,7 +224,7 @@ func (h Handler) currentScenarioID(r *http.Request) string {
 // progressCookie returns a signed pointer to the current scenario.
 func (h Handler) progressCookie(r *http.Request, scenarioID string) *http.Cookie {
 	return &http.Cookie{
-		Name:     "tpg-progress",
+		Name:     "kumite-progress",
 		Path:     "/",
 		Value:    h.sealer.Seal(scenarioID),
 		HttpOnly: true,

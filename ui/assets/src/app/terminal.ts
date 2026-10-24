@@ -4,7 +4,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { ClipboardAddon } from "@xterm/addon-clipboard";
 
 const ls = window.localStorage;
-const storageKey = "tpg-session";
+const storageKey = "kumite-session";
 
 // https://shiqimei.github.io/posts/xterm-remote-terminal-clipboard-ux
 const browserClipboard = {

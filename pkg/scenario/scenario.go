@@ -11,8 +11,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/tjblackheart/tpg/pkg/container"
-	"github.com/tjblackheart/tpg/pkg/logger"
+	"github.com/tjblackheart/kumite-engine/pkg/container"
+	"github.com/tjblackheart/kumite-engine/pkg/logger"
 	"gopkg.in/yaml.v3"
 )
 

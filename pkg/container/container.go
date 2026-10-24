@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/tjblackheart/tpg/pkg/logger"
+	"github.com/tjblackheart/kumite-engine/pkg/logger"
 )
 
 var log = logger.New("container")
@@ -30,7 +30,7 @@ func NewContainer() (*Container, error) {
 		"--pids-limit=128",
 		"--network=none",
 		"-e", "TERM=xterm",
-		"tpg/base:latest", "sleep", "infinity",
+		"kumite/base:latest", "sleep", "infinity",
 	)
 	cmd.Stdout = &stdout
 

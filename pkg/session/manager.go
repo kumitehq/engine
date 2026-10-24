@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/tjblackheart/tpg/pkg/container"
+	"github.com/tjblackheart/kumite-engine/pkg/container"
 )
 
 // Manager owns live sessions and the container pool. The session ID is the
@@ -46,7 +46,7 @@ func (m *Manager) Create(id ID) (*Session, error) {
 	}
 
 	// Name is cosmetic: it keeps docker ps mapped to the session.
-	if err := c.Rename("tp-user-" + id.String()); err != nil {
+	if err := c.Rename("kumite-user-" + id.String()); err != nil {
 		log.Debugf("session: rename %s: %v", id, err)
 	}
 

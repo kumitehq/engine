@@ -5,7 +5,7 @@ package scenario
 import (
 	"testing"
 
-	"github.com/tjblackheart/tpg/pkg/container"
+	"github.com/tjblackheart/kumite-engine/pkg/container"
 )
 
 // Docker-backed tests for the seeding path: they prove the pieces unit
@@ -13,7 +13,7 @@ import (
 //
 //	go test -tags docker ./pkg/scenario/
 //
-// Requires the tpg/base:latest image (just base_image).
+// Requires the kumite/base:latest image (just base_image).
 
 func dockerExec(t *testing.T, c *container.Container, args ...string) (string, error) {
 	t.Helper()

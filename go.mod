@@ -1,4 +1,4 @@
-module github.com/tjblackheart/tpg
+module github.com/tjblackheart/kumite-engine
 
 go 1.27
 

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tjblackheart/tpg/pkg/engine/middleware"
-	"github.com/tjblackheart/tpg/pkg/logger"
+	"github.com/tjblackheart/kumite-engine/pkg/engine/middleware"
+	"github.com/tjblackheart/kumite-engine/pkg/logger"
 )
 
 func TestHeartbeat(t *testing.T) {

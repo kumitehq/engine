@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/tjblackheart/tpg/pkg/container"
-	"github.com/tjblackheart/tpg/pkg/logger"
+	"github.com/tjblackheart/kumite-engine/pkg/container"
+	"github.com/tjblackheart/kumite-engine/pkg/logger"
 )
 
 var (

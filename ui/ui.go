@@ -7,7 +7,7 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/tjblackheart/tpg/pkg/logger"
+	"github.com/tjblackheart/kumite-engine/pkg/logger"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/renderer/html"
 )

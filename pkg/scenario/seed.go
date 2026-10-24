@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tjblackheart/tpg/pkg/container"
+	"github.com/tjblackheart/kumite-engine/pkg/container"
 )
 
 const (

@@ -5,7 +5,7 @@ dev: assets
 
 build: assets
   mkdir -p builds
-  go build -ldflags='-s -w' -trimpath -o builds/tpg ./cmd/tpg
+  go build -ldflags='-s -w' -trimpath -o builds/kumite ./cmd/kumite
 
 test:
   go test -cover ./...
@@ -15,4 +15,4 @@ assets:
 
 # builds the base image for use in all containers.
 base_image:
-  docker build -t tpg/base:latest -f ./pkg/container/data/Dockerfile.default .
+  docker build -t kumite/base:latest -f ./pkg/container/data/Dockerfile.default .

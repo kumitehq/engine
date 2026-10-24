@@ -11,7 +11,7 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/creack/pty/v2"
-	"github.com/tjblackheart/tpg/pkg/logger"
+	"github.com/tjblackheart/kumite-engine/pkg/logger"
 )
 
 // Fixed terminal size until live resize lands (needs the Docker Engine API).

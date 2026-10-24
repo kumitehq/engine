@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tjblackheart/tpg/pkg/scenario"
+	"github.com/tjblackheart/kumite-engine/pkg/scenario"
 )
 
 func TestMarkdown(t *testing.T) {

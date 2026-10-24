@@ -4,8 +4,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/tjblackheart/tpg/pkg/engine"
-	"github.com/tjblackheart/tpg/pkg/logger"
+	"github.com/tjblackheart/kumite-engine/pkg/engine"
+	"github.com/tjblackheart/kumite-engine/pkg/logger"
 )
 
 var log = logger.New("main")

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tjblackheart/tpg/pkg/utils"
+	"github.com/tjblackheart/kumite-engine/pkg/utils"
 )
 
 var (
@@ -16,14 +16,14 @@ var (
 func init() { Setup() }
 
 func Setup() {
-	addr = lookup("TP_BIND_ADDR", "0.0.0.0:8000")
-	path = lookup("TP_DATA_PATH", "var")
-	secret = lookup("TP_SECRET", utils.Secret())
-	environment = strings.TrimSpace(lookup("TP_ENVIRONMENT", "prod"))
-	entryScenario = strings.TrimSpace(lookup("TP_ENTRY_SCENARIO", ""))
+	addr = lookup("KT_BIND_ADDR", "0.0.0.0:8000")
+	path = lookup("KT_DATA_PATH", "var")
+	secret = lookup("KT_SECRET", utils.Secret())
+	environment = strings.TrimSpace(lookup("KT_ENVIRONMENT", "prod"))
+	entryScenario = strings.TrimSpace(lookup("KT_ENTRY_SCENARIO", ""))
 
 	maxPoolSize = 20
-	if val := lookup("TP_MAX_POOL_SIZE", "20"); val != "" {
+	if val := lookup("KT_MAX_POOL_SIZE", "20"); val != "" {
 		if n, err := strconv.Atoi(val); err == nil {
 			maxPoolSize = max(n, 1)
 		}

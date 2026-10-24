@@ -4,7 +4,7 @@ import (
 	"encoding/json/v2"
 	"net/http"
 
-	"github.com/tjblackheart/tpg/pkg/session"
+	"github.com/tjblackheart/kumite-engine/pkg/session"
 )
 
 // ResetSession destroys the caller's session and container.

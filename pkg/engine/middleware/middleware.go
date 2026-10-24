@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tjblackheart/tpg/pkg/logger"
+	"github.com/tjblackheart/kumite-engine/pkg/logger"
 )
 
 type Key string

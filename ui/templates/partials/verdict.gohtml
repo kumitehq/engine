@@ -13,7 +13,7 @@
     {{ if .nextID }}
     <button id="check-btn-next" class="btn primary"
       hx-post="/app/next"
-      hx-vals='js:{token: localStorage.getItem("tpg-session")}'
+      hx-vals='js:{token: localStorage.getItem("kumite-session")}'
     >Next scenario →</button>
     {{ else }}
     <button id="check-btn-done" type="button" disabled>Path complete.</button>

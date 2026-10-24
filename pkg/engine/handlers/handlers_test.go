@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tjblackheart/tpg/pkg/engine/middleware"
-	"github.com/tjblackheart/tpg/pkg/session"
-	"github.com/tjblackheart/tpg/pkg/utils"
-	"github.com/tjblackheart/tpg/ui"
+	"github.com/tjblackheart/kumite-engine/pkg/engine/middleware"
+	"github.com/tjblackheart/kumite-engine/pkg/session"
+	"github.com/tjblackheart/kumite-engine/pkg/utils"
+	"github.com/tjblackheart/kumite-engine/ui"
 )
 
 func testHandler(t *testing.T) *Handler {
@@ -96,7 +96,7 @@ func TestCurrentScenarioIDUsesEntry(t *testing.T) {
 		t.Errorf("currentScenarioID() = %q, want configured entry second", got)
 	}
 
-	r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: h.sealer.Seal("first")})
+	r.AddCookie(&http.Cookie{Name: "kumite-progress", Value: h.sealer.Seal("first")})
 	if got := h.currentScenarioID(r); got != "first" {
 		t.Errorf("currentScenarioID() = %q, want cookie first", got)
 	}
@@ -113,7 +113,7 @@ func TestResolveEntryScenario(t *testing.T) {
 	}{
 		{"unset uses lowest ID", "", "first", ""},
 		{"configured scenario wins", "second", "second", ""},
-		{"unknown scenario fails", "ghost", "", "TP_ENTRY_SCENARIO=\"ghost\""},
+		{"unknown scenario fails", "ghost", "", "KT_ENTRY_SCENARIO=\"ghost\""},
 	}
 
 	for _, tt := range tests {
@@ -173,7 +173,7 @@ func TestGetHintPartial(t *testing.T) {
 		r := httptest.NewRequest("GET", "/app/hints/"+n, nil)
 		r.SetPathValue("n", n)
 		if progress != "" {
-			r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: h.sealer.Seal(progress)})
+			r.AddCookie(&http.Cookie{Name: "kumite-progress", Value: h.sealer.Seal(progress)})
 		}
 		h.GetHintPartial(w, r)
 		return w
@@ -256,7 +256,7 @@ func TestCheckTaskPartial(t *testing.T) {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("POST", "/app/check", nil)
 		if tc.progress != "" {
-			r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: h.sealer.Seal(tc.progress)})
+			r.AddCookie(&http.Cookie{Name: "kumite-progress", Value: h.sealer.Seal(tc.progress)})
 		}
 		// In production middleware.SessionID lifts ?token= into the request
 		// context; this exercises the handler direct, so stub it here.
@@ -280,7 +280,7 @@ func TestResetProgress(t *testing.T) {
 	sealed := func(w *httptest.ResponseRecorder) string {
 		t.Helper()
 		for _, c := range w.Result().Cookies() {
-			if c.Name != "tpg-progress" {
+			if c.Name != "kumite-progress" {
 				continue
 			}
 			id, ok := sealer.Unseal(c.Value)
@@ -289,14 +289,14 @@ func TestResetProgress(t *testing.T) {
 			}
 			return id
 		}
-		t.Fatal("response carried no tpg-progress cookie")
+		t.Fatal("response carried no kumite-progress cookie")
 		return ""
 	}
 
 	// On "second" (linux, order 2): reset must seal the first linux scenario.
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("POST", "/app/progress/reset", strings.NewReader(`{"token":"abcdef0123456789abcdef0123456789"}`))
-	r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: sealer.Seal("second")})
+	r.AddCookie(&http.Cookie{Name: "kumite-progress", Value: sealer.Seal("second")})
 	h.ResetProgress(w, r)
 
 	if w.Code != http.StatusNoContent {
@@ -354,7 +354,7 @@ func TestJump(t *testing.T) {
 
 	var sealed string
 	for _, c := range w.Result().Cookies() {
-		if c.Name == "tpg-progress" {
+		if c.Name == "kumite-progress" {
 			sealed = c.Value
 		}
 	}
@@ -382,7 +382,7 @@ func TestJump(t *testing.T) {
 	}
 }
 
-// App renders the scenario carried by the sealed tpg-progress cookie. The seal
+// App renders the scenario carried by the sealed kumite-progress cookie. The seal
 // is the whole point: a client that edits the cookie must not skip ahead, it
 // silently falls back to the lowest scenario ID.
 func TestAppScenarioFromProgressCookie(t *testing.T) {
@@ -409,7 +409,7 @@ func TestAppScenarioFromProgressCookie(t *testing.T) {
 			w := httptest.NewRecorder()
 			r := httptest.NewRequest(http.MethodGet, "/app", nil)
 			if tc.cookie != "" {
-				r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: tc.cookie})
+				r.AddCookie(&http.Cookie{Name: "kumite-progress", Value: tc.cookie})
 			}
 
 			h.App(w, r)
@@ -428,7 +428,7 @@ func TestAppScenarioFromProgressCookie(t *testing.T) {
 	sealed := h.sealer.Seal("second")
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/app", nil)
-	r.AddCookie(&http.Cookie{Name: "tpg-progress", Value: sealed[:len(sealed)-1]})
+	r.AddCookie(&http.Cookie{Name: "kumite-progress", Value: sealed[:len(sealed)-1]})
 
 	h.App(w, r)
 

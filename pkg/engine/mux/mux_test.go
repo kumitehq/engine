@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/tjblackheart/tpg/pkg/engine/handlers"
+	"github.com/tjblackheart/kumite-engine/pkg/engine/handlers"
 )
 
 func TestEngineRouteTable(t *testing.T) {
