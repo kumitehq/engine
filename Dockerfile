@@ -7,14 +7,12 @@ COPY ./ui/assets/ .
 RUN deno task build
 
 FROM docker.io/golang:1-alpine AS builder
-ARG VERSION="latest"
-ARG BUILD="dev"
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
 COPY --from=deno /app/dist ./ui/assets/dist
-RUN CGO_ENABLED=0 go build -o builds/kumite -ldflags="-s -w -X main.version=${VERSION} -X main.build=${BUILD}" -trimpath ./cmd/kumite
+RUN CGO_ENABLED=0 go build -o builds/kumite -ldflags="-s -w" -trimpath ./cmd/kumite
 
 FROM docker.io/alpine:3
 ENV KE_BIND_ADDR=0.0.0.0:8000

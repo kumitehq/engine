@@ -55,11 +55,11 @@ func RequestLog(next http.Handler) http.Handler {
 
 		log.Info(
 			"request",
-			"rip", r.RemoteAddr,
+			"origin", r.RemoteAddr,
 			"method", r.Method,
 			"path", path,
-			"code", cw.code,
-			"time", time.Since(start).String(),
+			"status", cw.code,
+			"elapsed", time.Since(start).String(),
 		)
 	})
 }
