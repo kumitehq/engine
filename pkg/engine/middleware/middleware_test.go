@@ -86,7 +86,7 @@ func TestRealIP(t *testing.T) {
 		}
 	})
 
-	t.Run("from X-Forwarded-For single", func(t *testing.T) {
+	t.Run("ignores X-Forwarded-For", func(t *testing.T) {
 		var remote string
 		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			remote = r.RemoteAddr
@@ -94,27 +94,12 @@ func TestRealIP(t *testing.T) {
 
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("GET", "/", nil)
-		r.Header.Set("X-Forwarded-For", "10.0.0.2")
-		middleware.RealIP(next).ServeHTTP(w, r)
-
-		if remote != "10.0.0.2" {
-			t.Errorf("want 10.0.0.2, got %q", remote)
-		}
-	})
-
-	t.Run("from X-Forwarded-For multiple", func(t *testing.T) {
-		var remote string
-		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			remote = r.RemoteAddr
-		})
-
-		w := httptest.NewRecorder()
-		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = "192.0.2.10:1234"
 		r.Header.Set("X-Forwarded-For", "10.0.0.3, 10.0.0.4, 10.0.0.5")
 		middleware.RealIP(next).ServeHTTP(w, r)
 
-		if remote != "10.0.0.3" {
-			t.Errorf("want first IP 10.0.0.3, got %q", remote)
+		if remote != "192.0.2.10:1234" {
+			t.Errorf("X-Forwarded-For should be ignored, got %q", remote)
 		}
 	})
 }

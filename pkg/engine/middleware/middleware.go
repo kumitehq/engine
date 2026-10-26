@@ -30,16 +30,14 @@ func Heartbeat(pattern string) func(http.Handler) http.Handler {
 	}
 }
 
+// RealIP trusts X-Real-IP, which the ingress must overwrite. X-Forwarded-For
+// is deliberately ignored: its leftmost value is client-controlled unless the
+// proxy rewrites the header, and a forged value would poison logs and limiter
+// keys.
 func RealIP(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if rip := r.Header.Get("X-Real-IP"); rip != "" {
-			r.RemoteAddr = rip
-		} else if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			if before, _, ok := strings.Cut(xff, ","); ok {
-				r.RemoteAddr = strings.TrimSpace(before)
-			} else {
-				r.RemoteAddr = strings.TrimSpace(xff)
-			}
+		if ip := r.Header.Get("X-Real-IP"); ip != "" {
+			r.RemoteAddr = ip
 		}
 		next.ServeHTTP(w, r)
 	})
