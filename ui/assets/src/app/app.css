@@ -32,7 +32,7 @@
   color: var(--faint);
   background: transparent;
   border: 1px solid var(--faint);
-  border-radius: 4px;
+  border-radius: var(--btn-radius);
   padding: 0.1rem 0.5rem;
   cursor: pointer;
 }
@@ -204,7 +204,7 @@ body > .statusbar {
   color: var(--paper);
   background: transparent;
   border: 1px solid var(--faint);
-  border-radius: 5px;
+  border-radius: var(--btn-radius);
   padding: 0.4rem 1rem;
   cursor: pointer;
 }
@@ -230,7 +230,7 @@ body > .statusbar {
   color: var(--paper);
   background: transparent;
   border: 1px solid var(--faint);
-  border-radius: 5px;
+  border-radius: var(--btn-radius);
   padding: 0.4rem 1rem;
   cursor: pointer;
   text-decoration: none;
