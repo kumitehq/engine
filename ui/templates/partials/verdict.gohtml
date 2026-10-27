@@ -12,8 +12,11 @@
   <div id="check-container" hx-swap-oob="true">
     {{ if .nextID }}
     <button id="check-btn-next" class="btn primary"
+      type="button"
       hx-post="/app/next"
       hx-vals='js:{token: localStorage.getItem("kumite-session")}'
+      hx-sync="this:drop"
+      hx-disable="this"
     >Next scenario →</button>
     {{ else }}
     <button id="check-btn-done" type="button" disabled>Path complete.</button>

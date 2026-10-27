@@ -1,6 +1,14 @@
 {{ define "runbook" }}
-<aside class="runbook">
-  <h2>Runbook</h2>
+<aside class="runbook" id="runbook">
+  <div class="runbook-head">
+    <h2>Runbook</h2>
+    <button
+      class="runbook-close"
+      type="button"
+      data-runbook-close
+      aria-label="Close runbook"
+    >×</button>
+  </div>
   <h3> {{ .task.Title }} </h3>
 
   <div> {{ md .task.Instructions }} </div>
@@ -15,6 +23,7 @@
     hx-target="#hints"
     hx-swap="beforeend"
     hx-sync="this:drop"
+    hx-disable="this"
   >Reveal next hint</button>
 
   <div class="meta">Commands: <span id="cmd-count">0</span></div>
@@ -31,6 +40,7 @@
       hx-target="#verdict"
       hx-swap="innerHTML"
       hx-sync="this:drop"
+      hx-disable="this"
     >Check current state</button>
   </div>
 

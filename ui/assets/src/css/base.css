@@ -17,6 +17,7 @@
   --accent: #00895a;   /* the one green: fills, terminal output, ok states */
   --amber: #e0af68;    /* warm counterpoint, used sparingly */
   --alarm: #f7768e;    /* night red: errors only */
+  --shadow: 0 28px 60px -28px rgb(0 0 0 / 85%);
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --bar-h: 2.25rem;    /* engine chrome bar height */
   --panel-radius: 6px;

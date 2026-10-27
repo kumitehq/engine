@@ -57,7 +57,7 @@ const initTerminal = () => {
   term.focus();
   term.writeln("Connecting...");
 
-  return { term, fit };
+  return { term, fit, el };
 };
 
 const setConnectionStr = (live: boolean) => {
@@ -74,6 +74,19 @@ const setDimensions = (fit: FitAddon) => {
   const token = ls.getItem(storageKey) || "?";
   if (dims && info) info.textContent = `${token} · Ubuntu 26.04 · ${dims.cols}×${dims.rows}`;
   return dims;
+};
+
+const observeResize = (el: HTMLElement, fit: FitAddon) => {
+  // Refit whenever the pane changes: viewport, the runbook drawer, or the
+  // dev bar wrapping onto a second row.
+  let frame = 0;
+  new ResizeObserver(() => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      fit.fit();
+      setDimensions(fit);
+    });
+  }).observe(el);
 };
 
 const handleInputs = (term: Terminal) => {
@@ -197,11 +210,6 @@ const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket) => {
     setConnectionStr(false);
     term.writeln("\r\n[Connection error]");
   });
-
-  window.addEventListener("resize", () => {
-    fit.fit();
-    setDimensions(fit);
-  });
 };
 
 const handleDevJump = (token: string) => {
@@ -220,12 +228,13 @@ const boot = () => {
   const io = initTerminal();
   if (!io) return;
 
-  const { term, fit } = io;
+  const { term, fit, el } = io;
   const token = loadOrMintToken();
   handleDevJump(token);
   const ws = connectSocket(fit, token);
 
   setDimensions(fit);
+  observeResize(el, fit);
   handleInputs(term);
   handleReset(token);
   handleSocket(term, fit, ws);

@@ -42,6 +42,31 @@
   outline: none;
 }
 
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.topbar-left strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+}
+
+.runbook-toggle,
+.runbook-close,
+.runbook-scrim {
+  display: none;
+}
+
 /* development mode: deep red, dev builds only */
 .dev-bar {
   --dev-bg: #7f1d1d;
@@ -89,18 +114,24 @@
   background: #fff;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 47.99rem) {
+  /* Keep the bar on one line: drop the tag, then let the select shrink. */
   .dev-bar {
-    flex-wrap: wrap;
+    gap: 0;
+  }
+
+  .dev-bar strong {
+    display: none;
   }
 
   .dev-jump {
+    flex: 1;
     margin-left: 0;
-    width: 100%;
   }
 
   .dev-jump select {
     flex: 1;
+    min-width: 0;
     max-width: none;
   }
 }
@@ -148,6 +179,18 @@ body > .statusbar {
   font-weight: 400;
   color: var(--faint);
   margin-bottom: 0.75rem;
+}
+
+.runbook-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.runbook-head h2 {
+  margin-bottom: 0;
 }
 
 .runbook h3 {
@@ -218,6 +261,135 @@ body > .statusbar {
 .runbook button:disabled {
   color: var(--faint);
   cursor: default;
+}
+
+/* htmx marks the button it is waiting on and hx-disable makes it inert.
+   The label goes transparent so only the centred spinner reads. */
+.runbook button.htmx-request,
+.runbook button.htmx-request:disabled {
+  position: relative;
+  color: transparent;
+  cursor: progress;
+}
+
+.runbook button.htmx-request::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.8em;
+  height: 0.8em;
+  margin: -0.4em 0 0 -0.4em;
+  border: 2px solid var(--paper);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.6s linear infinite;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Narrow screens: the runbook becomes a slide-out so the terminal keeps the
+   full width. The toggle and close button stay out of the desktop layout. */
+@media (max-width: 47.99rem) {
+  .topbar {
+    gap: 0.5rem;
+  }
+
+  .topbar-left {
+    flex: 1;
+  }
+
+  .topbar-left strong {
+    flex: 0 1 auto;
+  }
+
+  .topbar-status #hint-count,
+  .topbar-status .topbar-sep,
+  .topbar-status .conn-label {
+    display: none;
+  }
+
+  .runbook-toggle {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    font: inherit;
+    font-size: 0.75rem;
+    color: var(--paper);
+    background: transparent;
+    border: 1px solid var(--faint);
+    border-radius: var(--btn-radius);
+    padding: 0.05rem 0.45rem;
+    cursor: pointer;
+  }
+
+  .runbook-toggle:hover,
+  .runbook-toggle:focus-visible {
+    color: var(--accent);
+    outline: none;
+  }
+
+  .runbook {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: min(88vw, 22rem);
+    border-radius: 0 var(--panel-radius) var(--panel-radius) 0;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s;
+    box-shadow: var(--shadow);
+  }
+
+  .runbook.is-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .runbook .runbook-head .runbook-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--faint);
+    background: transparent;
+    border: 0;
+    border-radius: var(--btn-radius);
+    cursor: pointer;
+  }
+
+  .runbook .runbook-head .runbook-close:hover,
+  .runbook .runbook-head .runbook-close:focus-visible {
+    color: var(--paper);
+    background: var(--edge);
+    outline: none;
+  }
+
+  .runbook-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgb(0 0 0 / 55%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .runbook-scrim.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /* fragment-swapped next-scenario link: same chrome as the buttons it

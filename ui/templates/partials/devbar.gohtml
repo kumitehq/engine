@@ -1,7 +1,7 @@
 {{ define "devbar" }}
 {{ if .debug }}
 <div class="dev-bar" role="status">
-  <strong title="KE_ENVIRONMENT={{ .environment }}">Devmode</strong>
+  <strong title="KE_ENVIRONMENT={{ .environment }}">[DEV]</strong>
   {{ if .levels }}
   <form class="dev-jump" method="post" action="/app/jump">
     <input type="hidden" name="token" />

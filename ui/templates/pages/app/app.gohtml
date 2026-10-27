@@ -1,17 +1,27 @@
 {{ define "content" }}
 {{ template "devbar" . }}
 <div class="topbar">
-  <span>
+  <span class="topbar-left">
+    <button
+      id="runbook-btn"
+      class="runbook-toggle"
+      type="button"
+      aria-controls="runbook"
+      aria-expanded="false"
+    >Runbook</button>
     <strong>
       ➜ {{ .task.Path }}/{{ .task.Collection }}/{{ .task.Order }} $
     </strong>
   </span>
-  <span>
-    <span id="hint-count">Hints: 0/{{ .hintTotal }}</span> &middot;
-    Connection: <span id="conn" class="live">● live</span>
+  <span class="topbar-status">
+    <span id="hint-count">Hints: 0/{{ .hintTotal }}</span>
+    <span class="topbar-sep" aria-hidden="true">&middot;</span>
+    <span class="conn-label">Connection:</span>
+    <span id="conn" class="live">● live</span>
   </span>
 </div>
 <div class="workbench">
+  <div class="runbook-scrim" data-runbook-close></div>
   {{ template "runbook" . }}
   <div id="terminal" tabindex="0"></div>
 </div>

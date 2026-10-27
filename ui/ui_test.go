@@ -75,10 +75,68 @@ func TestRunbookPartialRenders(t *testing.T) {
 		t.Fatalf("ExecuteTemplate: %v", err)
 	}
 
-	for _, want := range []string{"First Steps", `<code>cd</code>`, `/app/hints/1`, `hx-sync="this:drop"`} {
+	for _, want := range []string{"First Steps", `<code>cd</code>`, `/app/hints/1`, `hx-sync="this:drop"`, `hx-disable="this"`, `id="runbook"`, `class="runbook-close"`, `data-runbook-close`} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("runbook missing %q, got %q", want, b.String())
 		}
+	}
+}
+
+func TestAppPageRunbookToggle(t *testing.T) {
+	if err := ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+
+	p, err := GetPage("pages/app/app.gohtml")
+	if err != nil {
+		t.Fatalf("GetPage: %v", err)
+	}
+
+	var b strings.Builder
+	err = p.ExecuteTemplate(&b, "content", map[string]any{
+		"task":      scenario.Task{ID: "linux-1", Title: "First Steps"},
+		"hintTotal": 0,
+	})
+	if err != nil {
+		t.Fatalf("ExecuteTemplate: %v", err)
+	}
+
+	for _, want := range []string{`id="runbook-btn"`, `aria-controls="runbook"`, `class="runbook-scrim"`} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("app page missing %q, got %q", want, b.String())
+		}
+	}
+}
+
+func TestHintPartialRenders(t *testing.T) {
+	if err := ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+
+	p, err := GetPartial("partials/hint.gohtml")
+	if err != nil {
+		t.Fatalf("GetPartial: %v", err)
+	}
+
+	render := func(t *testing.T, m map[string]any) string {
+		t.Helper()
+		var b strings.Builder
+		if err := p.ExecuteTemplate(&b, "hint", m); err != nil {
+			t.Fatalf("ExecuteTemplate: %v", err)
+		}
+		return b.String()
+	}
+
+	out := render(t, map[string]any{"hint": "look here", "hasNext": true, "next": 2, "shown": 1, "total": 3})
+	for _, want := range []string{`hx-get="/app/hints/2"`, `hx-disable="this"`, "Hints: 1/3"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("hint missing %q, got %q", want, out)
+		}
+	}
+
+	out = render(t, map[string]any{"hint": "last", "hasNext": false, "shown": 3, "total": 3})
+	if !strings.Contains(out, "No more hints.") {
+		t.Errorf("last hint should disable the button, got %q", out)
 	}
 }
 
@@ -101,7 +159,7 @@ func TestVerdictPartialRenders(t *testing.T) {
 	}{
 		{
 			"solved with next", true, "linux-2",
-			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Next scenario", `id="check-btn-next"`, `hx-post="/app/next"`},
+			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Next scenario", `id="check-btn-next"`, `hx-post="/app/next"`, `hx-disable="this"`},
 			nil,
 		},
 		{
@@ -178,7 +236,7 @@ func TestBundledFontLicenses(t *testing.T) {
 	// Every bundled font has its licence text next to it, and the notices name
 	// the font. Keep the list honest when the font set changes.
 	want := map[string]string{
-		"assets/dist/licenses/OFL-JetBrains-Mono.txt":  "SIL OPEN FONT LICENSE",
+		"assets/dist/licenses/OFL-JetBrains-Mono.txt": "SIL OPEN FONT LICENSE",
 		"assets/dist/licenses/THIRD_PARTY_NOTICES.md": "JetBrains Mono",
 	}
 
@@ -220,6 +278,7 @@ func TestRunbookCheckButton(t *testing.T) {
 		`hx-post="/app/check"`,
 		`hx-target="#verdict"`,
 		`hx-sync="this:drop"`,
+		`hx-disable="this"`,
 	} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("runbook missing %q, got %q", want, b.String())
