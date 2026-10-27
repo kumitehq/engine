@@ -16,7 +16,7 @@ func TestMarkdown(t *testing.T) {
 		}
 	}
 
-	// converted html must stay raw — escaping is the template layer's job
+	// converted html must stay raw; escaping is the template layer's job
 	if strings.Contains(out, "&lt;code&gt;") {
 		t.Errorf("markdown output double-escaped: %q", out)
 	}
