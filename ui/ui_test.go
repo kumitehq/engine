@@ -175,19 +175,21 @@ func TestVerdictSolveNote(t *testing.T) {
 }
 
 func TestBundledFontLicenses(t *testing.T) {
-	for _, name := range []string{
-		"assets/dist/licenses/OFL-Fira-Sans.txt",
-		"assets/dist/licenses/OFL-JetBrains-Mono.txt",
-		"assets/dist/licenses/THIRD_PARTY_NOTICES.md",
-	} {
+	// Every bundled font has its licence text next to it, and the notices name
+	// the font. Keep the list honest when the font set changes.
+	want := map[string]string{
+		"assets/dist/licenses/OFL-JetBrains-Mono.txt":  "SIL OPEN FONT LICENSE",
+		"assets/dist/licenses/THIRD_PARTY_NOTICES.md": "JetBrains Mono",
+	}
+
+	for name, marker := range want {
 		b, err := Assets.ReadFile(name)
 		if err != nil {
 			t.Errorf("bundled license missing %s: %v", name, err)
 			continue
 		}
-		if !strings.Contains(string(b), "SIL OPEN FONT LICENSE") &&
-			!strings.Contains(string(b), "Fira Sans") {
-			t.Errorf("bundled license %s has unexpected content", name)
+		if !strings.Contains(string(b), marker) {
+			t.Errorf("bundled license %s does not contain %q", name, marker)
 		}
 	}
 }

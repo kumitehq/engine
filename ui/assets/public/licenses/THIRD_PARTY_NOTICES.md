@@ -10,14 +10,6 @@ The engine source is licensed under the Apache License, Version 2.0. See the rep
 
 The following font files are bundled with the engine and are licensed under the SIL Open Font License, Version 1.1 (OFL-1.1). They are not Apache-2.0.
 
-### Fira Sans
-
-- Files: `ui/assets/src/shared/fonts/fira-sans-latin-400.woff2`, `ui/assets/src/shared/fonts/fira-sans-latin-700.woff2`
-- Copyright: Copyright (c) 2012-2015, The Mozilla Foundation and Telefonica S.A.
-- Source: https://github.com/google/fonts/tree/main/ofl/firasans
-- License: OFL-1.1; full text in `ui/assets/public/licenses/OFL-Fira-Sans.txt`
-- Notes: Latin subset. The OFL has no Reserved Font Name for Fira Sans.
-
 ### JetBrains Mono
 
 - Files: `ui/assets/src/shared/fonts/jetbrains-mono-latin.woff2`

@@ -9,7 +9,7 @@
   justify-content: space-between;
   padding: 0 0.9rem;
   background: var(--panel);
-  border-radius: var(--radius);
+  border-radius: var(--panel-radius);
   color: var(--faint);
   font-size: 0.75rem;
   white-space: nowrap;
@@ -129,7 +129,7 @@ body > .statusbar {
 .runbook {
   flex: 0 0 320px;
   background: var(--panel);
-  border-radius: var(--radius);
+  border-radius: var(--panel-radius);
   padding: 1rem;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -306,7 +306,7 @@ body > .statusbar {
   min-height: 0;
   background: var(--panel);
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--panel-radius);
   padding: 0.75rem;
   overflow: hidden;
 }

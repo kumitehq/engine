@@ -1,20 +1,4 @@
 @font-face {
-  font-family: "Fira Sans";
-  src: url("../fonts/fira-sans-latin-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Fira Sans";
-  src: url("../fonts/fira-sans-latin-700.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
   font-family: "JetBrains Mono";
   src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2");
   font-weight: 100 800;
@@ -22,25 +6,21 @@
   font-display: swap;
 }
 
-/* TokyoNight Night, green-led */
+/* TokyoNight Night, green-led. The engine is one terminal, so mono is the only
+   face. Palette, radii and spacing mirror cloud's base.css; keep them in step. */
 :root {
   --ink: #101218;      /* page base, darker step */
-  --void: #0b0d12;     /* one step below the page base */
   --panel: #16191e;    /* panels + terminal */
-  --raise: #1c212b;    /* raised chrome: title bars, sheet heads */
   --edge: #232839;     /* hairlines and washes */
   --paper: #c0caf5;    /* night fg */
   --faint: #7a86b4;    /* secondary text */
   --accent: #00895a;   /* the one green: fills, terminal output, ok states */
+  --amber: #e0af68;    /* warm counterpoint, used sparingly */
   --alarm: #f7768e;    /* night red: errors only */
-  --sel: #33467c;      /* night bg_visual: selection */
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --sans: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --display: var(--sans); /* one face for now, kept as a hook for a later display swap */
-  --shadow: 0 28px 60px -28px rgba(0, 0, 0, 0.85);
-  --bar-h: 2.25rem;
-  --radius: 8px;
-  --btn-radius: 6px;
+  --bar-h: 2.25rem;    /* engine chrome bar height */
+  --panel-radius: 6px;
+  --btn-radius: 4px;
   --gap: 0.75rem;
 }
 
