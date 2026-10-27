@@ -124,14 +124,9 @@ const handleInputs = (term: Terminal) => {
   });
 };
 
-const loadOrMintToken = (): string => {
-  // Resume token: minted once, stored locally, sent on every connect so
-  // reloads reattach to the same shell.
-  try {
-    const saved = ls.getItem(storageKey);
-    if (saved) return saved;
-  } catch {} // private mode = no resume
-
+const mintToken = (): string => {
+  // Fresh run token: minted locally, stored, and sent on every connect so a
+  // reload reattaches to the same shell.
   const b = new Uint8Array(16);
   crypto.getRandomValues(b);
 
@@ -140,6 +135,15 @@ const loadOrMintToken = (): string => {
     ls.setItem(storageKey, fresh);
   } catch {}
   return fresh;
+};
+
+const loadOrMintToken = (): string => {
+  try {
+    const saved = ls.getItem(storageKey);
+    if (saved) return saved;
+  } catch {} // private mode = no resume
+
+  return mintToken();
 };
 
 const connectSocket = (fit: FitAddon, token: string): WebSocket => {
@@ -154,8 +158,8 @@ const connectSocket = (fit: FitAddon, token: string): WebSocket => {
   return new WebSocket(`${proto}//${location.host}/ws?${params}`);
 };
 
-// restart posts the token, drops the local token, and reloads.
-const restart = (token: string, id: string, endpoint: string, confirmMsg?: string) => {
+// restart posts the current token, drops the local token, and reloads.
+const restart = (token: () => string, id: string, endpoint: string, confirmMsg?: string) => {
   $(id)?.addEventListener("click", async (e: Event) => {
     e.preventDefault();
     if (confirmMsg && !confirm(confirmMsg)) return;
@@ -164,7 +168,7 @@ const restart = (token: string, id: string, endpoint: string, confirmMsg?: strin
       await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token: token() }),
       });
     } catch {}
 
@@ -175,7 +179,7 @@ const restart = (token: string, id: string, endpoint: string, confirmMsg?: strin
   });
 };
 
-const handleReset = (token: string) => {
+const handleReset = (token: () => string) => {
   // Restore: abandon the current session (shell killed, container destroyed,
   // the only way out of a wedged shell) and reload into a clean one for the
   // same scenario. The progress cookie is untouched.
@@ -191,8 +195,11 @@ const handleReset = (token: string) => {
   );
 };
 
-const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket) => {
+const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket, rotate?: () => string) => {
+  let opened = false;
+
   ws.addEventListener("open", () => {
+    opened = true;
     term.reset();
     term.loadAddon(new AttachAddon(ws)); // Load after open; it throws before.
     fit.fit();
@@ -203,23 +210,32 @@ const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket) => {
 
   ws.addEventListener("close", () => {
     setConnectionStr(false);
+
+    // A refused upgrade never opens. The usual cause is a resume token this
+    // server will not accept any more, so take a fresh one once rather than
+    // leaving the terminal dead until someone reloads.
+    if (!opened && rotate) {
+      handleSocket(term, fit, connectSocket(fit, rotate()), undefined);
+      return;
+    }
+
     term.writeln("\r\n[Socket disconnected. Reload to reconnect]");
   });
 
   ws.addEventListener("error", () => {
     setConnectionStr(false);
-    term.writeln("\r\n[Connection error]");
   });
 };
 
-const handleDevJump = (token: string) => {
+const handleDevJump = (token: () => string) => {
   const form = document.querySelector<HTMLFormElement>(".dev-jump");
   if (!form) return;
 
   const input = form.querySelector<HTMLInputElement>("[name=token]");
-  if (input) input.value = token;
+  if (input) input.value = token();
 
   form.querySelector("select[name=to]")?.addEventListener("change", () => {
+    if (input) input.value = token();
     form.requestSubmit();
   });
 };
@@ -229,15 +245,24 @@ const boot = () => {
   if (!io) return;
 
   const { term, fit, el } = io;
-  const token = loadOrMintToken();
-  handleDevJump(token);
-  const ws = connectSocket(fit, token);
+  const state = { token: loadOrMintToken() };
+
+  handleDevJump(() => state.token);
+  handleReset(() => state.token);
 
   setDimensions(fit);
   observeResize(el, fit);
   handleInputs(term);
-  handleReset(token);
-  handleSocket(term, fit, ws);
+
+  const connect = () => {
+    const ws = connectSocket(fit, state.token);
+    handleSocket(term, fit, ws, () => {
+      state.token = mintToken();
+      return state.token;
+    });
+  };
+
+  connect();
 };
 
 boot();
