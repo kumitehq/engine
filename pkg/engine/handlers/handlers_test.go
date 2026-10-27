@@ -440,6 +440,43 @@ func TestAppScenarioFromProgressCookie(t *testing.T) {
 	}
 }
 
+func TestAppFragmentForClient(t *testing.T) {
+	if err := ui.ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+
+	h := testHandler(t)
+
+	t.Run("direct request gets the document", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		h.App(w, httptest.NewRequest(http.MethodGet, "/app", nil))
+
+		if body := w.Body.String(); !strings.Contains(body, "<!DOCTYPE html>") {
+			t.Errorf("direct request should render the document, got %q", body)
+		}
+	})
+
+	t.Run("verified client gets the fragment", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodGet, "/app", nil)
+		r = r.WithContext(context.WithValue(r.Context(), middleware.Key("client"), "web"))
+
+		h.App(w, r)
+		body := w.Body.String()
+
+		for _, banned := range []string{"<!DOCTYPE", "<html", "<head", "<body", "stylesheet"} {
+			if strings.Contains(body, banned) {
+				t.Errorf("fragment must not contain %q, got %q", banned, body)
+			}
+		}
+		for _, want := range []string{`id="terminal"`, `<script type="module" src="/app/assets/`} {
+			if !strings.Contains(body, want) {
+				t.Errorf("fragment missing %q, got %q", want, body)
+			}
+		}
+	})
+}
+
 func TestProgressCookieSecure(t *testing.T) {
 	h := Handler{sealer: utils.NewSealer([]byte("test"))}
 

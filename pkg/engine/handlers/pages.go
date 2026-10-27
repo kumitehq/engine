@@ -26,12 +26,12 @@ func (h Handler) App(w http.ResponseWriter, r *http.Request) {
 		data["current"] = scenarioID
 	}
 
-	render(w, "pages/app/app.gohtml", data)
+	render(w, r, "pages/app/app.gohtml", data)
 }
 
 func (h Handler) NotFound(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(404)
-	render(w, "pages/error.gohtml", m{
+	render(w, r, "pages/error.gohtml", m{
 		"code":    404,
 		"message": http.StatusText(404),
 	})

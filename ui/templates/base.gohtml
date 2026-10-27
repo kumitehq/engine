@@ -16,3 +16,8 @@
   </body>
 </html>
 {{ end }}
+
+{{ define "fragment" }}
+{{ template "content" . }}
+{{ if .script }}<script type="module" src="/app/assets/{{ asset .script }}"></script>{{ end }}
+{{ end }}

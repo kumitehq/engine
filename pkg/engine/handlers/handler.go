@@ -113,7 +113,7 @@ func (h *Handler) Shutdown() {
 	h.manager.KillAll()
 }
 
-func render(w http.ResponseWriter, name string, data m) {
+func render(w http.ResponseWriter, r *http.Request, name string, data m) {
 	data["debug"] = env.IsDevelopment()
 	data["environment"] = env.Environment()
 
@@ -124,7 +124,13 @@ func render(w http.ResponseWriter, name string, data m) {
 		return
 	}
 
-	if err := page.ExecuteTemplate(w, "base", data); err != nil {
+	// A verified client supplies its own document and styles.
+	block := "base"
+	if middleware.ClientFrom(r.Context()) != "" {
+		block = "fragment"
+	}
+
+	if err := page.ExecuteTemplate(w, block, data); err != nil {
 		log.Errorf("render: page: execute: %s", err)
 		http.Error(w, http.StatusText(500), 500)
 	}
