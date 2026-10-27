@@ -12,24 +12,6 @@
   {{ if .script }}<script type="module" src="/app/assets/{{ asset .script }}"></script>{{ end }}
   </head>
   <body>
-    {{ if .debug }}
-    <div class="dev-bar" role="status">
-      <strong title="KE_ENVIRONMENT={{ .environment }}">Devmode</strong>
-      {{ if .levels }}
-      <form class="dev-jump" method="post" action="/app/jump">
-        <input type="hidden" name="token" />
-        <label for="dev-jump-to">jump</label>
-        <select id="dev-jump-to" name="to">
-          {{ range .levels }}
-          <option value="{{ .ID }}"{{ if eq .ID $.current }} selected{{ end }}>
-            {{ .Path }}/{{ .Collection }}/{{ .Order }} &middot; {{ .Title }}
-          </option>
-          {{ end }}
-        </select>
-      </form>
-      {{ end }}
-    </div>
-    {{ end }}
     {{ template "content" . }}
   </body>
 </html>

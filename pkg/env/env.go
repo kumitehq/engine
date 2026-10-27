@@ -9,8 +9,8 @@ import (
 )
 
 var (
-	addr, path, secret, environment, entryScenario string
-	maxPoolSize                                    int
+	addr, path, secret, environment, entryScenario, clientSecret string
+	maxPoolSize                                                  int
 )
 
 func init() { Setup() }
@@ -21,6 +21,7 @@ func Setup() {
 	secret = lookup("KE_SECRET", utils.Secret())
 	environment = strings.TrimSpace(lookup("KE_ENVIRONMENT", "prod"))
 	entryScenario = strings.TrimSpace(lookup("KE_ENTRY_SCENARIO", ""))
+	clientSecret = strings.TrimSpace(lookup("KE_CLIENT_SECRET", ""))
 
 	maxPoolSize = 20
 	if val := lookup("KE_MAX_POOL_SIZE", "20"); val != "" {
@@ -35,6 +36,7 @@ func DataPath() string      { return path }
 func Secret() string        { return secret }
 func Environment() string   { return environment }
 func EntryScenario() string { return entryScenario }
+func ClientSecret() string  { return clientSecret }
 func IsDevelopment() bool   { return environment == "dev" }
 func MaxPoolSize() int      { return maxPoolSize }
 

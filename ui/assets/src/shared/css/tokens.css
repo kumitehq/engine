@@ -7,7 +7,7 @@
 }
 
 /* TokyoNight Night, green-led. The engine is one terminal, so mono is the only
-   face. Palette, radii and spacing mirror cloud's base.css; keep them in step. */
+   face. Palette, radii and spacing mirror the shared theme; keep them in step. */
 :root {
   --ink: #101218;      /* page base, darker step */
   --panel: #16191e;    /* panels + terminal */

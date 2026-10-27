@@ -25,6 +25,7 @@ func newMux(h *handlers.Handler) *Mux {
 		middleware.Heartbeat("/_/healthz"),
 		middleware.Recoverer,
 		middleware.RealIP,
+		middleware.Client(env.ClientSecret()),
 		middleware.RequestLog,
 		middleware.SessionID,
 		middleware.SetSecure,

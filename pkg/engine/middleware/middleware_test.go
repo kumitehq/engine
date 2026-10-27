@@ -2,9 +2,13 @@ package middleware_test
 
 import (
 	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -228,6 +232,185 @@ func TestSetHeader(t *testing.T) {
 
 	if v := w.Header().Get("x-custom"); v != "test-value" {
 		t.Errorf("want x-custom: test-value, got %q", v)
+	}
+}
+
+func signRequest(secret, method, path string, at time.Time) (string, string) {
+	ts := strconv.FormatInt(at.Unix(), 10)
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(method + "\n" + path + "\n" + ts))
+	return ts, hex.EncodeToString(mac.Sum(nil))
+}
+
+func TestClient(t *testing.T) {
+	const secret = "shared-secret"
+
+	t.Run("ignored without a secret", func(t *testing.T) {
+		var got string
+		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			got = middleware.ClientFrom(r.Context())
+		})
+
+		r := httptest.NewRequest("GET", "/app", nil)
+		r.Header.Set(middleware.ClientHeader, "web")
+		middleware.Client("")(next).ServeHTTP(httptest.NewRecorder(), r)
+
+		if got != "" {
+			t.Errorf("client = %q, want empty", got)
+		}
+	})
+
+	t.Run("accepts a signed request", func(t *testing.T) {
+		var got string
+		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			got = middleware.ClientFrom(r.Context())
+		})
+
+		r := httptest.NewRequest("GET", "/app", nil)
+		ts, sig := signRequest(secret, "GET", "/app", time.Now())
+		r.Header.Set(middleware.ClientHeader, "web")
+		r.Header.Set(middleware.TimestampHeader, ts)
+		r.Header.Set(middleware.SignatureHeader, sig)
+
+		w := httptest.NewRecorder()
+		middleware.Client(secret)(next).ServeHTTP(w, r)
+
+		if w.Code != http.StatusOK {
+			t.Errorf("status = %d, want 200", w.Code)
+		}
+		if got != "web" {
+			t.Errorf("client = %q, want web", got)
+		}
+	})
+
+	t.Run("rejects a bad signature", func(t *testing.T) {
+		called := false
+		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			called = true
+		})
+
+		r := httptest.NewRequest("GET", "/app", nil)
+		ts, _ := signRequest(secret, "GET", "/app", time.Now())
+		r.Header.Set(middleware.ClientHeader, "web")
+		r.Header.Set(middleware.TimestampHeader, ts)
+		r.Header.Set(middleware.SignatureHeader, strings.Repeat("0", 64))
+
+		w := httptest.NewRecorder()
+		middleware.Client(secret)(next).ServeHTTP(w, r)
+
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("status = %d, want 401", w.Code)
+		}
+		if called {
+			t.Error("next handler should not be called")
+		}
+	})
+
+	t.Run("rejects a stale timestamp", func(t *testing.T) {
+		called := false
+		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			called = true
+		})
+
+		r := httptest.NewRequest("GET", "/app", nil)
+		ts, sig := signRequest(secret, "GET", "/app", time.Now().Add(-2*time.Minute))
+		r.Header.Set(middleware.ClientHeader, "web")
+		r.Header.Set(middleware.TimestampHeader, ts)
+		r.Header.Set(middleware.SignatureHeader, sig)
+
+		w := httptest.NewRecorder()
+		middleware.Client(secret)(next).ServeHTTP(w, r)
+
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("status = %d, want 401", w.Code)
+		}
+		if called {
+			t.Error("next handler should not be called")
+		}
+	})
+
+	t.Run("rejects a signature for another path", func(t *testing.T) {
+		called := false
+		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			called = true
+		})
+
+		r := httptest.NewRequest("GET", "/app/other", nil)
+		ts, sig := signRequest(secret, "GET", "/app", time.Now())
+		r.Header.Set(middleware.ClientHeader, "web")
+		r.Header.Set(middleware.TimestampHeader, ts)
+		r.Header.Set(middleware.SignatureHeader, sig)
+
+		w := httptest.NewRecorder()
+		middleware.Client(secret)(next).ServeHTTP(w, r)
+
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("status = %d, want 401", w.Code)
+		}
+		if called {
+			t.Error("next handler should not be called")
+		}
+	})
+
+	t.Run("rejects a malformed name", func(t *testing.T) {
+		called := false
+		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			called = true
+		})
+
+		r := httptest.NewRequest("GET", "/app", nil)
+		ts, sig := signRequest(secret, "GET", "/app", time.Now())
+		r.Header.Set(middleware.ClientHeader, "Web Shell")
+		r.Header.Set(middleware.TimestampHeader, ts)
+		r.Header.Set(middleware.SignatureHeader, sig)
+
+		w := httptest.NewRecorder()
+		middleware.Client(secret)(next).ServeHTTP(w, r)
+
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("status = %d, want 401", w.Code)
+		}
+		if called {
+			t.Error("next handler should not be called")
+		}
+	})
+}
+
+func TestRequestLogSuppressedForClient(t *testing.T) {
+	var buf bytes.Buffer
+	l := logger.New("test")
+	l.SetOutput(&buf)
+	middleware.SetLogger(l)
+	defer middleware.SetLogger(logger.New("mw"))
+
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})
+
+	// A direct request must still log.
+	middleware.RequestLog(next).ServeHTTP(httptest.NewRecorder(),
+		httptest.NewRequest("GET", "/app", nil))
+
+	if !strings.Contains(buf.String(), "request") {
+		t.Errorf("plain request should be logged, got %q", buf.String())
+	}
+
+	buf.Reset()
+	ts, sig := signRequest("s", "GET", "/app", time.Now())
+	r := httptest.NewRequest("GET", "/app", nil)
+	r.Header.Set(middleware.ClientHeader, "web")
+	r.Header.Set(middleware.TimestampHeader, ts)
+	r.Header.Set(middleware.SignatureHeader, sig)
+
+	var called bool
+	next = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	})
+	middleware.Client("s")(middleware.RequestLog(next)).ServeHTTP(httptest.NewRecorder(), r)
+
+	if !called {
+		t.Fatal("next handler should be called")
+	}
+	if buf.String() != "" {
+		t.Errorf("verified client should not be access-logged, got %q", buf.String())
 	}
 }
 

@@ -51,6 +51,11 @@ func RequestLog(next http.Handler) http.Handler {
 
 		next.ServeHTTP(cw, r)
 
+		// A verified client is already logged by its front end.
+		if ClientFrom(r.Context()) != "" {
+			return
+		}
+
 		log.Info(
 			"request",
 			"origin", r.RemoteAddr,

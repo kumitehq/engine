@@ -17,6 +17,7 @@ func TestLoadReadsEnv(t *testing.T) {
 	t.Setenv("KE_SECRET", "topsecret")
 	t.Setenv("KE_ENVIRONMENT", "  dev  ")
 	t.Setenv("KE_ENTRY_SCENARIO", "  hello  ")
+	t.Setenv("KE_CLIENT_SECRET", "  shared  ")
 	t.Setenv("KE_MAX_POOL_SIZE", "2")
 
 	Setup()
@@ -35,6 +36,9 @@ func TestLoadReadsEnv(t *testing.T) {
 	}
 	if got := EntryScenario(); got != "hello" {
 		t.Errorf("EntryScenario() = %q, want hello", got)
+	}
+	if got := ClientSecret(); got != "shared" {
+		t.Errorf("ClientSecret() = %q, want shared", got)
 	}
 	if got := MaxPoolSize(); got != 2 {
 		t.Errorf("MaxPoolSize() = %d, want 2", got)
@@ -63,7 +67,8 @@ func TestLoadDefaults(t *testing.T) {
 	for _, k := range []string{
 		"KE_BIND_ADDR", "KE_DATA_PATH",
 		"KE_SECRET", "KE_ENVIRONMENT",
-		"KE_ENTRY_SCENARIO", "KE_MAX_POOL_SIZE",
+		"KE_ENTRY_SCENARIO", "KE_CLIENT_SECRET",
+		"KE_MAX_POOL_SIZE",
 	} {
 		os.Unsetenv(k)
 	}
@@ -84,6 +89,9 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if got := EntryScenario(); got != "" {
 		t.Errorf("EntryScenario() = %q, want empty", got)
+	}
+	if got := ClientSecret(); got != "" {
+		t.Errorf("ClientSecret() = %q, want empty", got)
 	}
 	if got := MaxPoolSize(); got != 20 {
 		t.Errorf("MaxPoolSize() = %d, want 20", got)
