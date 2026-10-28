@@ -95,9 +95,18 @@ func Load(rootDir string) (Scenarios, error) {
 	var scenarios Scenarios
 	lookup = make(map[string]int) // reset for tests
 
-	err := filepath.WalkDir(rootDir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || filepath.Ext(path) != ".yaml" {
+	root, err := filepath.EvalSymlinks(rootDir)
+	if err != nil {
+		return nil, fmt.Errorf("resolve scenarios root %s: %w", rootDir, err)
+	}
+
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
 			return err
+		}
+
+		if d.IsDir() || filepath.Ext(path) != ".yaml" {
+			return nil
 		}
 
 		b, err := os.ReadFile(path)
@@ -123,7 +132,7 @@ func Load(rootDir string) (Scenarios, error) {
 				return fmt.Errorf("duplicate scenario id %q (%s)", s.ID, path)
 			}
 
-			p, collection, err := dirCollection(rootDir, path)
+			p, collection, err := dirCollection(root, path)
 			if err != nil {
 				return err
 			}

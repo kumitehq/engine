@@ -379,3 +379,45 @@ func TestKeyIsCanonicalID(t *testing.T) {
 		t.Errorf("Get(stale) = %v, want ErrNotFound (inner id ignored)", err)
 	}
 }
+
+func TestLoadFollowsSymlinkedRoot(t *testing.T) {
+	realRoot := t.TempDir()
+	writeYAML(t, filepath.Join(realRoot, "scenarios", "alpha", "one"), "a.yaml", `
+alpha-a:
+  title: "A"
+  instructions: "do a"
+  order: 1
+  checks: [{run: [ls]}]
+`)
+	writeYAML(t, filepath.Join(realRoot, "scenarios", "beta", "two"), "b.yaml", `
+beta-b:
+  title: "B"
+  instructions: "do b"
+  order: 1
+  checks: [{run: [ls]}]
+`)
+
+	link := filepath.Join(t.TempDir(), "scenarios")
+	if err := os.Symlink(filepath.Join(realRoot, "scenarios"), link); err != nil {
+		t.Fatalf("symlink: %v", err)
+	}
+
+	s, err := Load(link)
+	if err != nil {
+		t.Fatalf("Load(symlinked root): %v", err)
+	}
+	if len(s) != 2 {
+		t.Fatalf("loaded %d scenarios, want 2", len(s))
+	}
+
+	want := map[string][2]string{
+		"alpha-a": {"alpha", "one"},
+		"beta-b":  {"beta", "two"},
+	}
+	for _, sc := range s {
+		got := want[sc.ID]
+		if sc.Path != got[0] || sc.Collection != got[1] {
+			t.Errorf("%s = %q/%q, want %q/%q", sc.ID, sc.Path, sc.Collection, got[0], got[1])
+		}
+	}
+}
