@@ -6,17 +6,17 @@
   font-display: swap;
 }
 
-/* TokyoNight Night, green-led. The engine is one terminal, so mono is the only
-   face. Palette, radii and spacing mirror the shared theme; keep them in step. */
+/* Warm TokyoNight. The engine is one terminal, so mono is the only face.
+   Palette, radii and spacing mirror the shared theme; keep them in step. */
 :root {
   --ink: #101218;      /* page base, darker step */
   --panel: #16191e;    /* panels + terminal */
   --edge: #232839;     /* hairlines and washes */
-  --paper: #c0caf5;    /* night fg */
-  --faint: #7a86b4;    /* secondary text */
-  --accent: #00895a;   /* the one green: fills, terminal output, ok states */
-  --amber: #e0af68;    /* warm counterpoint, used sparingly */
-  --alarm: #f7768e;    /* night red: errors only */
+  --paper: #c6c9e8;    /* night fg, slightly less blue */
+  --faint: #838aae;    /* secondary text, slightly less blue */
+  --accent: #0a8a5c;   /* warm green: fills, output, ok states */
+  --amber: #f2b96b;    /* warm counterpoint, used sparingly */
+  --alarm: #ff7a7a;    /* warm red: errors only */
   --shadow: 0 28px 60px -28px rgb(0 0 0 / 85%);
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --bar-h: 2.25rem;    /* engine chrome bar height */

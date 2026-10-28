@@ -32,8 +32,8 @@ const initTerminal = () => {
     fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
     theme: {
       background: "#16191e",
-      foreground: "#c0caf5",
-      cursor: "#c0caf5",
+      foreground: "#c6c9e8",
+      cursor: "#c6c9e8",
       selectionBackground: "#33467c",
       black: "#15161e",
       red: "#f7768e",

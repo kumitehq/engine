@@ -269,7 +269,6 @@ body > .statusbar {
 .runbook button.htmx-request:disabled {
   position: relative;
   color: transparent;
-  cursor: progress;
 }
 
 .runbook button.htmx-request::after {
