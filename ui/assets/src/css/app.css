@@ -484,7 +484,7 @@ body > .statusbar {
 /* focused terminal (xterm's hidden textarea has focus) vs browser chrome
    (F6/address bar): border only while the terminal itself is focused */
 #terminal:focus-within {
-  border-color: var(--faint);
+  border-color: var(--accent);
 }
 
 #terminal:focus-visible {
