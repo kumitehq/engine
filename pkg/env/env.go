@@ -37,8 +37,18 @@ func Secret() string        { return secret }
 func Environment() string   { return environment }
 func EntryScenario() string { return entryScenario }
 func SharedSecret() string  { return sharedSecret }
-func IsDevelopment() bool   { return environment == "dev" }
-func MaxPoolSize() int      { return maxPoolSize }
+
+// ProgressSecret returns the key for kumite-progress: the shared secret when
+// configured, otherwise KE_SECRET.
+func ProgressSecret() string {
+	if sharedSecret != "" {
+		return sharedSecret
+	}
+	return secret
+}
+
+func IsDevelopment() bool { return environment == "dev" }
+func MaxPoolSize() int    { return maxPoolSize }
 
 func lookup(name, fallback string) string {
 	if val, ok := os.LookupEnv(name); ok {

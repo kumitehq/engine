@@ -40,6 +40,9 @@ func TestLoadReadsEnv(t *testing.T) {
 	if got := SharedSecret(); got != "shared" {
 		t.Errorf("SharedSecret() = %q, want shared", got)
 	}
+	if got := ProgressSecret(); got != "shared" {
+		t.Errorf("ProgressSecret() = %q, want shared", got)
+	}
 	if got := MaxPoolSize(); got != 2 {
 		t.Errorf("MaxPoolSize() = %d, want 2", got)
 	}
@@ -92,6 +95,9 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if got := SharedSecret(); got != "" {
 		t.Errorf("SharedSecret() = %q, want empty", got)
+	}
+	if got := ProgressSecret(); got != Secret() {
+		t.Errorf("ProgressSecret() = %q, want KE_SECRET fallback", got)
 	}
 	if got := MaxPoolSize(); got != 20 {
 		t.Errorf("MaxPoolSize() = %d, want 20", got)

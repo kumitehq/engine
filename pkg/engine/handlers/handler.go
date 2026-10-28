@@ -56,7 +56,7 @@ func New() *Handler {
 	return &Handler{
 		manager:         session.NewManager(env.MaxPoolSize()),
 		scenarios:       s,
-		sealer:          utils.NewSealer([]byte(env.Secret())),
+		sealer:          utils.NewSealer([]byte(env.ProgressSecret())),
 		entryScenarioID: entryScenarioID,
 	}
 }
