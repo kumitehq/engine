@@ -98,3 +98,27 @@ func TestCleanup(t *testing.T) {
 		}
 	}
 }
+
+func TestLineBufferIgnoresEscapeSequences(t *testing.T) {
+	var b lineBuffer
+
+	// Bracketed paste split across chunks, plus colour and OSC sequences.
+	msgs := []string{
+		"cat fi\x1b[20",
+		"0~le\x1b[20",
+		"1~\r",
+		"echo \x1b[3",
+		"1mred\x1b[0m\r",
+		"printf x\x1b]0;title",
+		"\x07y\r",
+	}
+	var got []string
+	for _, m := range msgs {
+		got = append(got, b.feed([]byte(m))...)
+	}
+
+	want := []string{"cat file", "echo red", "printf xy"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("feed = %q, want %q", got, want)
+	}
+}
