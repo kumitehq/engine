@@ -78,6 +78,11 @@ func validateScenario(s Scenario) error {
 	if len(s.Checks) == 0 {
 		return fmt.Errorf("scenario %q: no checks: a scenario must be gradable", s.ID)
 	}
+	for _, check := range s.Checks {
+		if check.Equals != "" && strings.TrimSpace(check.Equals) != check.Equals {
+			return fmt.Errorf("scenario %q: check equals has surrounding whitespace; use |- for multiline values", s.ID)
+		}
+	}
 
 	seen := make(map[string]struct{}, len(s.Files))
 

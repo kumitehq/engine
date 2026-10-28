@@ -191,3 +191,13 @@ x:
 		t.Error("Load with no checks: got nil error, want error (a scenario must be gradable)")
 	}
 }
+
+func TestValidateScenarioRejectsPaddedEquals(t *testing.T) {
+	s := Scenario{
+		ID:     "padded",
+		Checks: []Check{{Run: []string{"true"}, Equals: "value\n"}},
+	}
+	if err := validateScenario(s); err == nil {
+		t.Error("trailing whitespace in equals must fail validation")
+	}
+}

@@ -79,6 +79,8 @@ checks:
 - `run` is an argv list. It runs directly, not through a shell.
 - Exit code `0` passes, everything else fails the scenario.
 - `equals` is optional. If set, combined output is trimmed and compared exactly.
+  For a multiline value, use `|-` so the YAML block’s trailing newline is not
+  part of the expectation.
 - All checks must pass.
 - Reach for `["sh", "-c", "..."]` only when you need shell features.
 
@@ -122,7 +124,7 @@ broken-config:
 8. Use Reset progress to go back to the first scenario in the track.
 9. Solve it, advance, and confirm the next scenario starts cleanly.
 
-If that works, the scenario is done. The checks are the source of truth; you do not need to store a solution in the YAML.
+If that works, the scenario is done. The checks are the source of truth.
 
 ## Common mistakes
 
