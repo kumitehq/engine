@@ -9,15 +9,15 @@ import (
 )
 
 var (
-	addr, path, secret, environment, entryScenario, sharedSecret string
-	maxPoolSize                                                  int
+	addr, scenariosPath, secret, environment, entryScenario, sharedSecret string
+	maxPoolSize                                                           int
 )
 
 func init() { Setup() }
 
 func Setup() {
 	addr = lookup("KE_BIND_ADDR", "0.0.0.0:8000")
-	path = lookup("KE_DATA_PATH", "var")
+	scenariosPath = lookup("KE_SCENARIOS_PATH", "var/scenarios")
 	secret = lookup("KE_SECRET", utils.Secret())
 	environment = strings.TrimSpace(lookup("KE_ENVIRONMENT", "prod"))
 	entryScenario = strings.TrimSpace(lookup("KE_ENTRY_SCENARIO", ""))
@@ -32,7 +32,7 @@ func Setup() {
 }
 
 func BindAddr() string      { return addr }
-func DataPath() string      { return path }
+func ScenariosPath() string { return scenariosPath }
 func Secret() string        { return secret }
 func Environment() string   { return environment }
 func EntryScenario() string { return entryScenario }

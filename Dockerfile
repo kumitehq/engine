@@ -16,7 +16,7 @@ RUN CGO_ENABLED=0 go build -o builds/kumite -ldflags="-s -w" -trimpath ./cmd/kum
 
 FROM docker.io/alpine:3
 ENV KE_BIND_ADDR=0.0.0.0:8000
-ENV KE_DATA_PATH=/app/var
+ENV KE_SCENARIOS_PATH=/scenarios
 WORKDIR /app
 COPY --from=builder /app/builds/kumite .
 RUN apk add --no-cache docker-cli

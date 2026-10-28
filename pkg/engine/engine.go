@@ -27,7 +27,7 @@ func Start() error {
 
 	log.Debug("config",
 		"env", env.Environment(),
-		"data", env.DataPath(),
+		"scenarios", env.ScenariosPath(),
 		"bind", env.BindAddr(),
 	)
 

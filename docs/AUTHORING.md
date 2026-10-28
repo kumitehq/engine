@@ -4,10 +4,10 @@ A scenario is a YAML entry that describes one terminal task: what the user sees,
 
 ## Mounting a scenario
 
-Set `KE_DATA_PATH` to the parent data directory and put your content under `scenarios/` (the folder name is fixed):
+Set `KE_SCENARIOS_PATH` to the scenario root:
 
 ```text
-<KE_DATA_PATH>/scenarios/<path>/<collection>/*.yaml
+<KE_SCENARIOS_PATH>/<path>/<collection>/*.yaml
 ```
 
 For a local run, that looks like this:
@@ -20,7 +20,7 @@ var/
             └── 010-first-steps.yaml
 ```
 
-With the default container, mount your content at `/app/var/scenarios`. The collection directory is just a label. Use `core`, `extra`, or anything else; the engine does not assign meaning to it. The engine needs at least one scenario. If the mount is missing or empty, it exits at startup with a message that points to this doc.
+With the default container, mount your scenario root at `/scenarios` and point `KE_SCENARIOS_PATH` there. The collection directory is just a label. Use `core`, `extra`, or anything else; the engine does not assign meaning to it. The engine needs at least one scenario. If the mount is missing or empty, it exits at startup with a message that points to this doc.
 
 ## Choose the entry scenario
 

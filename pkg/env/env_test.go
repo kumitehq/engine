@@ -13,7 +13,7 @@ func TestLookupFallback(t *testing.T) {
 
 func TestLoadReadsEnv(t *testing.T) {
 	t.Setenv("KE_BIND_ADDR", "127.0.0.1:9999")
-	t.Setenv("KE_DATA_PATH", "/srv/data")
+	t.Setenv("KE_SCENARIOS_PATH", "/srv/scenarios")
 	t.Setenv("KE_SECRET", "topsecret")
 	t.Setenv("KE_ENVIRONMENT", "  dev  ")
 	t.Setenv("KE_ENTRY_SCENARIO", "  hello  ")
@@ -25,8 +25,8 @@ func TestLoadReadsEnv(t *testing.T) {
 	if got := BindAddr(); got != "127.0.0.1:9999" {
 		t.Errorf("BindAddr() = %q, want 127.0.0.1:9999", got)
 	}
-	if got := DataPath(); got != "/srv/data" {
-		t.Errorf("DataPath() = %q, want /srv/data", got)
+	if got := ScenariosPath(); got != "/srv/scenarios" {
+		t.Errorf("ScenariosPath() = %q, want /srv/scenarios", got)
 	}
 	if got := Secret(); got != "topsecret" {
 		t.Errorf("Secret() = %q, want topsecret", got)
@@ -68,7 +68,7 @@ func TestEnvironmentUnknownIsProd(t *testing.T) {
 // the fallback path, and LookupEnv treats an empty value as set.
 func TestLoadDefaults(t *testing.T) {
 	for _, k := range []string{
-		"KE_BIND_ADDR", "KE_DATA_PATH",
+		"KE_BIND_ADDR", "KE_SCENARIOS_PATH",
 		"KE_SECRET", "KE_ENVIRONMENT",
 		"KE_ENTRY_SCENARIO", "KUMITE_SHARED_SECRET",
 		"KE_MAX_POOL_SIZE",
@@ -81,8 +81,8 @@ func TestLoadDefaults(t *testing.T) {
 	if got := BindAddr(); got != "0.0.0.0:8000" {
 		t.Errorf("BindAddr() = %q, want 0.0.0.0:8000", got)
 	}
-	if got := DataPath(); got != "var" {
-		t.Errorf("DataPath() = %q, want var", got)
+	if got := ScenariosPath(); got != "var/scenarios" {
+		t.Errorf("ScenariosPath() = %q, want var/scenarios", got)
 	}
 	if got := Secret(); len(got) != 64 {
 		t.Errorf("Secret() = %q, want a generated 64-char hex", got)

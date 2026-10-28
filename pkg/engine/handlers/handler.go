@@ -43,7 +43,7 @@ func New() *Handler {
 		log.Fatalf("parse templates: %v", err)
 	}
 
-	s, err := loadScenarios(filepath.Join(env.DataPath(), "scenarios"))
+	s, err := loadScenarios(env.ScenariosPath())
 	if err != nil {
 		log.Fatalf("%s", err)
 	}
