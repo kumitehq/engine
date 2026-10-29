@@ -63,6 +63,33 @@ func TestEnvironmentUnknownIsProd(t *testing.T) {
 	}
 }
 
+// TestEmptySecretFallsBack covers the bug where an explicitly empty
+// KE_SECRET= was treated as a key: the progress cookie would be sealed with
+// nothing. Whitespace counts as empty, and the value must not change between
+// calls, or a seal and the matching unseal would use different keys.
+func TestEmptySecretFallsBack(t *testing.T) {
+	for _, tc := range []struct{ name, value string }{
+		{"empty", ""},
+		{"whitespace", "   "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("KE_SECRET", tc.value)
+			Setup()
+
+			got := Secret()
+			if len(got) != 64 {
+				t.Fatalf("Secret() = %q, want a generated 64-char hex", got)
+			}
+			if Secret() != got {
+				t.Error("Secret() changed between calls")
+			}
+			if ProgressSecret() != got {
+				t.Errorf("ProgressSecret() = %q, want the KE_SECRET fallback", ProgressSecret())
+			}
+		})
+	}
+}
+
 // TestLoadDefaults leaves the process env unset and overwrites the package
 // vars, so it must run last: it cannot use t.Setenv (which restores) to prove
 // the fallback path, and LookupEnv treats an empty value as set.
