@@ -2,7 +2,15 @@ package env
 
 import (
 	"os"
+	"strings"
 	"testing"
+)
+
+// Fixtures for the trimmed, validated paths. Anything shorter than
+// minSecretLen is rejected at Setup.
+const (
+	testSecret = "test-secret-0123456789abcdef0123456789"
+	testShared = "shared-secret-0123456789abcdef012345"
 )
 
 func TestLookupFallback(t *testing.T) {
@@ -14,10 +22,10 @@ func TestLookupFallback(t *testing.T) {
 func TestLoadReadsEnv(t *testing.T) {
 	t.Setenv("KE_BIND_ADDR", "127.0.0.1:9999")
 	t.Setenv("KE_SCENARIOS_PATH", "/srv/scenarios")
-	t.Setenv("KE_SECRET", "topsecret")
+	t.Setenv("KE_SECRET", testSecret)
 	t.Setenv("KE_ENVIRONMENT", "  dev  ")
 	t.Setenv("KE_ENTRY_SCENARIO", "  hello  ")
-	t.Setenv("KUMITE_SHARED_SECRET", "  shared  ")
+	t.Setenv("KUMITE_SHARED_SECRET", "  "+testShared+"  ")
 	t.Setenv("KE_MAX_POOL_SIZE", "2")
 
 	Setup()
@@ -28,8 +36,8 @@ func TestLoadReadsEnv(t *testing.T) {
 	if got := ScenariosPath(); got != "/srv/scenarios" {
 		t.Errorf("ScenariosPath() = %q, want /srv/scenarios", got)
 	}
-	if got := Secret(); got != "topsecret" {
-		t.Errorf("Secret() = %q, want topsecret", got)
+	if got := Secret(); got != testSecret {
+		t.Errorf("Secret() = %q, want the configured value", got)
 	}
 	if got := Environment(); got != "dev" {
 		t.Errorf("Environment() = %q, want dev", got)
@@ -37,11 +45,11 @@ func TestLoadReadsEnv(t *testing.T) {
 	if got := EntryScenario(); got != "hello" {
 		t.Errorf("EntryScenario() = %q, want hello", got)
 	}
-	if got := SharedSecret(); got != "shared" {
-		t.Errorf("SharedSecret() = %q, want shared", got)
+	if got := SharedSecret(); got != testShared {
+		t.Errorf("SharedSecret() = %q, want the trimmed value", got)
 	}
-	if got := ProgressSecret(); got != "shared" {
-		t.Errorf("ProgressSecret() = %q, want shared", got)
+	if got := ProgressSecret(); got != testShared {
+		t.Errorf("ProgressSecret() = %q, want the shared value", got)
 	}
 	if got := MaxPoolSize(); got != 2 {
 		t.Errorf("MaxPoolSize() = %d, want 2", got)
@@ -60,6 +68,26 @@ func TestEnvironmentUnknownIsProd(t *testing.T) {
 
 	if IsDevelopment() {
 		t.Error("IsDevelopment() = true for staging, want false")
+	}
+}
+
+func TestCheckSecret(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		value   string
+		wantErr bool
+	}{
+		{"unset", "", false},
+		{"one char", "a", true},
+		{"below the floor", strings.Repeat("x", minSecretLen-1), true},
+		{"at the floor", strings.Repeat("x", minSecretLen), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := checkSecret("KE_SECRET", tc.value)
+			if (err != nil) != tc.wantErr {
+				t.Errorf("checkSecret(%q) error = %v, wantErr %v", tc.value, err, tc.wantErr)
+			}
+		})
 	}
 }
 

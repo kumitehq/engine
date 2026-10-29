@@ -1,6 +1,8 @@
 package env
 
 import (
+	"fmt"
+	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -8,9 +10,12 @@ import (
 	"github.com/tjblackheart/kumite-engine/pkg/utils"
 )
 
+const minSecretLen = 32
+
 var (
-	addr, scenariosPath, secret, environment, entryScenario, sharedSecret string
-	maxPoolSize                                                           int
+	addr, scenariosPath, secret              string
+	environment, entryScenario, sharedSecret string
+	maxPoolSize                              int
 )
 
 func init() { Setup() }
@@ -27,12 +32,32 @@ func Setup() {
 		secret = utils.Secret()
 	}
 
+	if err := checkSecret("KE_SECRET", secret); err != nil {
+		log.Fatal(err)
+	}
+	if err := checkSecret("KUMITE_SHARED_SECRET", sharedSecret); err != nil {
+		log.Fatal(err)
+	}
+
 	maxPoolSize = 20
 	if val := lookup("KE_MAX_POOL_SIZE", "20"); val != "" {
 		if n, err := strconv.Atoi(val); err == nil {
 			maxPoolSize = max(n, 1)
 		}
 	}
+}
+
+// checkSecret rejects a configured signing key too short to be safe. Empty is
+// allowed: the primary secret falls back to a generated one, and an empty
+// shared secret means unsigned local traffic.
+func checkSecret(name, value string) error {
+	if value == "" {
+		return nil
+	}
+	if len(value) < minSecretLen {
+		return fmt.Errorf("%s must be at least %d characters, or unset it", name, minSecretLen)
+	}
+	return nil
 }
 
 func BindAddr() string      { return addr }
