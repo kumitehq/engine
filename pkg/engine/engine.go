@@ -29,6 +29,7 @@ func Start() error {
 		"env", env.Environment(),
 		"scenarios", env.ScenariosPath(),
 		"bind", env.BindAddr(),
+		"drain", env.DrainGrace(),
 	)
 
 	log.Infof("listening at %s", s.Addr)
@@ -38,7 +39,16 @@ func Start() error {
 		signal.Notify(sigC, syscall.SIGINT, syscall.SIGTERM)
 
 		sig := <-sigC
-		log.Infof("got %v, shutting down", sig)
+		log.Infof("got %v, draining", sig)
+
+		m.Handlers.Drain()
+		log.Infof("draining: sessions=%d grace=%s", m.Handlers.SessionCount(), env.DrainGrace())
+
+		if m.Handlers.WaitIdle(env.DrainGrace()) {
+			log.Infof("drain complete")
+		} else {
+			log.Warnf("drain: grace expired with %d sessions", m.Handlers.SessionCount())
+		}
 
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()

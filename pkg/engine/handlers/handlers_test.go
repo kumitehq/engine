@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tjblackheart/kumite-engine/pkg/engine/middleware"
 	"github.com/tjblackheart/kumite-engine/pkg/session"
@@ -70,6 +71,7 @@ run:
 		scenarios:       s,
 		sealer:          utils.NewSealer([]byte("tower")),
 		entryScenarioID: entryScenarioID,
+		draining:        &drainState{},
 	}
 }
 
@@ -516,5 +518,43 @@ func TestProgressCookieSecure(t *testing.T) {
 				t.Errorf("Secure = %t, want %t", cookie.Secure, tt.want)
 			}
 		})
+	}
+}
+
+func TestReadyz(t *testing.T) {
+	h := testHandler(t)
+
+	rec := httptest.NewRecorder()
+	h.Readyz(rec, httptest.NewRequest(http.MethodGet, "/_/readyz", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("readyz = %d, want 200", rec.Code)
+	}
+
+	h.Drain()
+
+	rec = httptest.NewRecorder()
+	h.Readyz(rec, httptest.NewRequest(http.MethodGet, "/_/readyz", nil))
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("readyz while draining = %d, want 503", rec.Code)
+	}
+}
+
+func TestWSDrainRefusesNewSession(t *testing.T) {
+	h := testHandler(t)
+	h.Drain()
+
+	rec := httptest.NewRecorder()
+	h.WS(rec, httptest.NewRequest(http.MethodGet, "/ws", nil))
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("ws while draining = %d, want 503", rec.Code)
+	}
+}
+
+func TestWaitIdleWithoutSessions(t *testing.T) {
+	h := testHandler(t)
+
+	if !h.WaitIdle(time.Second) {
+		t.Error("WaitIdle = false without sessions")
 	}
 }

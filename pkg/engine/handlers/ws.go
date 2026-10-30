@@ -14,16 +14,23 @@ import (
 
 // WS accepts a websocket connection and proxies it into a container.
 func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
+	// "resume" is the session ID used to reattach the container.
+	sessionID := session.ID(r.URL.Query().Get("resume"))
+	resume := sessionID.IsValid()
+	if !resume {
+		sessionID = session.NewID()
+	}
+
+	// A draining engine only serves reconnects.
+	if !resume && h.Draining() {
+		http.Error(w, "draining", http.StatusServiceUnavailable)
+		return
+	}
+
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		log.Errorf("ws: %v", err)
 		return
-	}
-
-	// "resume" is the session ID used to reattach the container.
-	sessionID := session.ID(r.URL.Query().Get("resume"))
-	if !sessionID.Valid() {
-		sessionID = session.NewID()
 	}
 
 	cols := dim(r, "cols", 80)
@@ -37,6 +44,12 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	log.Debug("ws: connect", "id", sessionID, "scenario", scenarioID, "cols", cols, "rows", rows)
 
 	if h.serveResume(r.Context(), conn, sessionID) {
+		return
+	}
+
+	// A resume that found no session must not start one while draining.
+	if h.Draining() {
+		_ = conn.Close(websocket.StatusTryAgainLater, "draining")
 		return
 	}
 

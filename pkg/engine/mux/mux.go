@@ -32,6 +32,8 @@ func newMux(h *handlers.Handler) *Mux {
 		http.NewCrossOriginProtection().Handler,
 	)
 
+	m.HandleFunc("/_/readyz", h.Readyz, "GET")
+
 	m.HandleFunc("/", h.Root, "GET")
 	m.HandleFunc("/app", h.App, "GET")
 	m.HandleFunc("/app/assets/manifest.json", http.NotFound)

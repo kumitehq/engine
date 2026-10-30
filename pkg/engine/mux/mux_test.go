@@ -27,6 +27,7 @@ func TestEngineRouteTable(t *testing.T) {
 		{"session reset", http.MethodPost, "/app/session/reset", http.StatusBadRequest, ""},
 		{"progress reset", http.MethodPost, "/app/progress/reset", http.StatusBadRequest, ""},
 		{"health is internal", http.MethodGet, "/_/healthz", http.StatusOK, ""},
+		{"ready accepts", http.MethodGet, "/_/readyz", http.StatusOK, ""},
 	}
 
 	for _, tt := range tests {

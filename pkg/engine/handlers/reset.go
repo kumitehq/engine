@@ -17,7 +17,7 @@ func (h Handler) ResetSession(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sessionID := session.ID(body["token"])
-	if !sessionID.Valid() {
+	if !sessionID.IsValid() {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
@@ -41,7 +41,7 @@ func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sessionID := session.ID(body["token"])
-	if !sessionID.Valid() {
+	if !sessionID.IsValid() {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}

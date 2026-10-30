@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"github.com/tjblackheart/kumite-engine/pkg/engine/middleware"
 	"github.com/tjblackheart/kumite-engine/pkg/env"
@@ -26,6 +28,7 @@ type (
 		scenarios       scenario.Scenarios
 		sealer          *utils.ValueSealer
 		entryScenarioID string
+		draining        *drainState
 	}
 
 	result struct {
@@ -58,8 +61,12 @@ func New() *Handler {
 		scenarios:       s,
 		sealer:          utils.NewSealer([]byte(env.ProgressSecret())),
 		entryScenarioID: entryScenarioID,
+		draining:        &drainState{},
 	}
 }
+
+// drainState is shared with the handler's copies.
+type drainState struct{ on atomic.Bool }
 
 // resolveEntryScenario picks the entry scenario for this mount: the configured
 // ID if set, otherwise the alphabetically lowest scenario ID. An invalid
@@ -111,6 +118,49 @@ func noScenariosError(root string) error {
 // Shutdown kills all containers this handler owns.
 func (h *Handler) Shutdown() {
 	h.manager.KillAll()
+}
+
+// Drain stops new sessions. Existing ones keep running.
+func (h *Handler) Drain() {
+	if h.draining != nil {
+		h.draining.on.Store(true)
+	}
+}
+
+// Draining reports whether new sessions are refused.
+func (h Handler) Draining() bool {
+	return h.draining != nil && h.draining.on.Load()
+}
+
+// SessionCount is the number of live sessions.
+func (h Handler) SessionCount() int {
+	if h.manager == nil {
+		return 0
+	}
+	return h.manager.Len()
+}
+
+// WaitIdle blocks until no session remains or max elapses. It reports whether
+// the engine went idle.
+func (h Handler) WaitIdle(max time.Duration) bool {
+	deadline := time.Now().Add(max)
+	for h.SessionCount() > 0 {
+		if !time.Now().Before(deadline) {
+			return false
+		}
+		time.Sleep(time.Second)
+	}
+	return true
+}
+
+// Readyz reports whether new sessions are accepted. Health stays on /_/healthz.
+func (h Handler) Readyz(w http.ResponseWriter, r *http.Request) {
+	if h.Draining() {
+		http.Error(w, "draining", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("content-type", "text/plain")
+	_, _ = w.Write([]byte("."))
 }
 
 func render(w http.ResponseWriter, r *http.Request, name string, data m) {
@@ -181,7 +231,7 @@ func (h Handler) verdict(r *http.Request) (result, int) {
 
 	sessionID := sessionIDFromCtx(r.Context())
 
-	if !sessionID.Valid() {
+	if !sessionID.IsValid() {
 		log.Error("verdict: invalid session id")
 		return result{}, http.StatusBadRequest
 	}

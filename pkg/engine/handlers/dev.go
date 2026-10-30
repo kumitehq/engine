@@ -8,7 +8,7 @@ import (
 // Dev mode only.
 func (h Handler) Jump(w http.ResponseWriter, r *http.Request) {
 	sessionID := sessionIDFromCtx(r.Context())
-	if !sessionID.Valid() {
+	if !sessionID.IsValid() {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}

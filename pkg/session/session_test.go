@@ -18,7 +18,7 @@ func testManager() *Manager {
 func TestID(t *testing.T) {
 	t.Run("NewID", func(t *testing.T) {
 		id := NewID()
-		if !id.Valid() {
+		if !id.IsValid() {
 			t.Errorf("NewID() generated invalid id: %q", id)
 		}
 	})
@@ -38,7 +38,7 @@ func TestID(t *testing.T) {
 
 		for _, tt := range tests {
 			id := ID(tt.id)
-			if got := id.Valid(); got != tt.expected {
+			if got := id.IsValid(); got != tt.expected {
 				t.Errorf("%s.Valid = %v, want %v", tt.id, got, tt.expected)
 			}
 		}

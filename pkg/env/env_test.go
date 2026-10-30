@@ -4,6 +4,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Fixtures for the trimmed, validated paths. Anything shorter than
@@ -115,6 +116,20 @@ func TestEmptySecretFallsBack(t *testing.T) {
 				t.Errorf("ProgressSecret() = %q, want the KE_SECRET fallback", ProgressSecret())
 			}
 		})
+	}
+}
+
+func TestDrainGrace(t *testing.T) {
+	t.Setenv("KE_DRAIN_GRACE", "5m")
+	Setup()
+	if got := DrainGrace(); got != 5*time.Minute {
+		t.Errorf("DrainGrace() = %v, want 5m", got)
+	}
+
+	t.Setenv("KE_DRAIN_GRACE", "nonsense")
+	Setup()
+	if got := DrainGrace(); got != 30*time.Minute {
+		t.Errorf("DrainGrace() = %v, want the 30m default", got)
 	}
 }
 

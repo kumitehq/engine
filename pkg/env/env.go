@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/tjblackheart/kumite-engine/pkg/utils"
 )
@@ -16,6 +17,7 @@ var (
 	addr, scenariosPath, secret              string
 	environment, entryScenario, sharedSecret string
 	maxPoolSize                              int
+	drainGrace                               time.Duration
 )
 
 func init() { Setup() }
@@ -43,6 +45,13 @@ func Setup() {
 	if val := lookup("KE_MAX_POOL_SIZE", "20"); val != "" {
 		if n, err := strconv.Atoi(val); err == nil {
 			maxPoolSize = max(n, 1)
+		}
+	}
+
+	drainGrace = 30 * time.Minute
+	if val := lookup("KE_DRAIN_GRACE", ""); val != "" {
+		if d, err := time.ParseDuration(val); err == nil && d >= 0 {
+			drainGrace = d
 		}
 	}
 }
@@ -78,6 +87,9 @@ func ProgressSecret() string {
 
 func IsDevelopment() bool { return environment == "dev" }
 func MaxPoolSize() int    { return maxPoolSize }
+
+// DrainGrace is how long a draining engine waits for live sessions to end.
+func DrainGrace() time.Duration { return drainGrace }
 
 func lookup(name, fallback string) string {
 	if val, ok := os.LookupEnv(name); ok {

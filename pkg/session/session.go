@@ -30,7 +30,7 @@ func NewID() ID {
 	return ID(fmt.Sprintf("%x", b))
 }
 
-func (id ID) Valid() bool    { return idRx.MatchString(string(id)) }
+func (id ID) IsValid() bool  { return idRx.MatchString(string(id)) }
 func (id ID) String() string { return string(id) }
 
 // GracePeriod is how long a disconnected shell is held for resume before

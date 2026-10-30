@@ -32,6 +32,13 @@ func NewManager(size int) *Manager {
 	return m
 }
 
+// Len is the number of live sessions.
+func (m *Manager) Len() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.sessions)
+}
+
 // Create reserves a container and records a session. The caller starts the
 // shell and registers it with AttachShell; on error, call Done.
 func (m *Manager) Create(id ID) (*Session, error) {
