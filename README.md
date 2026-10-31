@@ -1,78 +1,81 @@
-# kumite-engine
+<h1 align="center">kumite-engine</h1>
 
-## What?
+<p align="center"><em>Kumite (組手, koo-mee-teh) is the sparring side of karate: the practice of testing what you know against a live opponent. This is the engine for that kind of practice in a terminal.</em></p>
 
-A browser-based terminal (all hail [xterm](https://xtermjs.org)) that connects over WebSocket to a Go backend, which manages a pool of Docker containers and proxies the session into one of them. Each session gets its own isolated
-Linux box.
+<p align="center"><a href="https://kumite.dev">Hosted version</a> · <a href="docs/AUTHORING.md">Write a scenario</a></p>
 
-## Why?
+## What this is
 
-This is meant as a playground and sparring partner that lives in your browser. Feed it custom scenarios and run them on live Linux boxes. Each scenario starts from a state you define and is judged by rules you decide. Build mazes to solve as a game or practice the things you always wanted to learn!
+A browser terminal ([xterm](https://xtermjs.org)) talking to a Go backend over WebSocket. The backend keeps a pool of Docker containers and gives every session its own isolated Linux box to run a scenario in. A scenario [is a simple YAML entry](docs/AUTHORING.md) and describes what the box starts with, what the goal is, and how to tell whether you got there. The engine boots it, hands you the terminal and then grades the attempt. 
 
-Most importantly it is the heart of **[kumite.sh](https://kumite.sh)**: your daily terminal sparring partner that gives you curated scenarios for different paths, gradeable interview practise for multiple topics and more. The engine works on its own.
+This repository is the runtime, not the product, so there are no accounts, no content and no scoreboard. You bring a `scenarios` directory, it gives you the playground.
 
-If you like this and want to support the project, create an account at [kumite.sh](https://kumite.sh) or sponsor it via [GitHub Sponsors](https://github.com/sponsors/tjblackheart). Thanks!
+## Hosted
+
+Prefer curated content and grading without running the containers yourself? **[kumite.dev](https://kumite.dev)** is the hosted build: scenarios along different paths, graded practice and interview training. 
+
+Support is available via [GitHub Sponsorship](https://github.com/sponsors/tjblackheart).
 
 ## Quickstart
 
-To build and run this you'll need Go, Docker and Deno.
+You'll need Go, Docker and Deno.
 
 ```bash
-docker build -t tpg/base:latest -f pkg/container/data/Dockerfile.default . # build the base container image
-(cd ui/assets && deno install && deno task build) # build the assets
-mkdir -p builds && go build -o builds/tpg ./cmd/tpg
+just base_image   # the kumite/base image every session runs in
+just build        # assets, then ./builds/kumite
 ```
 
-Or you can just use the recipes defined in the [Justfile](Justfile).
-
-Add at least one scenario under `var/scenarios/<path>/<collection>/`. See [`docs/AUTHORING.md`](docs/AUTHORING.md) for the format, checks, fixtures, and the manual test bar. The scenarios directory must not be empty, the engine will fail at startup and print the path it looked in.
+The engine ships without content. Drop at least one scenario under `var/scenarios/<path>/<collection>/`. If the directory is empty it exits at startup and prints the path it looked in. See [`docs/AUTHORING.md`](docs/AUTHORING.md) for the format description.
 
 ```bash
-./builds/tpg
+./builds/kumite
 ```
 
-Open <http://localhost:8000/app> and start hacking away.
+Then open <http://localhost:8000/app>.
 
-To use a different data directory:
+To serve content from somewhere else:
 
 ```bash
-TP_DATA_PATH=/srv/tpg ./builds/tpg
+KE_SCENARIOS_PATH=/path/to/scenarios ./builds/kumite
 ```
 
-The engine reads `<TP_DATA_PATH>/scenarios` and nothing else.
+The engine reads `<KE_SCENARIOS_PATH>` and nothing else.
+
+## Run it in Docker
+
+The image is the engine only, so it still needs a Docker socket to start session containers:
+
+```bash
+docker build -t kumite/engine .
+docker run --rm -p 8000:8000 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v ./scenarios:/scenarios \
+  kumite/engine
+```
 
 ## Configuration
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TP_BIND_ADDR` | `0.0.0.0:8000` | HTTP listen address |
-| `TP_DATA_PATH` | `var` | Parent directory containing `scenarios/` |
-| `TP_SECRET` | random per start | Progress-cookie signing key; set it to keep progress across restarts |
-| `TP_ENVIRONMENT` | `prod` | Set to `dev` to enable the scenario jump menu and debug logging |
-| `TP_ENTRY_SCENARIO` | alphabetically first ID | Starting scenario ID |
-| `TP_MAX_POOL_SIZE` | 20 | Maximum size of the container pool and parallel sessions |
+| `KE_BIND_ADDR` | `0.0.0.0:8000` | HTTP listen address |
+| `KE_SCENARIOS_PATH` | `var/scenarios` | Scenario root containing `<path>/<collection>/*.yaml` |
+| `KE_SECRET` | random per start | Progress-cookie key. Set it to keep progress across restarts. Needs 32 characters. |
+| `KE_ENVIRONMENT` | `prod` | Set to `dev` to enable the scenario jump menu and debug logging |
+| `KE_ENTRY_SCENARIO` | alphabetically first ID | Starting scenario ID |
+| `KE_MAX_POOL_SIZE` | 20 | Maximum size of the container pool and parallel sessions. Adjust to your hardware. |
+| `KE_DRAIN_GRACE` | `30m` | How long a draining engine waits for live sessions on `SIGTERM`. `/_/readyz` returns 503 while draining. |
 
-## Deployment
+## Self hosting
 
-If you run this behind nginx as reverse proxy, don't forget to add headers to the forwarding:
-
-```nginx
-proxy_http_version 1.1;
-proxy_set_header Upgrade $http_upgrade;
-proxy_set_header Connection "upgrade";
-proxy_set_header Host $host;
-proxy_set_header X-Forwarded-Proto $scheme;
-```
-
-Keep the `Origin` header intact; the engine's cross-origin protection relies on it.
+It runs as one process and holds no state beyond the progress cookie, so a container with a scenarios directory mounted is the whole install. `/_/healthz` is liveness, `/_/readyz` is readiness. On `SIGTERM` the engine stops taking sessions, reports not-ready and gives live drills up to `KE_DRAIN_GRACE` to finish, so a restart does not cut anyone off mid-task. Behind a reverse proxy, allow the WebSocket upgrade and pass `Origin` through unchanged, since the engine checks it. Size `KE_MAX_POOL_SIZE` to the memory you have: every live session keeps a container.
 
 ## Security
 
-Scenarios are trusted input. `setup` runs shell commands inside the session container. Only mount YAML you trust, and do not put secrets in scenario files.
+Scenarios are trusted input. `setup` runs shell commands inside the session container. Only mount YAML you wrote or read, and do not put secrets in scenario files. 
 
-The engine has no accounts or access control. If you expose it beyond localhost, put it behind your own authentication and reverse proxy. Do not expose it directly to the internet.
+The engine has no accounts or access control. If you expose it beyond localhost, put it behind your own authentication and reverse proxy. Do not expose it directly to the internet. 
 
-Terminal containers run with a read-only root filesystem, all capabilities dropped, no network, and memory, CPU, and PID limits. See [`pkg/container/container.go`](pkg/container/container.go).
+Session containers run with `--read-only`, `--cap-drop=ALL`, `--security-opt=no-new-privileges` and `--network=none`, as uid 1001, with 64 MB of memory, a quarter CPU, 128 PIDs and a tmpfs `/workspace`. See [`pkg/container/container.go`](pkg/container/container.go).
 
 ## License
 

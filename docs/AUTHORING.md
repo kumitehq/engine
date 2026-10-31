@@ -1,6 +1,6 @@
 # Authoring a scenario
 
-A scenario is a YAML entry that describes one terminal task: what the user sees, what the container starts with, and how to tell whether the task is done. A file can hold one scenario or several. The engine ships without content. You mount a `scenarios` directory, add the YAML and open `/app`. The engine serves the app at `/app`; `/` redirects there.
+A scenario is a YAML entry that describes one terminal task: what the user sees, what the container starts with, and how to tell whether the task is done. A file can hold one scenario or several. 
 
 ## Mounting a scenario
 
@@ -20,11 +20,11 @@ var/
             └── 010-first-steps.yaml
 ```
 
-With the default container, mount your scenario root at `/scenarios` and point `KE_SCENARIOS_PATH` there. The collection directory is just a label. Use `core`, `extra`, or anything else; the engine does not assign meaning to it. The engine needs at least one scenario. If the mount is missing or empty, it exits at startup with a message that points to this doc.
+With the default container, mount your scenario root at `/scenarios` and point `KE_SCENARIOS_PATH` there. The collection directory is just a label. Use `core`, `extra`, or anything else, the engine does not assign meaning to it. The engine needs at least one scenario. If the mount is missing or empty, it exits at startup with a message that points to this doc.
 
 ## Choose the entry scenario
 
-By default, `/app` starts at the alphabetically first scenario ID. Set `KE_ENTRY_SCENARIO` to a scenario ID when you want a different starting point. The ID must exist in the mount; an unknown ID stops the engine at startup. A signed progress cookie still takes precedence, so returning users resume where they left off.
+By default, `/app` starts at the alphabetically first scenario ID. Set `KE_ENTRY_SCENARIO` to a scenario ID when you want a different starting point. The ID must exist in the mount, an unknown ID stops the engine at startup. A signed progress cookie still takes precedence, so returning users resume where they left off.
 
 ## Write the file
 
@@ -79,7 +79,7 @@ checks:
 - `run` is an argv list. It runs directly, not through a shell.
 - Exit code `0` passes, everything else fails the scenario.
 - `equals` is optional. If set, combined output is trimmed and compared exactly.
-  For a multiline value, use `|-` so the YAML block’s trailing newline is not
+  For a multiline value, use `|-` so the YAML block's trailing newline is not
   part of the expectation.
 - All checks must pass.
 - Reach for `["sh", "-c", "..."]` only when you need shell features.
@@ -107,7 +107,7 @@ broken-config:
 ```
 
 - `files[].path` must be absolute and below `/workspace`.
-- `files[].content` is written over stdin. Keep it as inline text or generate it in `setup:`; no base64 blobs.
+- `files[].content` is written over stdin. Keep it as inline text or generate it in `setup:`, no base64 blobs.
 - `setup` runs after `files:`. It is a shell, and the author is trusted.
 - `$WORKSPACE` and `$SESSION_ID` are substituted before `setup` runs. Everything else is left to the shell.
 - `reset` defaults to `true`, so `/workspace` is wiped before seeding. A scenario that builds on the previous one sets `reset: false`. Setup runs on every entry, so make it idempotent in that case.
@@ -137,7 +137,3 @@ If that works, the scenario is done. The checks are the source of truth.
 - `KE_ENTRY_SCENARIO` names a scenario that is not in the mount.
 
 The loader rejects malformed files, duplicate keys or orders, missing checks, bad fixture paths, and files outside the path/collection layout at startup. A missing setup variable is not a load error: the shell sees an empty value.
-
-## Trust
-
-Checks and setup run commands inside the session container. Only mount YAML you trust, and do not put secrets in scenario files.
