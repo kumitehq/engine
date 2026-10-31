@@ -1,8 +1,8 @@
 <h1 align="center">kumite-engine</h1>
 
-<p align="center"><em>Kumite (組手, koo-mee-teh) is the sparring side of karate: the practice of testing what you know against a live opponent. This is the engine for that kind of practice in a terminal.</em></p>
+<p align="center"><em><strong>Kumite (組手, koo-mee-teh)</strong> is the sparring side of karate: the practice of testing what you know against a live opponent. This is the engine for that kind of practice in a terminal.</em></p>
 
-<p align="center"><a href="https://kumite.dev">Hosted version</a> · <a href="docs/AUTHORING.md">Write a scenario</a></p>
+<p align="center"><a href="https://kumite.dev">Hosted version</a></p>
 
 ## What this is
 
