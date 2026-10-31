@@ -40,7 +40,3 @@ func (h Handler) NotFound(w http.ResponseWriter, r *http.Request) {
 func (h Handler) Assets(w http.ResponseWriter, r *http.Request) {
 	http.ServeFileFS(w, r, ui.Assets, "assets/dist/"+r.PathValue("..."))
 }
-
-func (h Handler) Health(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusOK)
-}

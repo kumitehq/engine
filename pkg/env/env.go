@@ -57,8 +57,7 @@ func Setup() {
 }
 
 // checkSecret rejects a configured signing key too short to be safe. Empty is
-// allowed: the primary secret falls back to a generated one, and an empty
-// shared secret means unsigned local traffic.
+// allowed and falls back to a randomly generated one.
 func checkSecret(name, value string) error {
 	if value == "" {
 		return nil

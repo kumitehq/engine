@@ -20,25 +20,27 @@ type (
 	// Scenario defines one exercise.
 	// ID comes from the YAML map key, so there is one identifier per scenario
 	// and no copy to drift.
-	// TODO: move scenario storage behind an import step.
 	Scenario struct {
-		ID               string   `yaml:"-" json:"id"`
-		Title            string   `yaml:"title" json:"title"`
-		Instructions     string   `yaml:"instructions" json:"instructions"`
-		Hints            []string `yaml:"hints" json:"hints"`
-		RequiredCommands []string `yaml:"required_commands" json:"required_commands"`
-		Checks           []Check  `yaml:"checks" json:"-"`
-		Order            int      `yaml:"order" json:"order"`
+		ID               string   `yaml:"-"`
+		Title            string   `yaml:"title"`
+		Instructions     string   `yaml:"instructions"`
+		Hints            []string `yaml:"hints"`
+		RequiredCommands []string `yaml:"required_commands"`
+		Checks           []Check  `yaml:"checks"`
+		Order            int      `yaml:"order"`
+
 		// Fixtures are server-only and never reach the client. See seed.go.
-		Files []File   `yaml:"files" json:"-"`
-		Setup []string `yaml:"setup" json:"-"`
+		Files []File   `yaml:"files"`
+		Setup []string `yaml:"setup"`
+
 		// Reset wipes /workspace before seeding. Nil means true, so a recycled
 		// container cannot leak files. Set false to build on the previous scenario.
-		Reset *bool `yaml:"reset" json:"-"`
+		Reset *bool `yaml:"reset"`
+
 		// Path and Collection come from the directory layout. Collection is an
 		// opaque grouping label; content decides what it means.
-		Path       string `yaml:"-" json:"path"`
-		Collection string `yaml:"-" json:"collection"`
+		Path       string `yaml:"-"`
+		Collection string `yaml:"-"`
 	}
 
 	// File is a fixture written before the shell starts. Content goes over exec
@@ -53,32 +55,27 @@ type (
 	// Task is the client-facing view of a scenario. It has no checks or
 	// fixtures.
 	Task struct {
-		ID           string `json:"id"`
-		Title        string `json:"title"`
-		Collection   string `json:"collection"`
-		Instructions string `json:"instructions"`
-		Path         string `json:"path"`
-		Order        int    `json:"order"`
+		ID           string
+		Title        string
+		Collection   string
+		Instructions string
+		Path         string
+		Order        int
 	}
 
 	// Summary is the list view: enough to navigate, no solution data.
 	Summary struct {
-		ID         string `json:"id"`
-		Title      string `json:"title"`
-		Collection string `json:"collection"`
-		Path       string `json:"path"`
-		Order      int    `json:"order"`
+		ID         string
+		Title      string
+		Collection string
+		Path       string
+		Order      int
 	}
 
 	// Check is one end-state probe.
 	Check struct {
 		Run    []string `yaml:"run"`
 		Equals string   `yaml:"equals"`
-	}
-
-	// Verdict is the result of a check run.
-	Verdict struct {
-		Valid bool `json:"valid"`
 	}
 )
 

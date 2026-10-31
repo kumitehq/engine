@@ -30,10 +30,6 @@ func Heartbeat(pattern string) func(http.Handler) http.Handler {
 	}
 }
 
-// RealIP trusts X-Real-IP, which the ingress must overwrite. X-Forwarded-For
-// is deliberately ignored: its leftmost value is client-controlled unless the
-// proxy rewrites the header, and a forged value would poison logs and limiter
-// keys.
 func RealIP(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if ip := r.Header.Get("X-Real-IP"); ip != "" {
@@ -51,8 +47,8 @@ func RequestLog(next http.Handler) http.Handler {
 
 		next.ServeHTTP(cw, r)
 
-		// A verified client is already logged by its front end.
-		if ClientFrom(r.Context()) != "" {
+		// A verified client is already logged by its front end
+		if ClientFromCtx(r.Context()) != "" {
 			return
 		}
 
@@ -101,8 +97,7 @@ func SetHeader(key, value string) func(http.Handler) http.Handler {
 	}
 }
 
-// SessionID puts the request's session ID on the context. The wire field is
-// still named token.
+// SessionID puts the request's session ID on the context.
 func SessionID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sessionID := r.FormValue("token")

@@ -19,11 +19,10 @@ const (
 	clientSkew = time.Minute
 )
 
-var clientNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
+var clientRx = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 
 // Client verifies the signed identity a front end puts on forwarded requests.
-// Without a secret the headers are ignored: a public engine must not trust a
-// value any visitor can set.
+// Without a secret the headers are ignored.
 func Client(secret string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -33,8 +32,8 @@ func Client(secret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			if !clientNameRE.MatchString(name) ||
-				!validSignature(secret, r.Method, r.URL.Path,
+			if !clientRx.MatchString(name) ||
+				!isValidSignature(secret, r.Method, r.URL.Path,
 					r.Header.Get(TimestampHeader), r.Header.Get(SignatureHeader)) {
 				log.Warn("client: rejected", "name", name, "path", r.URL.Path)
 				http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
@@ -47,13 +46,13 @@ func Client(secret string) func(http.Handler) http.Handler {
 	}
 }
 
-// ClientFrom reports the verified client name, or "" for a direct request.
-func ClientFrom(ctx context.Context) string {
+// ClientFromCtx returns the verified client name, or "" for a direct request.
+func ClientFromCtx(ctx context.Context) string {
 	name, _ := ctx.Value(Key("client")).(string)
 	return name
 }
 
-func validSignature(secret, method, path, ts, sig string) bool {
+func isValidSignature(secret, method, path, ts, sig string) bool {
 	if ts == "" || len(ts) > 20 || len(sig) > 128 {
 		return false
 	}

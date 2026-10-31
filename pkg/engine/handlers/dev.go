@@ -5,7 +5,7 @@ import (
 )
 
 // Jump gives you a direct path to a scenario of your choice.
-// Dev mode only.
+// Meant to be a debug tool for dev mode.
 func (h Handler) Jump(w http.ResponseWriter, r *http.Request) {
 	sessionID := sessionIDFromCtx(r.Context())
 	if !sessionID.IsValid() {

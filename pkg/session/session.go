@@ -1,8 +1,6 @@
 package session
 
 import (
-	"crypto/rand"
-	"fmt"
 	"os"
 	"os/exec"
 	"regexp"
@@ -15,30 +13,17 @@ import (
 	"github.com/tjblackheart/kumite-engine/pkg/logger"
 )
 
-var (
-	log  = logger.New("session")
-	idRx = regexp.MustCompile(`^[0-9a-f]{32}$`)
-)
-
-// ID is an unguessable 128-bit session id.
-type ID string
-
-// NewID returns a new random session id.
-func NewID() ID {
-	b := make([]byte, 16)
-	rand.Read(b)
-	return ID(fmt.Sprintf("%x", b))
-}
-
-func (id ID) IsValid() bool  { return idRx.MatchString(string(id)) }
-func (id ID) String() string { return string(id) }
-
 // GracePeriod is how long a disconnected shell is held for resume before
 // its container returns to the pool.
 const GracePeriod = 5 * time.Minute
 
 // SweepInterval controls how often expired grace holds are reaped.
 const SweepInterval = 30 * time.Second
+
+var (
+	log  = logger.New("session")
+	idRx = regexp.MustCompile(`^[0-9a-f]{32}$`)
+)
 
 // Session is a terminal session. The shell lives across attachments:
 // disconnect detaches, reconnect reattaches to the same shell.

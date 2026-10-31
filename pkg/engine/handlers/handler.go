@@ -37,6 +37,9 @@ type (
 	}
 
 	m map[string]any
+
+	// drainState is shared with the handler's copies.
+	drainState struct{ on atomic.Bool }
 )
 
 var log = logger.New("handlers")
@@ -64,9 +67,6 @@ func New() *Handler {
 		draining:        &drainState{},
 	}
 }
-
-// drainState is shared with the handler's copies.
-type drainState struct{ on atomic.Bool }
 
 // resolveEntryScenario picks the entry scenario for this mount: the configured
 // ID if set, otherwise the alphabetically lowest scenario ID. An invalid
@@ -127,8 +127,8 @@ func (h *Handler) Drain() {
 	}
 }
 
-// Draining reports whether new sessions are refused.
-func (h Handler) Draining() bool {
+// IsDraining reports whether new sessions are refused.
+func (h Handler) IsDraining() bool {
 	return h.draining != nil && h.draining.on.Load()
 }
 
@@ -155,12 +155,12 @@ func (h Handler) WaitIdle(max time.Duration) bool {
 
 // Readyz reports whether new sessions are accepted. Health stays on /_/healthz.
 func (h Handler) Readyz(w http.ResponseWriter, r *http.Request) {
-	if h.Draining() {
+	if h.IsDraining() {
 		http.Error(w, "draining", http.StatusServiceUnavailable)
 		return
 	}
 	w.Header().Set("content-type", "text/plain")
-	_, _ = w.Write([]byte("."))
+	w.Write([]byte("."))
 }
 
 func render(w http.ResponseWriter, r *http.Request, name string, data m) {
@@ -176,7 +176,7 @@ func render(w http.ResponseWriter, r *http.Request, name string, data m) {
 
 	// A verified client supplies its own document and styles.
 	block := "base"
-	if middleware.ClientFrom(r.Context()) != "" {
+	if middleware.ClientFromCtx(r.Context()) != "" {
 		block = "fragment"
 	}
 

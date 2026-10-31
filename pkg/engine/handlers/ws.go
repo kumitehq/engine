@@ -16,13 +16,14 @@ import (
 func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	// "resume" is the session ID used to reattach the container.
 	sessionID := session.ID(r.URL.Query().Get("resume"))
+
 	resume := sessionID.IsValid()
 	if !resume {
 		sessionID = session.NewID()
 	}
 
 	// A draining engine only serves reconnects.
-	if !resume && h.Draining() {
+	if !resume && h.IsDraining() {
 		http.Error(w, "draining", http.StatusServiceUnavailable)
 		return
 	}
@@ -48,7 +49,7 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// A resume that found no session must not start one while draining.
-	if h.Draining() {
+	if h.IsDraining() {
 		_ = conn.Close(websocket.StatusTryAgainLater, "draining")
 		return
 	}

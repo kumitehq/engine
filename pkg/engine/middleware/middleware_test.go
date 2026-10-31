@@ -248,7 +248,7 @@ func TestClient(t *testing.T) {
 	t.Run("ignored without a secret", func(t *testing.T) {
 		var got string
 		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			got = middleware.ClientFrom(r.Context())
+			got = middleware.ClientFromCtx(r.Context())
 		})
 
 		r := httptest.NewRequest("GET", "/app", nil)
@@ -263,7 +263,7 @@ func TestClient(t *testing.T) {
 	t.Run("accepts a signed request", func(t *testing.T) {
 		var got string
 		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			got = middleware.ClientFrom(r.Context())
+			got = middleware.ClientFromCtx(r.Context())
 		})
 
 		r := httptest.NewRequest("GET", "/app", nil)

@@ -21,8 +21,8 @@ const (
 )
 
 var (
-	log        = logger.New("proxy")
-	charFilter = regexp.MustCompile(`\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))`)
+	log     = logger.New("proxy")
+	charsRx = regexp.MustCompile(`\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))`)
 )
 
 // Proxy tunnels a *exec.Cmd between a host-side PTY and a
@@ -115,7 +115,7 @@ func trimWord(line []byte) []byte {
 }
 
 func cleanup(s string) string {
-	line := charFilter.ReplaceAllString(s, "")
+	line := charsRx.ReplaceAllString(s, "")
 
 	var b strings.Builder
 	for _, r := range line {
