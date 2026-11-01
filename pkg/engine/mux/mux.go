@@ -59,6 +59,11 @@ func newMux(h *handlers.Handler) *Mux {
 		m.HandleFunc("/app/jump", h.Jump, "POST")
 	}
 
+	// Named track entries. Registered after every fixed /app route: flow takes
+	// the first match, so /app/hints/:n and /app/assets/... must keep winning.
+	m.HandleFunc("/app/:path", h.EnterTrack, "GET")
+	m.HandleFunc("/app/:path/:collection", h.EnterTrack, "GET")
+
 	m.HandleFunc("/ws", h.WS)
 	m.NotFound = http.HandlerFunc(h.NotFound)
 

@@ -22,6 +22,25 @@ var/
 
 With the default container, mount your scenario root at `/scenarios` and point `KE_SCENARIOS_PATH` there. The collection directory is just a label. Use `core`, `extra`, or anything else, the engine does not assign meaning to it. The engine needs at least one scenario. If the mount is missing or empty, it exits at startup with a message that points to this doc.
 
+## Naming a track
+
+A track is a directory pair, `<path>/<collection>/`. It may carry `_meta.yaml`:
+
+```yaml
+name: "Git"
+description: "Commits, branches and getting undone without fear."
+order: 3
+listed: true
+```
+
+- `name` and `description` are labels for the track menu. The directory stays
+  the identity, so renaming a track never breaks a link or a sealed cookie.
+- without the file the label is the capitalised path and the track sorts after
+  the ordered ones.
+- `order` places the track in the menu.
+- `listed: false` keeps it out of the menu and refuses `/app/<path>`, for
+  content that should only be reached through an explicit entry.
+
 ## Choose the entry scenario
 
 By default, `/app` starts at the alphabetically first scenario ID. Set `KE_ENTRY_SCENARIO` to a scenario ID when you want a different starting point. The ID must exist in the mount, an unknown ID stops the engine at startup. A signed progress cookie still takes precedence, so returning users resume where they left off.
@@ -59,8 +78,9 @@ The top-level key, `hello-note`, is the scenario's id. Keys must be unique acros
 | `required_commands` | no | Advisory command words; does not gate the verdict |
 | `checks` | yes | End-state probes; at least one is required |
 | `reference` | no | One way to solve it, shown only after the checks pass |
-| `show_reference` | no | Set `false` to keep `reference` hidden, e.g. graded tracks |
+| `show_reference` | no | Set `false` to keep `reference` hidden for a track |
 | `order` | yes | Position within the same path + collection |
+| `cwd` | no | Directory the shell lands in; defaults to `/workspace` |
 | `files` | no | Files written into `/workspace` before the shell starts |
 | `setup` | no | Shell commands run after `files:` |
 | `reset` | no | Wipe `/workspace` first; defaults to `true` |
@@ -127,6 +147,7 @@ broken-config:
 - `files[].content` is written over stdin. Keep it as inline text or generate it in `setup:`, no base64 blobs.
 - `setup` runs after `files:`. It is a shell, and the author is trusted.
 - `$WORKSPACE` and `$SESSION_ID` are substituted before `setup` runs. Everything else is left to the shell.
+- `cwd:` moves the shell when the scenario loads. Create the directory in `files:` or `setup:` first; a missing directory leaves the shell where it was.
 - `reset` defaults to `true`, so `/workspace` is wiped before seeding. A scenario that builds on the previous one sets `reset: false`. Setup runs on every entry, so make it idempotent in that case.
 
 ## Try it

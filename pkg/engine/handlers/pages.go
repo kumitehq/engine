@@ -20,7 +20,13 @@ func (h Handler) App(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := m{"task": sc.Task(), "hintTotal": len(sc.Hints), "script": "app.ts"}
+	data := m{
+		"task":      sc.Task(),
+		"hintTotal": len(sc.Hints),
+		"script":    "app.ts",
+		"tracks":    h.scenarios.Tracks(),
+		"trackName": sc.TrackName,
+	}
 	if env.IsDevelopment() {
 		data["levels"] = h.scenarios.Summaries()
 		data["current"] = scenarioID

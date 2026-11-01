@@ -9,6 +9,18 @@
       aria-controls="runbook"
       aria-expanded="false"
     >Runbook</button>
+    <details class="tracks">
+      <summary><span class="tracks-icon" aria-hidden="true">☰</span>{{ .trackName }}</summary>
+      <nav aria-label="Tracks">
+        {{ range .tracks }}
+        <a href="/app/{{ .Path }}/{{ .Collection }}"
+          {{- if and (eq .Path $.task.Path) (eq .Collection $.task.Collection) }} class="active" aria-current="true"{{ end }}>
+          <span class="tracks-name">{{ .Name }}</span>
+          <span class="tracks-count">{{ .Count }} task{{ if ne .Count 1 }}s{{ end }}</span>
+        </a>
+        {{ end }}
+      </nav>
+    </details>
     <strong>
       ➜ {{ .task.Path }}/{{ .task.Collection }}/{{ .task.Order }} $
     </strong>

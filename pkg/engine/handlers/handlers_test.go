@@ -301,8 +301,92 @@ func TestVerdictShowsReferenceOnlyWhenSolved(t *testing.T) {
 	}
 
 	hidden := render(m{"valid": true})
+	if got := strings.Count(solved, `class="verdict-ref"`); got != 1 {
+		t.Errorf("reference should be one code block, got %d", got)
+	}
+
 	if strings.Contains(hidden, "Our reference") {
 		t.Errorf("a scenario without a reference must not render the block: %s", hidden)
+	}
+}
+
+func TestAppShowsTrackMenu(t *testing.T) {
+	if err := ui.ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+	h := testHandler(t)
+
+	w := httptest.NewRecorder()
+	h.App(w, httptest.NewRequest(http.MethodGet, "/app", nil))
+
+	body := w.Body.String()
+	for _, want := range []string{
+		`href="/app/linux/free"`,
+		`href="/app/docker/free"`,
+		">Linux<",
+		">Docker<",
+		"tasks",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("app page missing %q", want)
+		}
+	}
+	if !strings.Contains(body, `class="active" aria-current="true"`) {
+		t.Error("the current track should be marked active")
+	}
+}
+
+func TestEnterTrack(t *testing.T) {
+	if err := ui.ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+	h := testHandler(t)
+
+	enter := func(trackPath, collection string) (*httptest.ResponseRecorder, string) {
+		t.Helper()
+		r := httptest.NewRequest(http.MethodGet, "/app/"+trackPath+"/"+collection, nil)
+		r.SetPathValue("path", trackPath)
+		r.SetPathValue("collection", collection)
+		w := httptest.NewRecorder()
+		h.EnterTrack(w, r)
+
+		var got string
+		for _, c := range w.Result().Cookies() {
+			if c.Name != "kumite-progress" {
+				continue
+			}
+			id, ok := h.sealer.Unseal(c.Value)
+			if !ok {
+				t.Fatalf("cookie %q is not a valid seal", c.Value)
+			}
+			got = id
+		}
+		return w, got
+	}
+
+	for _, tc := range []struct{ path, collection, want string }{
+		{"linux", "free", "first"},
+		{"linux", "", "first"},
+		{"docker", "free", "run"},
+	} {
+		w, id := enter(tc.path, tc.collection)
+		if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/app" {
+			t.Errorf("%s/%s = %d %q, want 303 /app",
+				tc.path, tc.collection, w.Code, w.Header().Get("Location"))
+		}
+		if id != tc.want {
+			t.Errorf("%s/%s sealed %q, want %q", tc.path, tc.collection, id, tc.want)
+		}
+	}
+
+	for _, tc := range []struct{ path, collection string }{
+		{"nope", "free"},
+		{"linux", "nope"},
+	} {
+		w, _ := enter(tc.path, tc.collection)
+		if w.Code != http.StatusNotFound {
+			t.Errorf("%s/%s = %d, want 404", tc.path, tc.collection, w.Code)
+		}
 	}
 }
 

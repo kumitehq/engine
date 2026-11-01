@@ -20,6 +20,10 @@ const (
 // fixtureRoots: the root FS is read-only, so reject other paths at load.
 var fixtureRoots = []string{workspaceDir}
 
+// cwdMarker is a one-shot hint for the live shell: where the next prompt
+// should stand. See the PROMPT_COMMAND in the base image.
+const cwdMarker = workspaceDir + "/.kumite-cwd"
+
 // ShouldReset defaults to true: a pooled container must not leak files.
 func (s Scenario) ShouldReset() bool {
 	return s.Reset == nil || *s.Reset
@@ -72,6 +76,17 @@ func (s Scenario) Apply(c *container.Container, sessionID string) error {
 		if _, err := run(cmd, nil); err != nil {
 			return fmt.Errorf("seed %q: setup %q: %w", s.ID, step, err)
 		}
+	}
+
+	// The shell outlives a scenario, so it needs to be told where to stand.
+	// PROMPT_COMMAND in the session shell reads this once and removes it.
+	target := s.Cwd
+	if target == "" {
+		target = workspaceDir
+	}
+	cmd := c.ExecNoninteractive("sh", "-c", `cat > "$1"`, "sh", cwdMarker)
+	if _, err := run(cmd, strings.NewReader(target+"\n")); err != nil {
+		return fmt.Errorf("seed %q: write cwd marker: %w", s.ID, err)
 	}
 
 	log.Debugf("seed %s: done", s.ID)

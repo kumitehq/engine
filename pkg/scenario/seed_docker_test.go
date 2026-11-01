@@ -141,3 +141,28 @@ func TestValidateSolutionOnSeededContainer(t *testing.T) {
 		t.Error("ValidateSolution = true when stderr polluted the output, want false")
 	}
 }
+
+func TestApplyWritesCwdMarker(t *testing.T) {
+	c := newTestContainer(t)
+
+	withCwd := Scenario{
+		ID:    "with-cwd",
+		Cwd:   workspaceDir + "/app",
+		Setup: []string{"mkdir -p $WORKSPACE/app"},
+	}
+	if err := withCwd.Apply(c, "s1"); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	if got := mustExec(t, c, "cat", cwdMarker); got != workspaceDir+"/app\n" {
+		t.Errorf("cwd marker = %q", got)
+	}
+
+	// The marker is one-shot for the shell, but seeding must always rewrite it.
+	plain := Scenario{ID: "plain"}
+	if err := plain.Apply(c, "s2"); err != nil {
+		t.Fatalf("apply plain: %v", err)
+	}
+	if got := mustExec(t, c, "cat", cwdMarker); got != workspaceDir+"\n" {
+		t.Errorf("default cwd marker = %q", got)
+	}
+}

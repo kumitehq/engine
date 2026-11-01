@@ -11,7 +11,7 @@
     {{ if .reference }}
     <div class="verdict-note">
       Our reference:
-      {{ range .reference }}<pre class="verdict-ref">{{ . }}</pre>{{ end }}
+      <pre class="verdict-ref">{{ join .reference "\n" }}</pre>
     </div>
     {{ end }}
   </div>

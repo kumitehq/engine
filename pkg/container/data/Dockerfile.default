@@ -25,6 +25,12 @@ RUN cat > /etc/kumite-bashrc <<'EOF'
   # by the server from the browser dimensions; docker exec -t defaults to
   # 80x24, which corrupts long-line display when xterm is wider)
   if [ -n "$KE_COLS" ]; then stty cols "$KE_COLS" rows "${KE_ROWS:-24}" 2>/dev/null; fi
+
+  # Seeding a new scenario wipes /workspace, which can delete the directory the
+  # shell is sitting in. The engine leaves a one-shot target so the prompt lands
+  # where the scenario starts; after that, compare inodes rather than paths,
+  # because setup can recreate a path the shell no longer sits on.
+  PROMPT_COMMAND='if [ -f /workspace/.kumite-cwd ]; then t=$(cat /workspace/.kumite-cwd); rm -f /workspace/.kumite-cwd; case "$t" in /workspace|/workspace/*) cd "$t" 2>/dev/null;; esac; fi; [ "$PWD" -ef . ] || cd /workspace'
 EOF
 
 RUN if [ -f /usr/bin/man.REAL ]; then mv /usr/bin/man.REAL /usr/bin/man; fi && \

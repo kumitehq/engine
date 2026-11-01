@@ -439,3 +439,79 @@ func TestShouldShowReference(t *testing.T) {
 		}
 	}
 }
+
+func TestTrackMetadata(t *testing.T) {
+	root := t.TempDir()
+
+	writeYAML(t, filepath.Join(root, "linux", "free"), "_meta.yaml", `
+name: "Linux basics"
+description: "files and pipes"
+order: 2
+`)
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", `
+linux-1:
+  title: "One"
+  instructions: "do a"
+  order: 1
+  checks: [{run: [ls]}]
+`)
+	writeYAML(t, filepath.Join(root, "docker", "free"), "_meta.yaml", `
+name: "Docker"
+listed: false
+`)
+	writeYAML(t, filepath.Join(root, "docker", "free"), "a.yaml", `
+docker-1:
+  title: "Run"
+  instructions: "do c"
+  order: 1
+  checks: [{run: [ls]}]
+`)
+	// no _meta.yaml: the label falls back to the path
+	writeYAML(t, filepath.Join(root, "text", "free"), "a.yaml", `
+text-1:
+  title: "Grep"
+  instructions: "do d"
+  order: 1
+  checks: [{run: [ls]}]
+`)
+
+	scenarios, err := Load(root)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+
+	linux, err := scenarios.Get("linux-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if linux.TrackName != "Linux basics" || linux.TrackDescription != "files and pipes" || linux.TrackOrder != 2 {
+		t.Errorf("linux metadata = %q/%q/%d", linux.TrackName, linux.TrackDescription, linux.TrackOrder)
+	}
+
+	docker, err := scenarios.Get("docker-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if docker.TrackListed {
+		t.Error("docker should not be listed")
+	}
+
+	text, err := scenarios.Get("text-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text.TrackName != "Text" {
+		t.Errorf("fallback label = %q, want Text", text.TrackName)
+	}
+
+	tracks := scenarios.Tracks()
+	if len(tracks) != 2 {
+		t.Fatalf("tracks = %d, want 2 (hidden excluded)", len(tracks))
+	}
+	if tracks[0].Name != "Linux basics" || tracks[0].Count != 1 {
+		t.Errorf("first track = %+v", tracks[0])
+	}
+	if tracks[1].Name != "Text" {
+		t.Errorf("second track = %+v", tracks[1])
+	}
+}
