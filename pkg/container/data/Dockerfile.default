@@ -3,7 +3,7 @@ FROM ubuntu:26.04
 
 RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes && \
   apt-get update && apt-get install -y --no-install-recommends \
-  man-db manpages manpages-posix \
+  man-db manpages manpages-posix git \
   grep sed gawk vim less net-tools procps iproute2 findutils jq && \
   rm -rf /var/lib/apt/lists/* && \
   useradd -m -u 1001 -s /bin/bash kumite && \
@@ -32,6 +32,12 @@ RUN if [ -f /usr/bin/man.REAL ]; then mv /usr/bin/man.REAL /usr/bin/man; fi && \
   bash bash-completion grep sed gawk findutils procps && \
   rm -rf /var/lib/apt/lists/* && \
   mandb -q
+
+# A commit should not fail because the sandbox has no identity. System-wide, so
+# every session starts able to commit; drills never have to configure git first.
+RUN git config --system user.name "Kumite" && \
+  git config --system user.email "you@kumite.dev" && \
+  git config --system init.defaultBranch main
 
 WORKDIR /workspace
 USER kumite
