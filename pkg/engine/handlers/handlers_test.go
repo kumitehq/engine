@@ -274,6 +274,38 @@ func TestCheckTaskPartial(t *testing.T) {
 	}
 }
 
+func TestVerdictShowsReferenceOnlyWhenSolved(t *testing.T) {
+	if err := ui.ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+
+	render := func(data m) string {
+		w := httptest.NewRecorder()
+		renderPartial(w, "partials/verdict.gohtml", data)
+		if w.Code != http.StatusOK {
+			t.Fatalf("render verdict = %d", w.Code)
+		}
+		return w.Body.String()
+	}
+
+	solved := render(m{"valid": true, "reference": []string{"echo one", "echo two"}})
+	for _, want := range []string{"Our reference", "echo one", "echo two"} {
+		if !strings.Contains(solved, want) {
+			t.Errorf("solved verdict missing %q: %s", want, solved)
+		}
+	}
+
+	open := render(m{"valid": false, "reference": []string{"echo one"}})
+	if strings.Contains(open, "Our reference") || strings.Contains(open, "echo one") {
+		t.Errorf("an open verdict must not reveal the reference: %s", open)
+	}
+
+	hidden := render(m{"valid": true})
+	if strings.Contains(hidden, "Our reference") {
+		t.Errorf("a scenario without a reference must not render the block: %s", hidden)
+	}
+}
+
 func TestResetProgress(t *testing.T) {
 	h := testHandler(t)
 	sealer := utils.NewSealer([]byte("tower"))

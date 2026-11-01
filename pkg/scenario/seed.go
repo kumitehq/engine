@@ -25,6 +25,12 @@ func (s Scenario) ShouldReset() bool {
 	return s.Reset == nil || *s.Reset
 }
 
+// ShouldShowReference defaults to true, so a solved drill can teach one route
+// through it. Graded content opts out with show_reference: false.
+func (s Scenario) ShouldShowReference() bool {
+	return s.ShowReference == nil || *s.ShowReference
+}
+
 // Apply wipes and seeds the container. reset: false keeps existing files.
 // sessionID fills $SESSION_ID for setup commands.
 func (s Scenario) Apply(c *container.Container, sessionID string) error {

@@ -70,8 +70,9 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 	}
 
 	renderPartial(w, "partials/verdict.gohtml", m{
-		"valid":   result.solved,
-		"missing": result.missing,
-		"nextID":  nextScenarioID,
+		"valid":     result.solved,
+		"missing":   result.missing,
+		"reference": result.reference,
+		"nextID":    nextScenarioID,
 	})
 }

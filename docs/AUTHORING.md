@@ -58,6 +58,8 @@ The top-level key, `hello-note`, is the scenario's id. Keys must be unique acros
 | `hints` | no | Ordered hints, revealed one at a time |
 | `required_commands` | no | Advisory command words; does not gate the verdict |
 | `checks` | yes | End-state probes; at least one is required |
+| `reference` | no | One way to solve it, shown only after the checks pass |
+| `show_reference` | no | Set `false` to keep `reference` hidden, e.g. graded tracks |
 | `order` | yes | Position within the same path + collection |
 | `files` | no | Files written into `/workspace` before the shell starts |
 | `setup` | no | Shell commands run after `files:` |
@@ -85,6 +87,21 @@ checks:
 - Reach for `["sh", "-c", "..."]` only when you need shell features.
 
 `required_commands` is separate and advisory only. The engine looks for the command word in what the user typed, ignoring paths and flags, and adds a note when a command was skipped. It never decides the verdict; `checks` does.
+
+## Reference solution
+
+`reference:` is a list of shell commands that reach the goal. It is a teaching
+aid, not the verdict: the engine keeps it server-side and renders it only after
+`checks` pass. Content CI runs the same list against a fresh container, so a
+broken reference fails the gate.
+
+```yaml
+  reference:
+    - "grep ERROR /workspace/app.log > /workspace/errors.txt"
+```
+
+Graded tracks set `show_reference: false`: the reference still runs in CI, but a
+solver never sees it.
 
 ## Starting state
 

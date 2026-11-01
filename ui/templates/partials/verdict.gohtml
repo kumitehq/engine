@@ -8,6 +8,12 @@
       but you got there another way.
     </div>
     {{ end }}
+    {{ if .reference }}
+    <div class="verdict-note">
+      Our reference:
+      {{ range .reference }}<pre class="verdict-ref">{{ . }}</pre>{{ end }}
+    </div>
+    {{ end }}
   </div>
   <div id="check-container" hx-swap-oob="true">
     {{ if .nextID }}

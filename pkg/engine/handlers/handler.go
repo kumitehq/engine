@@ -32,8 +32,9 @@ type (
 	}
 
 	result struct {
-		solved  bool
-		missing []string
+		solved    bool
+		missing   []string
+		reference []string
 	}
 
 	m map[string]any
@@ -247,6 +248,9 @@ func (h Handler) verdict(r *http.Request) (result, int) {
 	}
 
 	res := result{solved: true, missing: s.MissingCommands(sess.Lines())}
+	if s.ShouldShowReference() {
+		res.reference = s.Reference
+	}
 	if len(res.missing) > 0 {
 		log.Debug("verdict", "id", s.ID, "missing", res.missing)
 	}

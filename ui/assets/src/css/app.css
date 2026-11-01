@@ -451,6 +451,18 @@ body > .statusbar {
   border-left-color: var(--accent);
 }
 
+.verdict-ref {
+  margin: 0.35rem 0 0;
+  padding: 0.4rem 0.55rem;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--btn-radius);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.85em;
+  white-space: pre-wrap;
+}
+
 .verdict-note {
   margin-top: 0.25rem;
   color: var(--faint);

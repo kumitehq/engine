@@ -421,3 +421,21 @@ beta-b:
 		}
 	}
 }
+
+func TestShouldShowReference(t *testing.T) {
+	yes, no := true, false
+	for _, tc := range []struct {
+		name string
+		flag *bool
+		want bool
+	}{
+		{"default", nil, true},
+		{"explicit yes", &yes, true},
+		{"graded content opts out", &no, false},
+	} {
+		s := Scenario{ShowReference: tc.flag}
+		if got := s.ShouldShowReference(); got != tc.want {
+			t.Errorf("%s: got %t, want %t", tc.name, got, tc.want)
+		}
+	}
+}

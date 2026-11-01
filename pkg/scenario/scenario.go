@@ -33,6 +33,14 @@ type (
 		Files []File   `yaml:"files"`
 		Setup []string `yaml:"setup"`
 
+		// Reference is one way to the goal. It stays server-side and is only
+		// rendered after the checks pass, so it cannot leak early.
+		Reference []string `yaml:"reference"`
+
+		// ShowReference lets graded content keep the reference hidden. Nil
+		// means true.
+		ShowReference *bool `yaml:"show_reference"`
+
 		// Reset wipes /workspace before seeding. Nil means true, so a recycled
 		// container cannot leak files. Set false to build on the previous scenario.
 		Reset *bool `yaml:"reset"`
