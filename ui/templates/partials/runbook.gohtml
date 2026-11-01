@@ -12,6 +12,10 @@
   <h3> {{ .task.Title }} </h3>
 
   <div> {{ md .task.Instructions }} </div>
+  <p class="tip">
+    Stuck on a command? <code>--help</code> gives the short version,
+    <code>man &lt;command&gt;</code> the full page.
+  </p>
   <hr />
 
   <ul class="hints" id="hints"></ul>

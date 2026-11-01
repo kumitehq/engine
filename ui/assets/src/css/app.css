@@ -419,6 +419,18 @@ body > .statusbar {
   font-size: 0.75rem;
 }
 
+/* One constant piece of help under the instructions: the manual is installed. */
+.runbook .tip {
+  margin: 0.75rem 0 0;
+  color: var(--faint);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.runbook .tip code {
+  color: var(--paper);
+}
+
 #verdict {
   margin-top: 0.75rem;
 }
