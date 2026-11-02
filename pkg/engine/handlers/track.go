@@ -97,3 +97,17 @@ func (h Handler) trackPosition(id string) (position, total int) {
 
 	return 0, len(list)
 }
+
+// nextTrack returns the declared follow-up's label and entry URL.
+func (h Handler) nextTrack(id string) (name, href string) {
+	s, err := h.scenarios.Get(id)
+	if err != nil || s.TrackNext == "" {
+		return "", ""
+	}
+	for _, t := range h.scenarios.Tracks() {
+		if t.Path == s.TrackNext || t.Path+"/"+t.Collection == s.TrackNext {
+			return t.Name, "/app/" + t.Path + "/" + t.Collection
+		}
+	}
+	return "", ""
+}

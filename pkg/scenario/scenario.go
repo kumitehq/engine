@@ -61,6 +61,7 @@ type (
 		TrackOrder       int    `yaml:"-"`
 		TrackHasOrder    bool   `yaml:"-"`
 		TrackListed      bool   `yaml:"-"`
+		TrackNext        string `yaml:"-"`
 	}
 
 	// Track is the optional _meta.yaml a track directory may carry.
@@ -72,6 +73,8 @@ type (
 		// Listed false keeps a track out of the menu and the entry route.
 		// Nil means true, so older content stays visible.
 		Listed *bool `yaml:"listed"`
+		// Next is the follow-up track, "path" or "path/collection".
+		Next string `yaml:"next"`
 	}
 
 	// TrackInfo is one track as the UI needs it: where to link, what to call it.
@@ -228,6 +231,13 @@ func Load(rootDir string) (Scenarios, error) {
 		if t.Order != nil {
 			s.TrackOrder, s.TrackHasOrder = *t.Order, true
 		}
+		s.TrackNext = t.Next
+	}
+
+	for i := range scenarios {
+		if n := scenarios[i].TrackNext; n != "" && !trackExists(scenarios, n) {
+			return nil, fmt.Errorf("scenario %q: next track %q does not exist", scenarios[i].ID, n)
+		}
 	}
 
 	if err := checkOrder(scenarios); err != nil {
@@ -287,6 +297,21 @@ func (s Scenarios) Tracks() []TrackInfo {
 		return out[i].Path < out[j].Path
 	})
 	return out
+}
+
+// trackExists reports whether spec ("path" or "path/collection") names a
+// listed track.
+func trackExists(s Scenarios, spec string) bool {
+	for i := range s {
+		sc := &s[i]
+		if !sc.TrackListed {
+			continue
+		}
+		if sc.Path == spec || sc.Path+"/"+sc.Collection == spec {
+			return true
+		}
+	}
+	return false
 }
 
 // titleCase is the fallback label for a track without _track.yaml.

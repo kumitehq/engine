@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -447,6 +448,7 @@ func TestTrackMetadata(t *testing.T) {
 name: "Linux basics"
 description: "files and pipes"
 order: 2
+next: text/free
 `)
 	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", `
 linux-1:
@@ -486,6 +488,9 @@ text-1:
 	}
 	if linux.TrackName != "Linux basics" || linux.TrackDescription != "files and pipes" || linux.TrackOrder != 2 {
 		t.Errorf("linux metadata = %q/%q/%d", linux.TrackName, linux.TrackDescription, linux.TrackOrder)
+	}
+	if linux.TrackNext != "text/free" {
+		t.Errorf("linux next = %q, want text/free", linux.TrackNext)
 	}
 
 	docker, err := scenarios.Get("docker-1")
@@ -528,5 +533,22 @@ func TestFirstByIDSkipsUnlisted(t *testing.T) {
 	other := Scenario{ID: "bbb-hidden", TrackListed: false}
 	if got := (Scenarios{other, hidden}).FirstByID(); got == nil || got.ID != hidden.ID {
 		t.Errorf("fallback first = %v, want aaa-hidden", got)
+	}
+}
+
+func TestNextTrackMustExist(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "free"), "_meta.yaml", "next: nope/free\n")
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", `
+linux-1:
+  title: "One"
+  instructions: "do a"
+  order: 1
+  checks: [{run: [ls]}]
+`)
+
+	_, err := Load(root)
+	if err == nil || !strings.Contains(err.Error(), "next track") {
+		t.Fatalf("load = %v, want a dangling-next error", err)
 	}
 }

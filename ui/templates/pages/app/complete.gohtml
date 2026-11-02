@@ -4,7 +4,12 @@
     <p class="complete-kicker">Track complete</p>
     <h1>{{ if .trackName }}{{ .trackName }}{{ else }}Every task{{ end }}</h1>
     <p class="complete-count">{{ .trackTotal }} task{{ if ne .trackTotal 1 }}s{{ end }}, all green.</p>
-    <a class="btn" href="/app/random">Give me a task</a>
+    {{ if .nextHref }}
+    <a class="btn" href="{{ .nextHref }}">Continue with {{ .nextName }}</a>
+    <a class="complete-back" href="/app/random">Random task</a>
+    {{ else }}
+    <a class="btn" href="/app/random">Random task</a>
+    {{ end }}
     <a class="complete-back" href="/app">Back to the terminal</a>
   </section>
 </div>

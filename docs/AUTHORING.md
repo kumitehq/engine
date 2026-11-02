@@ -30,16 +30,17 @@ A track is a directory pair, `<path>/<collection>/`. It may carry `_meta.yaml`:
 name: "Git"
 description: "Commits, branches and getting undone without fear."
 order: 3
-listed: true
 ```
 
-- `name` and `description` are labels for the track menu. The directory stays
-  the identity, so renaming a track never breaks a link or a sealed cookie.
-- without the file the label is the capitalised path and the track sorts after
-  the ordered ones.
-- `order` places the track in the menu.
-- `listed: false` keeps it out of the menu and refuses `/app/<path>`, for
-  content that should only be reached through an explicit entry.
+- `name` and `description` label the track in the menu.
+- `order` places it; without one the track follows the ordered ones.
+- `listed: false` keeps it out of the menu and refuses `/app/<path>`, for a
+  track reached only through its own link.
+- `next: linux/free` names the follow-up; the end-of-track card offers it. A
+  `next` that names no listed track fails loading.
+
+The directory is the identity: renaming a track never breaks a link or a
+sealed cookie.
 
 ## Choose the entry scenario
 

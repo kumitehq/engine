@@ -165,7 +165,7 @@ func TestVerdictPartialRenders(t *testing.T) {
 		{
 			"solved at end of path", true, "",
 			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`},
-			[]string{"Next scenario", "check-btn-next", "Path complete", "Give me a task"},
+			[]string{"Next scenario", "check-btn-next", "Path complete", "Random task"},
 		},
 		{
 			"unsolved keeps button", false, "",
