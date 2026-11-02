@@ -254,8 +254,9 @@ body > .statusbar {
   background: transparent;
   border: 1px solid var(--faint);
   border-radius: var(--btn-radius);
-  padding: 0.4rem 1rem;
   cursor: pointer;
+  padding: 0.25rem .8rem;
+  font-size: .7rem;
 }
 
 .runbook button:hover:not(:disabled),
@@ -628,10 +629,11 @@ body > .statusbar {
 /* Read-more links: same arrow as the prompt, no list chrome, no indent. */
 .runbook .learn-title {
   margin: 0.7rem 0 0.15rem;
-  color: var(--faint);
+  color: var(--paper);
   font-size: 0.72rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  font-weight: 700;
 }
 
 .runbook .learn {
@@ -649,7 +651,7 @@ body > .statusbar {
 .runbook .learn li::before {
   content: "➜";
   position: absolute;
-  left: -1.15em;
+  left: -1.5em;
   color: var(--accent);
 }
 
