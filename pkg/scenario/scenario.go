@@ -37,6 +37,9 @@ type (
 		// the workspace root.
 		Cwd string `yaml:"cwd"`
 
+		// Links point at manuals and references the task is based on.
+		Links []Link `yaml:"links"`
+
 		// Reference is one way to the goal. It stays server-side and is only
 		// rendered after the checks pass, so it cannot leak early.
 		Reference []string `yaml:"reference"`
@@ -88,6 +91,12 @@ type (
 		Count       int
 	}
 
+	// Link is an external manual or reference shown with the task.
+	Link struct {
+		Label string `yaml:"label"`
+		URL   string `yaml:"url"`
+	}
+
 	// File is a fixture written before the shell starts. Content goes over exec
 	// stdin and only Path is passed as argv, so arbitrary bytes are safe.
 	File struct {
@@ -106,6 +115,7 @@ type (
 		Instructions string
 		Path         string
 		Order        int
+		Links        []Link
 	}
 
 	// Summary is the list view: enough to navigate, no solution data.
@@ -369,6 +379,7 @@ func (s Scenario) Task() Task {
 		Instructions: s.Instructions,
 		Path:         s.Path,
 		Order:        s.Order,
+		Links:        s.Links,
 	}
 }
 

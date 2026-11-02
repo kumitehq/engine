@@ -76,6 +76,7 @@ The top-level key, `hello-note`, is the scenario's id. Keys must be unique acros
 | `title` | yes | Short name shown in the UI |
 | `instructions` | yes | The task text |
 | `hints` | no | Ordered hints, revealed one at a time |
+| `links` | no | Manuals and references shown with the task |
 | `required_commands` | no | Advisory command words; does not gate the verdict |
 | `checks` | yes | End-state probes; at least one is required |
 | `reference` | no | One way to solve it, shown only after the checks pass |
@@ -108,6 +109,18 @@ checks:
 - Reach for `["sh", "-c", "..."]` only when you need shell features.
 
 `required_commands` is separate and advisory only. The engine looks for the command word in what the user typed, ignoring paths and flags, and adds a note when a command was skipped. It never decides the verdict; `checks` does.
+
+## Reading
+
+A task may link the manual it is based on:
+
+```yaml
+links:
+  - label: "GNU sed manual"
+    url: "https://www.gnu.org/software/sed/manual/sed.html"
+```
+
+`https` only. Links render in the runbook, under the instructions.
 
 ## Reference solution
 

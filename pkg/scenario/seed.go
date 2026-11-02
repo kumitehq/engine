@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"net/url"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -129,6 +130,16 @@ func validateScenario(s Scenario) error {
 	for _, step := range s.Setup {
 		if strings.TrimSpace(step) == "" {
 			return fmt.Errorf("scenario %q: empty setup command", s.ID)
+		}
+	}
+
+	for _, l := range s.Links {
+		if strings.TrimSpace(l.Label) == "" {
+			return fmt.Errorf("scenario %q: link with empty label", s.ID)
+		}
+		u, err := url.Parse(l.URL)
+		if err != nil || u.Scheme != "https" || u.Host == "" {
+			return fmt.Errorf("scenario %q: link %q must be a https URL", s.ID, l.URL)
 		}
 	}
 

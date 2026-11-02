@@ -19,6 +19,15 @@
     Stuck on a command? <code>--help</code> gives the short version,
     <code>man &lt;command&gt;</code> the full page.
   </p>
+  <p class="tip">
+    Screen too busy? <code>Ctrl+L</code> clears it up.
+  </p>
+  {{ if .task.Links }}
+  <p class="learn-title">Read more</p>
+  <ul class="learn">
+    {{ range .task.Links }}<li><a href="{{ .URL }}" target="_blank" rel="noopener noreferrer">{{ .Label }}</a></li>{{ end }}
+  </ul>
+  {{ end }}
   <hr />
 
   <ul class="hints" id="hints"></ul>

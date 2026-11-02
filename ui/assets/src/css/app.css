@@ -739,3 +739,23 @@ body > .statusbar {
 .complete-back:hover {
   color: var(--accent);
 }
+
+.runbook .learn {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--faint);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.runbook .learn a {
+  color: var(--accent);
+}
+
+.runbook .learn-title {
+  margin: 0.6rem 0 0;
+  color: var(--faint);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

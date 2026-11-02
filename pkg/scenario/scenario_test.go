@@ -552,3 +552,41 @@ linux-1:
 		t.Fatalf("load = %v, want a dangling-next error", err)
 	}
 }
+
+func TestLinks(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", `
+linux-1:
+  title: "One"
+  instructions: "do a"
+  order: 1
+  checks: [{run: [ls]}]
+  links:
+    - label: "GNU sed manual"
+      url: "https://www.gnu.org/software/sed/manual/sed.html"
+`)
+
+	s, err := Load(root)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	task := s[0].Task()
+	if len(task.Links) != 1 || task.Links[0].Label != "GNU sed manual" {
+		t.Fatalf("task links = %+v", task.Links)
+	}
+
+	bad := t.TempDir()
+	writeYAML(t, filepath.Join(bad, "linux", "free"), "a.yaml", `
+linux-1:
+  title: "One"
+  instructions: "do a"
+  order: 1
+  checks: [{run: [ls]}]
+  links:
+    - label: "insecure"
+      url: "http://example.test/manual"
+`)
+	if _, err := Load(bad); err == nil || !strings.Contains(err.Error(), "https URL") {
+		t.Fatalf("load = %v, want an https link error", err)
+	}
+}
