@@ -25,7 +25,9 @@
   {{ if .task.Links }}
   <p class="learn-title">Read more</p>
   <ul class="learn">
-    {{ range .task.Links }}<li><a href="{{ .URL }}" target="_blank" rel="noopener noreferrer">{{ .Label }}</a></li>{{ end }}
+    {{ range .task.Links }}
+      <li><a href="{{ .URL }}" target="_blank" rel="noopener noreferrer">{{ .Label }}</a></li>
+    {{ end }}
   </ul>
   {{ end }}
   <hr />

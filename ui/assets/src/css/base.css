@@ -52,3 +52,15 @@ body {
     transition: none;
   }
 }
+
+/* One link style sitewide: accent, no underline until it is hovered. */
+a {
+  color: var(--accent);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+a:hover,
+a:focus-visible {
+  text-decoration: underline;
+}

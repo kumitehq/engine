@@ -625,6 +625,36 @@ body > .statusbar {
 }
 
 /* End of a track: a dialog over the workbench, not a page. */
+/* Read-more links: same arrow as the prompt, no list chrome, no indent. */
+.runbook .learn-title {
+  margin: 0.7rem 0 0.15rem;
+  color: var(--faint);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.runbook .learn {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  line-height: 1.7;
+}
+
+.runbook .learn li {
+  position: relative;
+}
+
+.runbook .learn li::before {
+  content: "➜";
+  position: absolute;
+  left: -1.15em;
+  color: var(--accent);
+}
+
+
+
 .end-modal {
   position: fixed;
   inset: 0;
@@ -638,9 +668,9 @@ body > .statusbar {
   background: transparent;
   box-sizing: border-box;
   color: var(--paper);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 0.95rem;
-  line-height: 1.5;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 1.6;
 }
 
 .end-modal[open] {
@@ -655,7 +685,7 @@ body > .statusbar {
 .end-card {
   position: relative;
   width: 100%;
-  max-width: 27rem;
+  max-width: 32rem;
   display: grid;
   gap: 1rem;
   justify-items: start;
@@ -685,17 +715,17 @@ body > .statusbar {
 }
 
 .end-kicker {
-  margin: 0 0 -0.55rem;
+  margin: 0 0 -0.85rem;
   color: var(--accent);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 300;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .end-card h2 {
   margin: 0;
-  font-size: 1.65rem;
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -705,7 +735,7 @@ body > .statusbar {
 .end-count {
   margin: -0.55rem 0 0;
   color: var(--faint);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -720,12 +750,12 @@ body > .statusbar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.6rem 1.15rem;
+  padding: 0.45rem 0.9rem;
   color: #fff;
   background: var(--accent);
   border: 1px solid var(--accent);
   border-radius: var(--btn-radius);
-  font-size: 0.95rem;
+  font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
@@ -752,4 +782,8 @@ body > .statusbar {
   color: var(--accent);
   background: transparent;
   border-color: var(--accent);
+}
+
+.end-tick {
+  color: var(--accent);
 }

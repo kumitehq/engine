@@ -21,11 +21,11 @@
       <button type="button" class="end-close" data-end-close aria-label="Close">×</button>
       <p class="end-kicker">Track complete</p>
       <h2>{{ .trackName }}</h2>
-      <p class="end-count">{{ if .trackDone }}{{ .trackDone }}: ✓{{ else }}Nice work, that is the whole track: ✓{{ end }}</p>
+      <p class="end-count">{{ if .trackDone }}{{ .trackDone }}: <span class="end-tick">✓</span>{{ else }}Nice work, that is the whole track: <span class="end-tick">✓</span>{{ end }}</p>
       <div class="end-actions">
-        {{ if .nextHref }}<a class="btn" href="{{ .nextHref }}">Continue with {{ .nextName }}</a>{{ end }}
+        {{ if .nextHref }}<a class="btn" href="{{ .nextHref }}">Continue: {{ .nextName }}</a>{{ end }}
         <a class="btn ghost" href="/app/random">Random task</a>
-        <button type="button" class="btn ghost" data-end-close>Close</button>
+        <button type="button" class="btn ghost" data-end-close>Stay</button>
       </div>
     </div>
   </dialog>
