@@ -10,6 +10,9 @@
     >×</button>
   </div>
   <h3> {{ .task.Title }} </h3>
+  {{ if .trackPosition }}
+  <p class="track-pos">{{ .trackName }} · {{ .trackPosition }} of {{ .trackTotal }}</p>
+  {{ end }}
 
   <div> {{ md .task.Instructions }} </div>
   <p class="tip">

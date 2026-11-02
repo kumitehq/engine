@@ -164,8 +164,8 @@ func TestVerdictPartialRenders(t *testing.T) {
 		},
 		{
 			"solved at end of path", true, "",
-			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`, "Path complete", `id="check-btn-done"`},
-			[]string{"Next scenario", "check-btn-next"},
+			[]string{"verdict solved", "Solved", `hx-swap-oob="true"`},
+			[]string{"Next scenario", "check-btn-next", "Path complete", "Give me a task"},
 		},
 		{
 			"unsolved keeps button", false, "",
@@ -174,7 +174,7 @@ func TestVerdictPartialRenders(t *testing.T) {
 		},
 	} {
 		var b strings.Builder
-		m := map[string]any{"valid": tc.valid, "nextID": tc.nextID}
+		m := map[string]any{"valid": tc.valid, "nextID": tc.nextID, "trackName": "Git", "trackTotal": 5}
 		if err := p.ExecuteTemplate(&b, "verdict", m); err != nil {
 			t.Fatalf("%s: ExecuteTemplate: %v", tc.name, err)
 		}

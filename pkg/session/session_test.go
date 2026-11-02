@@ -163,3 +163,22 @@ func TestAbandonDestroysAndReports(t *testing.T) {
 		t.Error("abandoned session record survives")
 	}
 }
+
+func TestManagerScenario(t *testing.T) {
+	m := NewManager(1)
+	id := NewID()
+
+	if _, ok := m.Scenario(id); ok {
+		t.Error("unknown session must not report a scenario")
+	}
+
+	// no container needed: only the map entry matters
+	m.sessions[id] = &Session{ID: id}
+	m.SetScenario(id, "first-2")
+
+	if got, ok := m.Scenario(id); !ok || got != "first-2" {
+		t.Errorf("scenario = %q %t, want first-2 true", got, ok)
+	}
+
+	m.SetScenario(NewID(), "ignored") // unknown ids are a no-op
+}

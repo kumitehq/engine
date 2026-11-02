@@ -27,12 +27,38 @@ func (h Handler) App(w http.ResponseWriter, r *http.Request) {
 		"tracks":    h.scenarios.Tracks(),
 		"trackName": sc.TrackName,
 	}
+
+	if pos, total := h.trackPosition(sc.ID); pos > 0 {
+		data["trackPosition"], data["trackTotal"] = pos, total
+	}
+
 	if env.IsDevelopment() {
 		data["levels"] = h.scenarios.Summaries()
 		data["current"] = scenarioID
 	}
 
 	render(w, r, "pages/app/app.gohtml", data)
+}
+
+// Complete renders the end-of-track summary
+func (h Handler) Complete(w http.ResponseWriter, r *http.Request) {
+	id := h.currentScenarioID(r)
+	if _, err := h.scenarios.Get(id); err != nil {
+		http.Redirect(w, r, "/app", http.StatusSeeOther)
+		return
+	}
+	// A URL anyone can type must not announce a finished track from the middle
+	// of it; the check is the only real way here.
+	if next := h.scenarios.NextInPath(id); next != nil {
+		http.Redirect(w, r, "/app", http.StatusSeeOther)
+		return
+	}
+
+	name, total := h.trackLabel(id)
+	render(w, r, "pages/app/complete.gohtml", m{
+		"trackName":  name,
+		"trackTotal": total,
+	})
 }
 
 func (h Handler) NotFound(w http.ResponseWriter, r *http.Request) {

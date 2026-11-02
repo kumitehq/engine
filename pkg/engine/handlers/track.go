@@ -1,13 +1,8 @@
 package handlers
 
-// track.go holds the named entries into a track: /app/<path>/<collection>.
-// The entry resolves the track's first drill, seals it into the progress
-// cookie and redirects to /app, so a track has a shareable address while /app
-// stays the only sticky one. Refreshing the entry must not rewind a run, which
-// is why it is a redirect rather than a render.
-
 import (
 	"net/http"
+	"sort"
 
 	"github.com/tjblackheart/kumite-engine/pkg/scenario"
 )
@@ -34,9 +29,8 @@ func (h Handler) EnterTrack(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/app", http.StatusSeeOther)
 }
 
-// firstInTrack returns the drill a track starts with: lowest order, then lowest
-// id. An empty collection matches the first collection that has drills, which
-// keeps /app/<path> usable for the common case of one collection.
+// firstInTrack returns a track's first drill: lowest order, then lowest id.
+// An empty collection matches the first listed collection.
 func (h Handler) firstInTrack(trackPath, collection string) *scenario.Scenario {
 	var first *scenario.Scenario
 	for i := range h.scenarios {
@@ -44,12 +38,62 @@ func (h Handler) firstInTrack(trackPath, collection string) *scenario.Scenario {
 		if s.Path != trackPath || !s.TrackListed {
 			continue
 		}
+
 		if collection != "" && s.Collection != collection {
 			continue
 		}
+
 		if first == nil || s.Order < first.Order || (s.Order == first.Order && s.ID < first.ID) {
 			first = s
 		}
 	}
+
 	return first
+}
+
+// trackLabel returns a scenario's track name and task count.
+func (h Handler) trackLabel(id string) (string, int) {
+	s, err := h.scenarios.Get(id)
+	if err != nil {
+		return "", 0
+	}
+
+	for _, t := range h.scenarios.Tracks() {
+		if t.Path == s.Path && t.Collection == s.Collection {
+			return t.Name, t.Count
+		}
+	}
+
+	return "", 0
+}
+
+// trackPosition returns a scenario's place in its track, counting from one.
+func (h Handler) trackPosition(id string) (position, total int) {
+	cur, err := h.scenarios.Get(id)
+	if err != nil {
+		return 0, 0
+	}
+
+	var list []*scenario.Scenario
+	for i := range h.scenarios {
+		s := &h.scenarios[i]
+		if s.Path == cur.Path && s.Collection == cur.Collection {
+			list = append(list, s)
+		}
+	}
+
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].Order != list[j].Order {
+			return list[i].Order < list[j].Order
+		}
+		return list[i].ID < list[j].ID
+	})
+
+	for i, s := range list {
+		if s.ID == cur.ID {
+			return i + 1, len(list)
+		}
+	}
+
+	return 0, len(list)
 }

@@ -27,6 +27,12 @@ func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
+		h.manager.SetScenario(sessionID, nextScenario.ID)
+		if sess.Master != nil {
+			// Suspend a foreground program (vim, less) and emit a prompt: the
+			// new scenario must not leave the old screen in charge.
+			_, _ = sess.Master.Write([]byte("\x1a\n"))
+		}
 	} else {
 		log.Debug("advance: no live session", "session", sessionID, "scenario", nextScenario.ID)
 	}
@@ -66,6 +72,12 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 	if result.solved {
 		if s := h.scenarios.NextInPath(h.currentScenarioID(r)); s != nil {
 			nextScenarioID = s.ID
+		} else {
+			// End of the track: a card replaces the terminal, so leave the
+			// fragment path and navigate instead.
+			w.Header().Set("HX-Redirect", "/app/complete")
+			w.WriteHeader(http.StatusNoContent)
+			return
 		}
 	}
 

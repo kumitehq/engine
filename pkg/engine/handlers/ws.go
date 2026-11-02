@@ -44,7 +44,15 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	scenarioID := h.currentScenarioID(r)
 	log.Debug("ws: connect", "id", sessionID, "scenario", scenarioID, "cols", cols, "rows", rows)
 
-	if h.serveResume(r.Context(), conn, sessionID) {
+	// A resume must not reattach a box seeded for another scenario: the cookie
+	// can move while the socket is down (advance, reset, a track entry), and
+	// the live container would then contradict the runbook.
+	var reseeded bool
+	if resume {
+		reseeded = h.reseedIfStale(sessionID, scenarioID)
+	}
+
+	if h.serveResume(r.Context(), conn, sessionID, reseeded) {
 		return
 	}
 
@@ -59,7 +67,7 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 
 // serveResume pipes a new connection onto a live shell for sessionID.
 // It returns whether it could reattach or not.
-func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, sessionID session.ID) bool {
+func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, sessionID session.ID, reseeded bool) bool {
 	sess, epoch, prev, ok := h.manager.Reattach(sessionID, conn)
 	if !ok {
 		return false
@@ -68,11 +76,17 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, sessionI
 	if prev != nil {
 		prev() // drop the stale attachment
 	}
+
 	log.Info("ws: resume", "id", sessionID)
 	log.Debug("ws: resume", "id", sessionID, "epoch", epoch, "steal", prev != nil)
 
-	// Force a prompt redraw.
-	_, _ = sess.Master.Write([]byte{0x0c})
+	if reseeded {
+		// suspend any foreground leftovers via CTRL+Z
+		_, _ = sess.Master.Write([]byte("\x1a\n"))
+	} else {
+		// don't type into whatever is running
+		_, _ = sess.Master.Write([]byte{0x0c})
+	}
 
 	proxy.WriteLoop(ctx, conn, sess.Master, sess.AppendLine)
 	h.manager.Detach(sessionID, epoch)
@@ -111,6 +125,7 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 		return
 	}
 
+	h.manager.SetScenario(sessionID, scenarioID)
 	log.Infof("ws: establishing new session %s (%s)", sessionID, scenarioID)
 
 	cmd := sess.Container.Exec(env, "bash", "--rcfile", "/etc/kumite-bashrc", "-i")
@@ -143,4 +158,32 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 	h.manager.StartOutput(sess)
 	proxy.WriteLoop(ctx, conn, master, sess.AppendLine)
 	h.manager.Detach(sessionID, epoch)
+}
+
+// reseedIfStale brings a resumable container up to the scenario the cookie now
+// names. The shell survives; PROMPT_COMMAND moves it to the new cwd.
+func (h Handler) reseedIfStale(sessionID session.ID, scenarioID string) bool {
+	seeded, ok := h.manager.Scenario(sessionID)
+	if !ok || seeded == "" || seeded == scenarioID {
+		return false
+	}
+
+	s, err := h.scenarios.Get(scenarioID)
+	if err != nil {
+		return false
+	}
+
+	sess, ok := h.manager.Lookup(sessionID)
+	if !ok || sess.Container == nil {
+		return false
+	}
+
+	log.Infof("ws: reseed %s: %s -> %s", sessionID, seeded, scenarioID)
+	if err := s.Apply(sess.Container, sessionID.String()); err != nil {
+		log.Errorf("ws: reseed %s: %v", sessionID, err)
+		return false
+	}
+
+	h.manager.SetScenario(sessionID, scenarioID)
+	return true
 }

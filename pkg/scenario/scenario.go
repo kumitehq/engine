@@ -33,8 +33,8 @@ type (
 		Files []File   `yaml:"files"`
 		Setup []string `yaml:"setup"`
 
-		// Cwd is where the shell lands when the scenario loads. Empty means
-		// the workspace root. It must live under the workspace.
+		// Cwd is the shell's directory when the scenario loads. Empty means
+		// the workspace root.
 		Cwd string `yaml:"cwd"`
 
 		// Reference is one way to the goal. It stays server-side and is only
@@ -54,12 +54,12 @@ type (
 		Path       string `yaml:"-"`
 		Collection string `yaml:"-"`
 
-		// TrackName, TrackDescription and TrackOrder come from _track.yaml in the
-		// track's directory. Display only: identity stays path + collection, so
-		// renaming a track never breaks a link or a sealed cookie.
+		// Track fields come from _meta.yaml. Display only: identity stays
+		// path + collection.
 		TrackName        string `yaml:"-"`
 		TrackDescription string `yaml:"-"`
 		TrackOrder       int    `yaml:"-"`
+		TrackHasOrder    bool   `yaml:"-"`
 		TrackListed      bool   `yaml:"-"`
 	}
 
@@ -67,10 +67,10 @@ type (
 	Track struct {
 		Name        string `yaml:"name"`
 		Description string `yaml:"description"`
-		Order       int    `yaml:"order"`
-		// Listed false keeps a track out of the menu and off the entry route.
-		// Graded tracks are started by the front end, never by a public link.
-		// Nil means true, so content that predates the field stays visible.
+		// Order is a pointer so an explicit 0 is a position, not "unset".
+		Order *int `yaml:"order"`
+		// Listed false keeps a track out of the menu and the entry route.
+		// Nil means true, so older content stays visible.
 		Listed *bool `yaml:"listed"`
 	}
 
@@ -81,6 +81,7 @@ type (
 		Name        string
 		Description string
 		Order       int
+		HasOrder    bool
 		Count       int
 	}
 
@@ -223,7 +224,10 @@ func Load(rootDir string) (Scenarios, error) {
 		if t.Name == "" {
 			t.Name = titleCase(s.Path)
 		}
-		s.TrackName, s.TrackDescription, s.TrackOrder, s.TrackListed = t.Name, t.Description, t.Order, t.IsListed()
+		s.TrackName, s.TrackDescription, s.TrackListed = t.Name, t.Description, t.IsListed()
+		if t.Order != nil {
+			s.TrackOrder, s.TrackHasOrder = *t.Order, true
+		}
 	}
 
 	if err := checkOrder(scenarios); err != nil {
@@ -257,6 +261,7 @@ func (s Scenarios) Tracks() []TrackInfo {
 				Name:        sc.TrackName,
 				Description: sc.TrackDescription,
 				Order:       sc.TrackOrder,
+				HasOrder:    sc.TrackHasOrder,
 			}
 			byKey[key] = t
 		}
@@ -268,11 +273,10 @@ func (s Scenarios) Tracks() []TrackInfo {
 		out = append(out, *t)
 	}
 	sort.Slice(out, func(i, j int) bool {
-		// A track without an explicit order follows the ordered ones; 0 means
-		// unset, not "first".
-		iSet, jSet := out[i].Order != 0, out[j].Order != 0
-		if iSet != jSet {
-			return iSet
+		// A track without an explicit order follows the ordered ones; an
+		// explicit 0 is a position, and sorts first.
+		if out[i].HasOrder != out[j].HasOrder {
+			return out[i].HasOrder
 		}
 		if out[i].Order != out[j].Order {
 			return out[i].Order < out[j].Order
@@ -487,14 +491,30 @@ func (s Scenarios) FirstByID() *Scenario {
 		return nil
 	}
 
-	first := s[0]
-	for _, sc := range s[1:] {
-		if sc.ID < first.ID {
+	// Never make unlisted content the default entry: it is not in the menu, so
+	// nobody would know why they landed there. Fall back only if nothing is
+	// listed.
+	var first *Scenario
+	for i := range s {
+		sc := &s[i]
+		if !sc.TrackListed {
+			continue
+		}
+		if first == nil || sc.ID < first.ID {
 			first = sc
 		}
 	}
+	if first != nil {
+		return first
+	}
 
-	return &first
+	first = &s[0]
+	for i := 1; i < len(s); i++ {
+		if s[i].ID < first.ID {
+			first = &s[i]
+		}
+	}
+	return first
 }
 
 // ByPath returns the scenarios of one path ordered for progression.

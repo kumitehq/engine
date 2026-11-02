@@ -336,6 +336,93 @@ func TestAppShowsTrackMenu(t *testing.T) {
 	}
 }
 
+func TestEnterRandom(t *testing.T) {
+	if err := ui.ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+	h := testHandler(t)
+	for i := range h.scenarios {
+		if h.scenarios[i].ID == "run" {
+			h.scenarios[i].TrackListed = false
+		}
+	}
+
+	pick := func() string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		h.EnterRandom(w, httptest.NewRequest(http.MethodGet, "/app/random", nil))
+		if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/app" {
+			t.Fatalf("random = %d %q, want 303 /app", w.Code, w.Header().Get("Location"))
+		}
+		for _, c := range w.Result().Cookies() {
+			if c.Name != "kumite-progress" {
+				continue
+			}
+			id, ok := h.sealer.Unseal(c.Value)
+			if !ok {
+				t.Fatalf("cookie %q is not a valid seal", c.Value)
+			}
+			return id
+		}
+		t.Fatal("random did not seal a scenario")
+		return ""
+	}
+
+	// one listed candidate besides the current task
+	h.entryScenarioID = "first"
+	if got := pick(); got != "second" {
+		t.Errorf("random from first = %q, want second", got)
+	}
+	h.entryScenarioID = "second"
+	if got := pick(); got != "first" {
+		t.Errorf("random from second = %q, want first", got)
+	}
+
+	// the only listed task is the one on screen: hand it back, do not dead-end
+	for i := range h.scenarios {
+		h.scenarios[i].TrackListed = h.scenarios[i].ID == "run"
+	}
+	h.entryScenarioID = "run"
+	if got := pick(); got != "run" {
+		t.Errorf("random with a single listed task = %q, want run", got)
+	}
+}
+
+func TestCompletePage(t *testing.T) {
+	if err := ui.ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+	h := testHandler(t)
+
+	r := httptest.NewRequest(http.MethodGet, "/app/complete", nil)
+	r.AddCookie(&http.Cookie{Name: "kumite-progress", Value: h.sealer.Seal("second")})
+
+	w := httptest.NewRecorder()
+	h.Complete(w, r)
+
+	body := w.Body.String()
+	if w.Code != http.StatusOK {
+		t.Fatalf("complete = %d", w.Code)
+	}
+	for _, want := range []string{"Track complete", "Linux", "2 tasks, all green", `href="/app/random"`, "Back to the terminal"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("complete page missing %q", want)
+		}
+	}
+	if strings.Contains(body, "kumite.dev") && !strings.Contains(body, "<title>kumite.dev</title>") {
+		t.Error("the page must not advertise kumite.dev while already on it")
+	}
+
+	// Mid-track the URL must bounce back instead of announcing a finish.
+	r = httptest.NewRequest(http.MethodGet, "/app/complete", nil)
+	r.AddCookie(&http.Cookie{Name: "kumite-progress", Value: h.sealer.Seal("first")})
+	w = httptest.NewRecorder()
+	h.Complete(w, r)
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/app" {
+		t.Errorf("complete mid-track = %d %q, want 303 /app", w.Code, w.Header().Get("Location"))
+	}
+}
+
 func TestEnterTrack(t *testing.T) {
 	if err := ui.ParseTemplates(); err != nil {
 		t.Fatal(err)

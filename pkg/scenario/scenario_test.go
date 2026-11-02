@@ -515,3 +515,18 @@ text-1:
 		t.Errorf("second track = %+v", tracks[1])
 	}
 }
+
+func TestFirstByIDSkipsUnlisted(t *testing.T) {
+	hidden := Scenario{ID: "aaa-hidden", TrackListed: false}
+	listed := Scenario{ID: "zzz-listed", TrackListed: true}
+
+	if got := (Scenarios{hidden, listed}).FirstByID(); got == nil || got.ID != listed.ID {
+		t.Errorf("first = %v, want the listed scenario", got)
+	}
+
+	// With nothing listed, fall back to the lowest id rather than nil.
+	other := Scenario{ID: "bbb-hidden", TrackListed: false}
+	if got := (Scenarios{other, hidden}).FirstByID(); got == nil || got.ID != hidden.ID {
+		t.Errorf("fallback first = %v, want aaa-hidden", got)
+	}
+}

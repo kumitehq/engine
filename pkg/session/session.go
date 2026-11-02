@@ -33,6 +33,10 @@ type Session struct {
 	Cmd       *exec.Cmd
 	Master    *os.File
 
+	// Scenario is the id the container was last seeded with. Guarded by the
+	// manager: use Manager.Scenario and Manager.SetScenario.
+	Scenario string
+
 	lines   []string
 	linesMu sync.Mutex
 

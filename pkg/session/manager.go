@@ -115,6 +115,28 @@ func (m *Manager) AttachShell(id ID, cmd *exec.Cmd, master *os.File, conn *webso
 	return 1, true
 }
 
+// Scenario returns the scenario a session was seeded with.
+func (m *Manager) Scenario(id ID) (string, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	s, ok := m.sessions[id]
+	if !ok {
+		return "", false
+	}
+	return s.Scenario, true
+}
+
+// SetScenario records the scenario a session was just seeded with.
+func (m *Manager) SetScenario(id ID, scenario string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if s, ok := m.sessions[id]; ok {
+		s.Scenario = scenario
+	}
+}
+
 // Lookup returns the session for id, attached or detached. Use it for
 // validation, never for piping.
 func (m *Manager) Lookup(id ID) (*Session, bool) {

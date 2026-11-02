@@ -623,3 +623,119 @@ body > .statusbar {
   color: var(--faint);
   font-size: 0.7rem;
 }
+
+/* End of a track: one action, one quiet pointer to the paid practice. */
+.endpath {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.endpath p {
+  margin: 0;
+  color: var(--faint);
+  font-size: 0.85rem;
+}
+
+.endpath .btn {
+  font-size: 0.85rem;
+}
+
+.endpath-link {
+  color: var(--faint);
+  font-size: 0.78rem;
+}
+
+.endpath-link:hover {
+  color: var(--accent);
+}
+
+.tracks nav a.tracks-random {
+  margin-top: 0.3rem;
+  padding: 0.45rem 0.6rem;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--btn-radius);
+}
+
+.tracks nav a.tracks-random:hover,
+.tracks nav a.tracks-random:focus-visible {
+  color: #fff;
+  background: color-mix(in srgb, var(--accent) 84%, #fff);
+}
+
+/* Where this task sits in its track, so a beginner can see the shape. */
+.runbook .track-pos {
+  margin: 0.2rem 0 0.6rem;
+  color: var(--faint);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+/* End of a track: the terminal is done, so the card takes its place. */
+.complete {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+
+.complete-card {
+  width: min(34rem, 100%);
+  display: grid;
+  gap: 0.85rem;
+  justify-items: start;
+  padding: 2.2rem;
+}
+
+.complete-kicker {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.complete-card h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  line-height: 1.15;
+}
+
+.complete-count {
+  margin: 0;
+  color: var(--faint);
+}
+
+.complete .btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 1.1rem;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--btn-radius);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.complete .btn:hover,
+.complete .btn:focus-visible {
+  background: color-mix(in srgb, var(--accent) 84%, #fff);
+  border-color: color-mix(in srgb, var(--accent) 84%, #fff);
+}
+
+.complete-back {
+  color: var(--faint);
+  font-size: 0.8rem;
+}
+
+.complete-back:hover {
+  color: var(--accent);
+}
