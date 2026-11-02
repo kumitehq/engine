@@ -54,12 +54,14 @@ func (h Handler) Complete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	name, total := h.trackLabel(id)
+	meta := h.trackLabel(id)
 	nextName, nextHref := h.nextTrack(id)
 
 	render(w, r, "pages/app/complete.gohtml", m{
-		"trackName":  name,
-		"trackTotal": total,
+		"trackName":  meta.Name,
+		"trackDesc":  meta.Description,
+		"trackDone":  meta.Done,
+		"trackTotal": meta.Count,
 		"nextName":   nextName,
 		"nextHref":   nextHref,
 	})

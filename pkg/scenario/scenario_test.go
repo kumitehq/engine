@@ -449,6 +449,7 @@ name: "Linux basics"
 description: "files and pipes"
 order: 2
 next: text/free
+done: "nice work"
 `)
 	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", `
 linux-1:
@@ -491,6 +492,9 @@ text-1:
 	}
 	if linux.TrackNext != "text/free" {
 		t.Errorf("linux next = %q, want text/free", linux.TrackNext)
+	}
+	if linux.TrackDone != "nice work" {
+		t.Errorf("linux done = %q, want nice work", linux.TrackDone)
 	}
 
 	docker, err := scenarios.Get("docker-1")

@@ -65,6 +65,7 @@ type (
 		TrackHasOrder    bool   `yaml:"-"`
 		TrackListed      bool   `yaml:"-"`
 		TrackNext        string `yaml:"-"`
+		TrackDone        string `yaml:"-"`
 	}
 
 	// Track is the optional _meta.yaml a track directory may carry.
@@ -78,6 +79,8 @@ type (
 		Listed *bool `yaml:"listed"`
 		// Next is the follow-up track, "path" or "path/collection".
 		Next string `yaml:"next"`
+		// Done is the closing line shown when a track is finished.
+		Done string `yaml:"done"`
 	}
 
 	// TrackInfo is one track as the UI needs it: where to link, what to call it.
@@ -242,6 +245,7 @@ func Load(rootDir string) (Scenarios, error) {
 			s.TrackOrder, s.TrackHasOrder = *t.Order, true
 		}
 		s.TrackNext = t.Next
+		s.TrackDone = t.Done
 	}
 
 	for i := range scenarios {

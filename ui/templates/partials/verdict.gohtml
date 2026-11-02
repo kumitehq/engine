@@ -15,6 +15,21 @@
     </div>
     {{ end }}
   </div>
+  {{ if not .nextID }}
+  <dialog id="overlay-root" class="end-modal" hx-swap-oob="true">
+    <div class="end-card">
+      <button type="button" class="end-close" data-end-close aria-label="Close">×</button>
+      <p class="end-kicker">Track complete</p>
+      <h2>{{ .trackName }}</h2>
+      <p class="end-count">{{ if .trackDone }}{{ .trackDone }}: ✓{{ else }}Nice work, that is the whole track: ✓{{ end }}</p>
+      <div class="end-actions">
+        {{ if .nextHref }}<a class="btn" href="{{ .nextHref }}">Continue with {{ .nextName }}</a>{{ end }}
+        <a class="btn ghost" href="/app/random">Random task</a>
+        <button type="button" class="btn ghost" data-end-close>Close</button>
+      </div>
+    </div>
+  </dialog>
+  {{ end }}
   <div id="check-container" hx-swap-oob="true">
     {{ if .nextID }}
     <button id="check-btn-next" class="btn primary"

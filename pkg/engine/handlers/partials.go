@@ -72,19 +72,21 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 	if result.solved {
 		if s := h.scenarios.NextInPath(h.currentScenarioID(r)); s != nil {
 			nextScenarioID = s.ID
-		} else {
-			// End of the track: a card replaces the terminal, so leave the
-			// fragment path and navigate instead.
-			w.Header().Set("HX-Redirect", "/app/complete")
-			w.WriteHeader(http.StatusNoContent)
-			return
 		}
 	}
 
-	renderPartial(w, "partials/verdict.gohtml", m{
+	data := m{
 		"valid":     result.solved,
 		"missing":   result.missing,
 		"reference": result.reference,
 		"nextID":    nextScenarioID,
-	})
+	}
+	if result.solved && nextScenarioID == "" {
+		id := h.currentScenarioID(r)
+		meta := h.trackLabel(id)
+		data["trackName"], data["trackDesc"], data["trackDone"], data["trackTotal"] = meta.Name, meta.Description, meta.Done, meta.Count
+		data["nextName"], data["nextHref"] = h.nextTrack(id)
+	}
+
+	renderPartial(w, "partials/verdict.gohtml", data)
 }

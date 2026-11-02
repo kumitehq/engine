@@ -47,7 +47,7 @@ second:
   order: 2
 `)
 
-	write("linux/free", "_meta.yaml", "name: Linux\nnext: docker/free\n")
+	write("linux/free", "_meta.yaml", "name: Linux\ndescription: files and pipes\ndone: nice work\nnext: docker/free\n")
 	write("docker/free", "_meta.yaml", "name: Docker\n")
 
 	write("docker/free", "b.yaml", `
@@ -407,7 +407,7 @@ func TestCompletePage(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("complete = %d", w.Code)
 	}
-	for _, want := range []string{"Track complete", "Linux", "2 tasks, all green", "Continue with Docker", `href="/app/docker/free"`, `href="/app/random"`, "Back to the terminal"} {
+	for _, want := range []string{"Track complete", "Linux", "nice work", "Continue with Docker", `href="/app/docker/free"`, `href="/app/random"`, "Back to the terminal"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("complete page missing %q", want)
 		}

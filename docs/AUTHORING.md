@@ -38,6 +38,7 @@ order: 3
   track reached only through its own link.
 - `next: linux/free` names the follow-up; the end-of-track card offers it. A
   `next` that names no listed track fails loading.
+- `done` is the closing line on the card once a track is finished.
 
 The directory is the identity: renaming a track never breaks a link or a
 sealed cookie.

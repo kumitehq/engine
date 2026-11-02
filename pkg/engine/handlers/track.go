@@ -51,20 +51,28 @@ func (h Handler) firstInTrack(trackPath, collection string) *scenario.Scenario {
 	return first
 }
 
-// trackLabel returns a scenario's track name and task count.
-func (h Handler) trackLabel(id string) (string, int) {
+// trackMeta is the track a scenario belongs to, as the end card needs it.
+type trackMeta struct {
+	Name        string
+	Description string
+	Done        string
+	Count       int
+}
+
+// trackLabel returns the track of a scenario, empty when the id is unknown.
+func (h Handler) trackLabel(id string) trackMeta {
 	s, err := h.scenarios.Get(id)
 	if err != nil {
-		return "", 0
+		return trackMeta{}
 	}
 
 	for _, t := range h.scenarios.Tracks() {
 		if t.Path == s.Path && t.Collection == s.Collection {
-			return t.Name, t.Count
+			return trackMeta{Name: t.Name, Description: t.Description, Done: s.TrackDone, Count: t.Count}
 		}
 	}
 
-	return "", 0
+	return trackMeta{}
 }
 
 // trackPosition returns a scenario's place in its track, counting from one.
