@@ -48,7 +48,16 @@ func NewContainer() (*Container, error) {
 
 // Rename renames the container. The name is cosmetic only, the ID is used to identify.
 func (c *Container) Rename(name string) error {
-	if out, err := exec.Command("docker", "rename", c.ID, name).CombinedOutput(); err != nil {
+	out, err := exec.Command("docker", "rename", c.ID, name).CombinedOutput()
+	if err == nil {
+		return nil
+	}
+
+	// A container from an earlier engine run can still hold this name: the
+	// session token is the identity, so a leftover with the same name is stale.
+	// Drop it and claim the name again.
+	exec.Command("docker", "rm", "-f", name).Run()
+	if out, err = exec.Command("docker", "rename", c.ID, name).CombinedOutput(); err != nil {
 		return fmt.Errorf("docker rename: %w: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil

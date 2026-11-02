@@ -62,6 +62,11 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// serveResume can fail while the session still exists, for example when its
+	// shell is not attached yet. Drop it so the container name it holds is free
+	// for the new session; Abandon kills and removes synchronously.
+	h.manager.Abandon(sessionID)
+
 	h.serveFresh(r.Context(), conn, sessionID, env, rows, cols, scenarioID)
 }
 
