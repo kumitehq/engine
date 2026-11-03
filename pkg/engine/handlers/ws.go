@@ -128,6 +128,9 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 		h.manager.Done(sessionID)
 		return
 	}
+	// Reports read executed commands, not raw keystrokes. Start each fresh
+	// scenario with an empty history.
+	_ = sess.Container.ExecNoninteractive("sh", "-c", ": > /tmp/.kumite-history").Run()
 
 	h.manager.SetScenario(sessionID, scenarioID)
 	log.Infof("ws: establishing new session %s (%s)", sessionID, scenarioID)

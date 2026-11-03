@@ -267,6 +267,9 @@ func (h Handler) resetLines(r *http.Request) {
 	}
 
 	sess.ResetLines()
+	if sess.Container != nil {
+		_ = sess.Container.ExecNoninteractive("sh", "-c", ": > /tmp/.kumite-history").Run()
+	}
 }
 
 // currentScenarioID resolves the scenario from the signed cookie, falling

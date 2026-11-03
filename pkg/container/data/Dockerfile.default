@@ -31,6 +31,12 @@ RUN cat > /etc/kumite-bashrc <<'EOF'
   # where the scenario starts; after that, compare inodes rather than paths,
   # because setup can recreate a path the shell no longer sits on.
   PROMPT_COMMAND='if [ -f /workspace/.kumite-cwd ]; then t=$(cat /workspace/.kumite-cwd); rm -f /workspace/.kumite-cwd; case "$t" in /workspace|/workspace/*) cd "$t" 2>/dev/null;; esac; fi; [ "$PWD" -ef . ] || cd /workspace'
+  # Append executed commands to a writable history file for run reports. The
+  # raw input capture cannot know tab completion or editor keystrokes.
+  export HISTFILE=/tmp/.kumite-history
+  export HISTSIZE=500
+  export HISTCONTROL=ignoredups
+  PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND; }history -a 2>/dev/null"
 EOF
 
 RUN if [ -f /usr/bin/man.REAL ]; then mv /usr/bin/man.REAL /usr/bin/man; fi && \
