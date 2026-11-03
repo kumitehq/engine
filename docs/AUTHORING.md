@@ -131,7 +131,7 @@ links:
     url: "https://www.gnu.org/software/sed/manual/sed.html"
 ```
 
-Every drill needs at least one link. A long-form tutorial or a wiki page is a
+Every task needs at least one link. A long-form tutorial or a wiki page is a
 good companion when the manual is terse. `https` only. Links render in the
 runbook, under the instructions.
 

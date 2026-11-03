@@ -67,7 +67,7 @@ docker run --rm -p 8000:8000 \
 
 ## Self hosting
 
-It runs as one process and holds no state beyond the progress cookie, so a container with a scenarios directory mounted is the whole install. `/_/healthz` is liveness, `/_/readyz` is readiness. On `SIGTERM` the engine stops taking sessions, reports not-ready and gives live drills up to `KE_DRAIN_GRACE` to finish, so a restart does not cut anyone off mid-task. Behind a reverse proxy, allow the WebSocket upgrade and pass `Origin` through unchanged, since the engine checks it. Size `KE_MAX_POOL_SIZE` to the memory you have: every live session keeps a container.
+It runs as one process and holds no state beyond the progress cookie, so a container with a scenarios directory mounted is the whole install. `/_/healthz` is liveness, `/_/readyz` is readiness. On `SIGTERM` the engine stops taking sessions, reports not-ready and gives live tasks up to `KE_DRAIN_GRACE` to finish, so a restart does not cut anyone off mid-task. Behind a reverse proxy, allow the WebSocket upgrade and pass `Origin` through unchanged, since the engine checks it. Size `KE_MAX_POOL_SIZE` to the memory you have: every live session keeps a container.
 
 ## Security
 
