@@ -123,7 +123,7 @@ checks:
 
 ## Reading
 
-A task may link the manual it is based on:
+A task should link the manual or reference it teaches:
 
 ```yaml
 links:
@@ -131,7 +131,9 @@ links:
     url: "https://www.gnu.org/software/sed/manual/sed.html"
 ```
 
-`https` only. Links render in the runbook, under the instructions.
+Every drill needs at least one link. A long-form tutorial or a wiki page is a
+good companion when the manual is terse. `https` only. Links render in the
+runbook, under the instructions.
 
 ## Reference solution
 
