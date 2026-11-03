@@ -591,15 +591,36 @@ func (s Scenarios) ByPath(path string) Scenarios {
 	return out
 }
 
-// NextInPath returns the next scenario in id's own path, or nil at the end
-// of the path or for unknown IDs. Tracks never cross.
+// ByTrack returns the scenarios of one track ordered for progression. A track
+// is path + collection: docker/basics and docker/compose are different tracks
+// even though they share the docker path.
+func (s Scenarios) ByTrack(path, collection string) Scenarios {
+	var out Scenarios
+	for _, sc := range s {
+		if sc.Path == path && sc.Collection == collection {
+			out = append(out, sc)
+		}
+	}
+
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Order != out[j].Order {
+			return out[i].Order < out[j].Order
+		}
+		return out[i].ID < out[j].ID
+	})
+
+	return out
+}
+
+// NextInPath returns the next scenario in id's own track, or nil at the end
+// of the track or for unknown IDs. Tracks never cross.
 func (s Scenarios) NextInPath(id string) *Scenario {
 	cur, err := s.Get(id)
 	if err != nil {
 		return nil
 	}
 
-	for _, sc := range s.ByPath(cur.Path) {
+	for _, sc := range s.ByTrack(cur.Path, cur.Collection) {
 		if sc.Order > cur.Order {
 			next := sc
 			return &next
@@ -617,7 +638,7 @@ func (s Scenarios) Get(id string) (*Scenario, error) {
 	return nil, ErrNotFound
 }
 
-// FirstInPath returns the first scenario in id's own path, or nil for an
+// FirstInPath returns the first scenario in id's own track, or nil for an
 // unknown ID. It is the reset-progress target.
 func (s Scenarios) FirstInPath(id string) *Scenario {
 	cur, err := s.Get(id)
@@ -625,11 +646,11 @@ func (s Scenarios) FirstInPath(id string) *Scenario {
 		return nil
 	}
 
-	byPath := s.ByPath(cur.Path)
-	if len(byPath) == 0 {
+	byTrack := s.ByTrack(cur.Path, cur.Collection)
+	if len(byTrack) == 0 {
 		return nil
 	}
 
-	first := byPath[0]
+	first := byTrack[0]
 	return &first
 }

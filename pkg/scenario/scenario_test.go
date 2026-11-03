@@ -188,10 +188,24 @@ linux-2:
   order: 2
   checks: [{run: [ls]}]
 `)
-	writeYAML(t, filepath.Join(root, "docker", "free"), "b.yaml", `
-docker-1:
-  title: Run
+	writeYAML(t, filepath.Join(root, "docker", "basics"), "b.yaml", `
+docker-b1:
+  title: Basics One
   order: 1
+  checks: [{run: [ls]}]
+docker-b2:
+  title: Basics Two
+  order: 2
+  checks: [{run: [ls]}]
+`)
+	writeYAML(t, filepath.Join(root, "docker", "compose"), "c.yaml", `
+docker-c1:
+  title: Compose One
+  order: 1
+  checks: [{run: [ls]}]
+docker-c2:
+  title: Compose Two
+  order: 2
   checks: [{run: [ls]}]
 `)
 
@@ -207,10 +221,18 @@ docker-1:
 
 	// end of track: no next, and tracks never cross into docker
 	if next := s.NextInPath("linux-2"); next != nil {
-		t.Errorf("NextInPath(linux-2) = %v, want nil (end of path)", next.ID)
+		t.Errorf("NextInPath(linux-2) = %v, want nil (end of track)", next.ID)
 	}
-	if next := s.NextInPath("docker-1"); next != nil {
-		t.Errorf("NextInPath(docker-1) = %v, want nil", next.ID)
+
+	// docker/basics and docker/compose share a path but are separate tracks
+	if next := s.NextInPath("docker-c1"); next == nil || next.ID != "docker-c2" {
+		t.Errorf("NextInPath(docker-c1) = %v, want docker-c2", next)
+	}
+	if next := s.NextInPath("docker-c2"); next != nil {
+		t.Errorf("NextInPath(docker-c2) = %v, want nil (end of track), not basics", next.ID)
+	}
+	if next := s.NextInPath("docker-b1"); next == nil || next.ID != "docker-b2" {
+		t.Errorf("NextInPath(docker-b1) = %v, want docker-b2", next)
 	}
 	if next := s.NextInPath("missing"); next != nil {
 		t.Errorf("NextInPath(missing) = %v, want nil", next.ID)
@@ -273,10 +295,24 @@ linux-3:
   order: 3
   checks: [{run: [ls]}]
 `)
-	writeYAML(t, filepath.Join(root, "docker", "free"), "b.yaml", `
-docker-1:
-  title: Run
+	writeYAML(t, filepath.Join(root, "docker", "basics"), "b.yaml", `
+docker-b1:
+  title: Basics One
   order: 1
+  checks: [{run: [ls]}]
+docker-b2:
+  title: Basics Two
+  order: 2
+  checks: [{run: [ls]}]
+`)
+	writeYAML(t, filepath.Join(root, "docker", "compose"), "c.yaml", `
+docker-c1:
+  title: Compose One
+  order: 1
+  checks: [{run: [ls]}]
+docker-c2:
+  title: Compose Two
+  order: 2
   checks: [{run: [ls]}]
 `)
 
@@ -292,9 +328,12 @@ docker-1:
 	if head := s.FirstInPath("linux-1"); head == nil || head.ID != "linux-1" {
 		t.Errorf("FirstInPath(linux-1) = %v, want itself", head)
 	}
-	// tracks never cross
-	if head := s.FirstInPath("docker-1"); head == nil || head.ID != "docker-1" {
-		t.Errorf("FirstInPath(docker-1) = %v, want docker-1 (not linux-1)", head)
+	// tracks never cross, and collections inside one path are separate
+	if head := s.FirstInPath("docker-c2"); head == nil || head.ID != "docker-c1" {
+		t.Errorf("FirstInPath(docker-c2) = %v, want docker-c1 (not docker-b1)", head)
+	}
+	if head := s.FirstInPath("docker-b2"); head == nil || head.ID != "docker-b1" {
+		t.Errorf("FirstInPath(docker-b2) = %v, want docker-b1", head)
 	}
 	if head := s.FirstInPath("missing"); head != nil {
 		t.Errorf("FirstInPath(missing) = %v, want nil", head.ID)
