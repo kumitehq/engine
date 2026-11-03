@@ -340,6 +340,24 @@ docker-c2:
 	}
 }
 
+func TestReportNamesEveryCheck(t *testing.T) {
+	s := Scenario{Checks: []Check{
+		{Name: "config"},
+		{},
+	}}
+
+	got := s.Report(nil)
+	if len(got) != 2 {
+		t.Fatalf("report has %d checks, want 2", len(got))
+	}
+	if got[0].Name != "config" || got[1].Name != "Check 2" {
+		t.Errorf("names = %q/%q", got[0].Name, got[1].Name)
+	}
+	if got[0].Passed || got[1].Passed {
+		t.Errorf("a nil container must not pass checks: %+v", got)
+	}
+}
+
 func TestMissingCommands(t *testing.T) {
 	lines := []string{
 		"cd /workspace",

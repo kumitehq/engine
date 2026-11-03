@@ -112,6 +112,7 @@ checks:
 ```
 
 - `run` is an argv list. It runs directly, not through a shell.
+- `name` is optional and labels the check in a run report.
 - Exit code `0` passes, everything else fails the scenario.
 - `equals` is optional. If set, combined output is trimmed and compared exactly.
   For a multiline value, use `|-` so the YAML block's trailing newline is not

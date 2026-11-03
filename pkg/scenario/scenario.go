@@ -140,10 +140,18 @@ type (
 		Order      int
 	}
 
-	// Check is one end-state probe.
+	// Check is one end-state probe. Name is optional and labels the result in
+	// a report.
 	Check struct {
+		Name   string   `yaml:"name"`
 		Run    []string `yaml:"run"`
 		Equals string   `yaml:"equals"`
+	}
+
+	// CheckResult is one named check and whether it passed.
+	CheckResult struct {
+		Name   string `json:"name"`
+		Passed bool   `json:"passed"`
 	}
 )
 
@@ -413,7 +421,8 @@ func (s Scenario) Summary() Summary {
 	}
 }
 
-// ValidateSolution validates a scenario solution in a given container.
+// ValidateSolution validates a scenario solution in a given container. It
+// stops at the first failing check, which is all a training verdict needs.
 func (s Scenario) ValidateSolution(c *container.Container) bool {
 	if c == nil {
 		log.Warnf("validate: container is nil, cannot validate")
@@ -421,20 +430,43 @@ func (s Scenario) ValidateSolution(c *container.Container) bool {
 	}
 
 	for _, check := range s.Checks {
-		log.Debug("check", "id", s.ID, "run", check.Run)
-
-		out, err := c.ExecNoninteractive(check.Run...).CombinedOutput()
-		if err != nil {
-			log.Debug("check failed", "id", s.ID, "err", err, "output", clip(string(out), 300))
+		if !s.checkPasses(c, check) {
 			return false
 		}
+	}
 
-		if check.Equals != "" {
-			out = []byte(strings.Trim(string(out), " \r\n\t"))
-			if !bytes.Equal([]byte(check.Equals), out) {
-				log.Debug("check mismatch", "id", s.ID, "got", clip(string(out), 300), "want", clip(check.Equals, 300))
-				return false
-			}
+	return true
+}
+
+// Report runs every check and returns the full result, including checks after
+// the first failure. A report needs the whole picture, not just the verdict.
+func (s Scenario) Report(c *container.Container) []CheckResult {
+	out := make([]CheckResult, 0, len(s.Checks))
+	for i, check := range s.Checks {
+		name := strings.TrimSpace(check.Name)
+		if name == "" {
+			name = fmt.Sprintf("Check %d", i+1)
+		}
+		passed := c != nil && s.checkPasses(c, check)
+		out = append(out, CheckResult{Name: name, Passed: passed})
+	}
+	return out
+}
+
+func (s Scenario) checkPasses(c *container.Container, check Check) bool {
+	log.Debug("check", "id", s.ID, "run", check.Run)
+
+	out, err := c.ExecNoninteractive(check.Run...).CombinedOutput()
+	if err != nil {
+		log.Debug("check failed", "id", s.ID, "err", err, "output", clip(string(out), 300))
+		return false
+	}
+
+	if check.Equals != "" {
+		got := strings.Trim(string(out), " \r\n\t")
+		if !bytes.Equal([]byte(check.Equals), []byte(got)) {
+			log.Debug("check mismatch", "id", s.ID, "got", clip(got, 300), "want", clip(check.Equals, 300))
+			return false
 		}
 	}
 
