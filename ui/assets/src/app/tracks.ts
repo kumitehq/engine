@@ -17,13 +17,28 @@ document.addEventListener("keydown", (ev) => {
 });
 
 // End-of-track dialog: htmx swaps it in, so open it as a modal once it exists.
-const openEndModal = (): void => {
-  document.querySelectorAll<HTMLDialogElement>("dialog.end-modal").forEach((dlg) => {
-    if (!dlg.open) dlg.showModal();
-  });
+// Only newly added dialogs are opened. Watching every DOM mutation and opening
+// any closed dialog made "Stay" impossible: terminal output mutated the page
+// and this observer immediately reopened the dialog.
+const openDialog = (dlg: HTMLDialogElement): void => {
+  if (!dlg.open) dlg.showModal();
 };
-openEndModal();
-new MutationObserver(openEndModal).observe(document.body, {
+
+const openNewEndModal = (root: ParentNode): void => {
+  if (root instanceof HTMLDialogElement && root.matches("dialog.end-modal")) {
+    openDialog(root);
+  }
+  root.querySelectorAll<HTMLDialogElement>("dialog.end-modal").forEach(openDialog);
+};
+
+openNewEndModal(document);
+new MutationObserver((mutations) => {
+  for (const mutation of mutations) {
+    mutation.addedNodes.forEach((node) => {
+      if (node instanceof Element) openNewEndModal(node);
+    });
+  }
+}).observe(document.body, {
   childList: true,
   subtree: true,
 });
