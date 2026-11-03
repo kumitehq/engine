@@ -81,6 +81,7 @@ func runArgs(spec Spec) []string {
 		"--pids-limit=128",
 		"--network=none",
 		"-e", "TERM=xterm",
+		"-e", "HOME=/tmp",
 		spec.Image, "sleep", "infinity",
 	}
 }

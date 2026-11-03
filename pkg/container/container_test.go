@@ -14,6 +14,7 @@ func TestRunArgsDefaults(t *testing.T) {
 		"--network=none",
 		"--read-only",
 		"/tmp:rw,exec,nosuid,nodev,uid=1001,gid=1001,mode=1777,size=64m",
+		"HOME=/tmp",
 		"kumite/base:latest",
 	} {
 		if !slices.Contains(args, want) {
