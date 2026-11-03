@@ -121,7 +121,7 @@ func TestSweepExpiresGrace(t *testing.T) {
 	}
 	// Expired container returns to the pool: Get pops it without
 	// touching docker (pool non-empty, no NewContainer call).
-	got, err := m.pool.Get()
+	got, err := m.pool.Get(container.DefaultSpec())
 	if err != nil || got.ID != "x" {
 		t.Errorf("Get after sweep = (%v, %v), want (x, nil)", got, err)
 	}
@@ -141,7 +141,7 @@ func TestShellDiedStaleCmdNoop(t *testing.T) {
 	if _, ok := m.sessions["abc"]; ok {
 		t.Error("current ShellDied did not tear down the session")
 	}
-	got, err := m.pool.Get()
+	got, err := m.pool.Get(container.DefaultSpec())
 	if err != nil || got.ID != "x" {
 		t.Errorf("Get after ShellDied = (%v, %v), want recycled (x, nil)", got, err)
 	}

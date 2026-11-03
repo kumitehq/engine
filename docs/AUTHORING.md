@@ -39,6 +39,16 @@ order: 3
 - `next: linux/free` names the follow-up; the end-of-track card offers it. A
   `next` that names no listed track fails loading.
 - `done` is the closing line on the card once a track is finished.
+- `image`, `memory` and `cpus` override the sandbox for every task in the set.
+  Empty values keep `kumite/base:latest`, `64m` and `.25` CPUs. Use this only
+  when the set genuinely needs another image; the container stays read-only,
+  networkless and capability-free.
+
+```yaml
+image: "kumite/devops:1"
+memory: "256m"
+cpus: "0.5"
+```
 
 The directory is the identity: renaming a track never breaks a link or a
 sealed cookie.

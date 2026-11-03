@@ -41,13 +41,13 @@ func (m *Manager) Len() int {
 
 // Create reserves a container and records a session. The caller starts the
 // shell and registers it with AttachShell; on error, call Done.
-func (m *Manager) Create(id ID) (*Session, error) {
-	log.Debug("create", "id", id)
+func (m *Manager) Create(id ID, spec container.Spec) (*Session, error) {
+	log.Debug("create", "id", id, "image", spec.Image)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	c, err := m.pool.Get()
+	c, err := m.pool.Get(spec)
 	if err != nil {
 		return nil, err
 	}

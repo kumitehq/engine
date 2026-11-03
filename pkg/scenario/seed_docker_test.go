@@ -32,7 +32,7 @@ func mustExec(t *testing.T, c *container.Container, args ...string) string {
 
 func newTestContainer(t *testing.T) *container.Container {
 	t.Helper()
-	c, err := container.NewContainer()
+	c, err := container.NewContainer(container.DefaultSpec())
 	if err != nil {
 		t.Fatalf("NewContainer: %v", err)
 	}

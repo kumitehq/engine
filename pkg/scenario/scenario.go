@@ -16,6 +16,8 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+const metaFile = "_meta.yaml"
+
 type (
 	// Scenario defines one exercise.
 	// ID comes from the YAML map key, so there is one identifier per scenario
@@ -66,6 +68,9 @@ type (
 		TrackListed      bool   `yaml:"-"`
 		TrackNext        string `yaml:"-"`
 		TrackDone        string `yaml:"-"`
+		TrackImage       string `yaml:"-"`
+		TrackMemory      string `yaml:"-"`
+		TrackCPUs        string `yaml:"-"`
 	}
 
 	// Track is the optional _meta.yaml a track directory may carry.
@@ -81,6 +86,11 @@ type (
 		Next string `yaml:"next"`
 		// Done is the closing line shown when a track is finished.
 		Done string `yaml:"done"`
+		// Image, Memory and CPUs override the default sandbox for this set.
+		// Empty values keep kumite/base:latest, 64m and .25 CPUs.
+		Image  string `yaml:"image"`
+		Memory string `yaml:"memory"`
+		CPUs   string `yaml:"cpus"`
 	}
 
 	// TrackInfo is one track as the UI needs it: where to link, what to call it.
@@ -137,16 +147,20 @@ type (
 	}
 )
 
-// IsListed reports whether the track belongs in the playground menu.
-func (t Track) IsListed() bool { return t.Listed == nil || *t.Listed }
-
-const metaFile = "_meta.yaml"
-
 var (
 	log         = logger.New("scenario")
 	lookup      = make(map[string]int)
 	ErrNotFound = errors.New("scenario not found")
 )
+
+// IsListed reports whether the track belongs in the playground menu.
+func (t Track) IsListed() bool { return t.Listed == nil || *t.Listed }
+
+// Sandbox returns the container spec for this set. Empty track fields fall
+// back to the engine default in container.NewContainer.
+func (s Scenario) Sandbox() container.Spec {
+	return container.Spec{Image: s.TrackImage, Memory: s.TrackMemory, CPUs: s.TrackCPUs}
+}
 
 // Load reads all YAML scenarios below rootDir. Each file holds a map of
 // id to scenario; path and collection come from the directory. Duplicate IDs
@@ -246,6 +260,7 @@ func Load(rootDir string) (Scenarios, error) {
 		}
 		s.TrackNext = t.Next
 		s.TrackDone = t.Done
+		s.TrackImage, s.TrackMemory, s.TrackCPUs = t.Image, t.Memory, t.CPUs
 	}
 
 	for i := range scenarios {

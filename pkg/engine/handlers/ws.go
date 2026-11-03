@@ -101,7 +101,14 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, sessionI
 
 // serveFresh creates a session + shell, seeds scenarioID, and pipes until disconnect.
 func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID session.ID, env []string, rows, cols uint16, scenarioID string) {
-	sess, err := h.manager.Create(sessionID)
+	s, err := h.scenarios.Get(scenarioID)
+	if err != nil {
+		log.Errorf("ws: seed: unknown scenario %q", scenarioID)
+		conn.Close(websocket.StatusInternalError, "unknown scenario")
+		return
+	}
+
+	sess, err := h.manager.Create(sessionID, s.Sandbox())
 	if err != nil {
 		if errors.Is(err, container.ErrPoolExhausted) {
 			log.Warnf("ws: pool exhausted, turning client away")
@@ -112,14 +119,6 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 
 		conn.Close(websocket.StatusInternalError, "no container available")
 
-		return
-	}
-
-	s, err := h.scenarios.Get(scenarioID)
-	if err != nil {
-		log.Errorf("ws: seed: unknown scenario %q", scenarioID)
-		conn.Close(websocket.StatusInternalError, "unknown scenario")
-		h.manager.Done(sessionID) // never attached: recycle container
 		return
 	}
 

@@ -450,6 +450,9 @@ description: "files and pipes"
 order: 2
 next: text/free
 done: "nice work"
+image: "kumite/devops:1"
+memory: "256m"
+cpus: "0.5"
 `)
 	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", `
 linux-1:
@@ -495,6 +498,12 @@ text-1:
 	}
 	if linux.TrackDone != "nice work" {
 		t.Errorf("linux done = %q, want nice work", linux.TrackDone)
+	}
+	if linux.TrackImage != "kumite/devops:1" || linux.TrackMemory != "256m" || linux.TrackCPUs != "0.5" {
+		t.Errorf("linux sandbox = %q/%q/%q", linux.TrackImage, linux.TrackMemory, linux.TrackCPUs)
+	}
+	if sb := linux.Sandbox(); sb.Image != "kumite/devops:1" || sb.Memory != "256m" || sb.CPUs != "0.5" {
+		t.Errorf("linux sandbox spec = %+v", sb)
 	}
 
 	docker, err := scenarios.Get("docker-1")

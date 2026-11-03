@@ -8,6 +8,9 @@ import (
 // ErrPoolExhausted is returned when all live container slots are in use.
 var ErrPoolExhausted = errors.New("container pool exhausted")
 
+// newContainer is a seam for tests; production always calls NewContainer.
+var newContainer = NewContainer
+
 // Pool is a fixed-size FIFO pool. size caps live containers, idle and
 // checked out.
 type Pool struct {
@@ -26,24 +29,31 @@ func NewPool(size int) *Pool {
 	}
 }
 
-// Get returns an idle container, or creates one if the pool is under size.
-// Otherwise ErrPoolExhausted: refuse rather than oversubscribe.
-func (p *Pool) Get() (*Container, error) {
+// Get returns an idle container with the requested spec, or creates one if
+// the pool is under size. Idle containers for another spec are discarded:
+// reusing the wrong image or limits is worse than starting a new sandbox.
+func (p *Pool) Get(spec Spec) (*Container, error) {
+	spec = spec.normalized()
+
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
-	if len(p.containers) > 0 {
+	for len(p.containers) > 0 {
 		c := p.containers[0]
 		p.containers[0] = nil
 		p.containers = p.containers[1:]
-		return c, nil
+		if c.Spec == spec {
+			return c, nil
+		}
+		c.Kill()
+		p.live--
 	}
 
 	if p.live >= p.size {
 		return nil, ErrPoolExhausted
 	}
 
-	c, err := NewContainer()
+	c, err := newContainer(spec)
 	if err != nil {
 		return nil, err
 	}
@@ -54,6 +64,8 @@ func (p *Pool) Get() (*Container, error) {
 // Done returns a container to the pool. If the pool is full,
 // the oldest idle container is killed to make room.
 func (p *Pool) Done(c *Container) {
+	c.Spec = c.Spec.normalized()
+
 	p.mu.Lock()
 	defer p.mu.Unlock()
 

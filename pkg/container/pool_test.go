@@ -12,7 +12,7 @@ func TestPoolDonePopFIFO(t *testing.T) {
 	p.Done(a)
 	p.Done(b)
 
-	got, err := p.Get()
+	got, err := p.Get(DefaultSpec())
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
@@ -20,7 +20,7 @@ func TestPoolDonePopFIFO(t *testing.T) {
 		t.Errorf("Get returned %p, want oldest %p", got, a)
 	}
 
-	got, err = p.Get()
+	got, err = p.Get(DefaultSpec())
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestPoolExhausted(t *testing.T) {
 	p := NewPool(1)
 	p.live = 1 // simulate a live container checked out (avoids docker)
 
-	if _, err := p.Get(); !errors.Is(err, ErrPoolExhausted) {
+	if _, err := p.Get(DefaultSpec()); !errors.Is(err, ErrPoolExhausted) {
 		t.Errorf("Get = %v, want ErrPoolExhausted", err)
 	}
 }
@@ -98,5 +98,33 @@ func TestPoolDoneOverflowKillsAndDecrements(t *testing.T) {
 	}
 	if len(p.containers) != 1 || p.containers[0].ID != "bbb" {
 		t.Errorf("pool holds %v, want [bbb]", p.containers)
+	}
+}
+
+func TestPoolGetReplacesAnotherSpec(t *testing.T) {
+	p := NewPool(1)
+	p.Done(&Container{ID: "old", Spec: Spec{Image: "kumite/base:latest"}})
+	p.live = 1 // the idle fake stands in for a live container
+
+	old := newContainer
+	t.Cleanup(func() { newContainer = old })
+	called := false
+	newContainer = func(spec Spec) (*Container, error) {
+		called = true
+		return &Container{ID: "new", Spec: spec}, nil
+	}
+
+	got, err := p.Get(Spec{Image: "kumite/devops:1"})
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if !called || got.ID != "new" {
+		t.Fatalf("Get = %+v, called %t, want a new container", got, called)
+	}
+	if got.Spec.Image != "kumite/devops:1" {
+		t.Errorf("image = %q, want kumite/devops:1", got.Spec.Image)
+	}
+	if len(p.containers) != 0 {
+		t.Errorf("pool kept %d containers, want 0", len(p.containers))
 	}
 }
