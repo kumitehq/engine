@@ -10,7 +10,7 @@
       aria-expanded="false"
     >Runbook</button>
     <details class="tracks">
-      <summary><span class="tracks-icon" aria-hidden="true">☰</span>{{ .trackName }}</summary>
+      <summary title="Switch track" aria-label="Switch track"><span class="tracks-icon" aria-hidden="true"><i></i><i></i><i></i></span></summary>
       <nav aria-label="Tracks">
         {{ range .tracks }}
         <a href="/app/{{ .Path }}/{{ .Collection }}"
@@ -22,9 +22,7 @@
         <a class="btn tracks-random" href="/app/random">Random task</a>
       </nav>
     </details>
-    <strong>
-      ➜ {{ .task.Path }}/{{ .task.Collection }}/{{ .task.Order }} $
-    </strong>
+    <strong>{{ .trackName }}: {{ .task.Title }}{{ if .trackPosition }} [{{ .trackPosition }}/{{ .trackTotal }}]{{ end }}</strong>
   </span>
   <span class="topbar-status">
     <span id="hint-count">Hints: 0/{{ .hintTotal }}</span>
@@ -40,19 +38,10 @@
 </div>
 <div class="statusbar">
   <span id="sess-info"> ? </span>
-  <span>
-    <button
-      id="reset-btn"
-      type="button"
-      title="Destroy this session and restore the scenario's starting state"
-    > Restore
-    </button>
-    <button
-      id="reset-progress-btn"
-      type="button"
-      title="Back to the first scenario in this track"
-    > Reset progress
-    </button>
+  <span class="session-actions">
+    <a id="reset-btn" href="#" title="Destroy this session and restore the scenario's starting state">Restore container</a>
+    <span aria-hidden="true">&middot;</span>
+    <a id="reset-progress-btn" href="#" title="Back to the first scenario in this track">Reset progress</a>
   </span>
 </div>
 <div id="overlay-root"></div>

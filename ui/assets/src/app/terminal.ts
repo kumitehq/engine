@@ -72,7 +72,11 @@ const setDimensions = (fit: FitAddon) => {
   const dims = fit.proposeDimensions();
   const info = $("sess-info");
   const token = ls.getItem(storageKey) || "?";
-  if (dims && info) info.textContent = `${token} · Ubuntu 26.04 · ${dims.cols}×${dims.rows}`;
+  if (info) {
+    info.textContent = dims
+      ? `${token} · Ubuntu 26.04 · ${dims.cols}×${dims.rows}`
+      : `${token} · Ubuntu 26.04`;
+  }
   return dims;
 };
 

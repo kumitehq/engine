@@ -10,9 +10,10 @@
     >×</button>
   </div>
   <h3> {{ .task.Title }} </h3>
-  {{ if .trackPosition }}
-  <p class="track-pos">{{ .trackName }} · {{ .trackPosition }} of {{ .trackTotal }}</p>
-  {{ end }}
+  <p class="track-pos">
+    {{ if .trackPosition }}<span>{{ .trackName }} · {{ .trackPosition }} of {{ .trackTotal }}</span>{{ end }}
+    <span class="meta">Commands: <span id="cmd-count">0</span></span>
+  </p>
 
   <div> {{ md .task.Instructions }} </div>
   <p class="tip">
@@ -30,36 +31,36 @@
     {{ end }}
   </ul>
   {{ end }}
-  <hr />
 
   <ul class="hints" id="hints"></ul>
 
-  <button
-    id="hint-btn"
-    type="button"
-    hx-get="/app/hints/1"
-    hx-target="#hints"
-    hx-swap="beforeend"
-    hx-sync="this:drop"
-    hx-disable="this"
-  >Reveal next hint</button>
-
-  <div class="meta">Commands: <span id="cmd-count">0</span></div>
-  <hr />
-
   <div id="verdict"></div>
 
-  <div id="check-container">
+  <hr />
+
+  <div class="runbook-actions">
     <button
-      id="check-btn-main"
+      id="hint-btn"
       type="button"
-      hx-post="/app/check"
-      hx-vals='js:{token: localStorage.getItem("kumite-run")}'
-      hx-target="#verdict"
-      hx-swap="innerHTML"
+      hx-get="/app/hints/1"
+      hx-target="#hints"
+      hx-swap="beforeend"
       hx-sync="this:drop"
       hx-disable="this"
-    >Check current state</button>
+    >Reveal next hint</button>
+
+    <div id="check-container">
+      <button
+        id="check-btn-main"
+        type="button"
+        hx-post="/app/check"
+        hx-vals='js:{token: localStorage.getItem("kumite-run")}'
+        hx-target="#verdict"
+        hx-swap="innerHTML"
+        hx-sync="this:drop"
+        hx-disable="this"
+      >Check current state</button>
+    </div>
   </div>
 
 </aside>

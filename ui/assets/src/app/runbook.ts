@@ -1,24 +1,23 @@
-// The runbook is a column on wide screens and a slide-out drawer on narrow
-// ones. Only the drawer state needs script; the column ignores it.
+// The runbook is an overlay drawer at every width. The terminal keeps the
+// whole surface; the drawer only appears when it is asked for.
 const runbook = document.getElementById("runbook");
 const toggle = document.getElementById("runbook-btn");
 const scrim = document.querySelector<HTMLElement>(".runbook-scrim");
 
 if (runbook && toggle) {
-  const mobile = window.matchMedia("(max-width: 47.99rem)");
   let open = false;
 
   const setOpen = (next: boolean, moveFocus = true) => {
-    open = next && mobile.matches;
+    open = next;
 
     runbook.classList.toggle("is-open", open);
     scrim?.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", String(open));
-    runbook.inert = mobile.matches && !open;
+    runbook.inert = !open;
 
     if (!moveFocus) return;
     if (open) runbook.querySelector<HTMLElement>("button, a")?.focus();
-    else if (mobile.matches) toggle.focus();
+    else toggle.focus();
   };
 
   toggle.addEventListener("click", () => setOpen(!open));
@@ -29,7 +28,7 @@ if (runbook && toggle) {
     if (ev.key === "Escape" && open) setOpen(false);
   });
 
-  mobile.addEventListener("change", () => setOpen(false, false));
-
-  runbook.inert = mobile.matches;
+  // Open on load: the runbook is the task brief, so the first screen should
+  // say what to do. Closing it is one click, and it stays closed until reload.
+  setOpen(true);
 }

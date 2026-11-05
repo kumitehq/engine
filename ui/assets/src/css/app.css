@@ -207,6 +207,21 @@ body > .statusbar {
   margin-bottom: 0.5rem;
 }
 
+.runbook .track-pos {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--faint);
+  margin-top: -10px;
+}
+
+.runbook .track-pos .meta {
+  margin-top: 0;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 .runbook p {
   margin-bottom: 1rem;
   max-width: 60ch;
@@ -229,6 +244,12 @@ body > .statusbar {
 .hints {
   list-style: none;
   margin-bottom: 1rem;
+}
+
+/* Hints are revealed under the links, so give the first one breathing room.
+   An empty list should not reserve that gap. */
+.hints:not(:empty) {
+  margin-top: 1rem;
 }
 
 .hints li {
@@ -437,6 +458,29 @@ body > .statusbar {
   font-size: 0.75rem;
 }
 
+/* Actions share one row; flex keeps them equal and lets another join. */
+.runbook-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.runbook-actions > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.runbook-actions button,
+.runbook-actions #check-container > * {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.runbook-actions #check-container:empty {
+  display: none;
+}
+
 /* One constant piece of help under the instructions: the manual is installed. */
 .runbook .tip {
   margin: 0.75rem 0 0;
@@ -560,8 +604,20 @@ body > .statusbar {
 }
 
 .tracks-icon {
-  font-size: 0.85rem;
-  line-height: 1;
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 0.85rem;
+  height: 0.85rem;
+  transform: translateY(-1px);
+}
+
+.tracks-icon i {
+  display: block;
+  height: 1.5px;
+  background: currentColor;
+  border-radius: 1px;
 }
 
 
@@ -788,4 +844,182 @@ body > .statusbar {
 
 .end-tick {
   color: var(--accent);
+}
+
+/* #144: one surface. The room is the page; only the terminal is a panel. */
+.topbar,
+.statusbar {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--sans);
+}
+
+body > .topbar {
+  margin: 0.25rem var(--gap) 0;
+  padding: 0 0.25rem;
+}
+
+body > .statusbar {
+  margin: 0 var(--gap) 0.5rem;
+  padding: 0 0.25rem;
+}
+
+.workbench {
+  margin: 0.5rem var(--gap) 0;
+  gap: 0;
+}
+
+.runbook-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.45rem;
+  color: var(--faint);
+  background: transparent;
+  border: 1px solid var(--edge);
+  border-radius: var(--btn-radius);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.runbook-toggle:hover,
+.runbook-toggle:focus-visible {
+  color: var(--paper);
+  border-color: var(--faint);
+  outline: none;
+}
+
+.runbook .runbook-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  color: var(--faint);
+  background: transparent;
+  border: 0;
+  border-radius: var(--btn-radius);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.runbook-scrim {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgb(0 0 0 / 55%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.runbook-scrim.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.runbook {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  background: var(--panel);
+  border: 0;
+  border-right: 1px solid var(--edge);
+  border-radius: 0;
+  box-shadow: 0 0 70px rgb(0 0 0 / 55%);
+  transform: translateX(-105%);
+  transition: transform 0.2s var(--ease);
+}
+
+.runbook.is-open {
+  transform: none;
+}
+
+.statusbar button {
+  border: 0;
+  padding: 0.1rem 0.25rem;
+  font-family: var(--sans);
+}
+
+.statusbar button:hover,
+.statusbar button:focus-visible {
+  color: var(--paper);
+  border: 0;
+}
+/* Random task is an action inside the track menu, not another track row. */
+.tracks nav a.tracks-random {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.1rem;
+  padding: 0.45rem 0.75rem;
+  color: var(--paper);
+  background: transparent;
+  border: 1px solid var(--accent);
+  border-radius: var(--btn-radius);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tracks nav a.tracks-random:hover,
+.tracks nav a.tracks-random:focus-visible {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.session-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.7rem;
+}
+
+.session-actions a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.session-actions a:hover,
+.session-actions a:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+
+/* Session footer is a quiet line: no box, no padding, no border. */
+body > .statusbar {
+  margin: 0;
+  padding: 0 0.9rem;
+  border: 0;
+}
+
+.session-actions {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.session-actions a {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+}
+
+.topbar-meta {
+  color: var(--faint);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
 }
