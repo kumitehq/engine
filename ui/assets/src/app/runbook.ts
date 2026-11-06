@@ -17,7 +17,7 @@ if (runbook && toggle) {
 
     if (!moveFocus) return;
     if (open) runbook.querySelector<HTMLElement>("button, a")?.focus();
-    else toggle.focus();
+    else document.dispatchEvent(new CustomEvent("kumite:focus-terminal"));
   };
 
   toggle.addEventListener("click", () => setOpen(!open));
@@ -25,7 +25,11 @@ if (runbook && toggle) {
   scrim?.addEventListener("click", () => setOpen(false));
 
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && open) setOpen(false);
+    if (ev.key !== "Escape" || !open) return;
+    // Keep the browser from treating the same Escape as "exit fullscreen".
+    ev.preventDefault();
+    ev.stopPropagation();
+    setOpen(false);
   });
 
   // Open on load: the runbook is the task brief, so the first screen should

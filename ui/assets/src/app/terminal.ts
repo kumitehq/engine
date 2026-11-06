@@ -244,6 +244,11 @@ const handleDevJump = (token: () => string) => {
   });
 };
 
+// The runbook asks for the keyboard back when its drawer closes.
+document.addEventListener("kumite:focus-terminal", () => {
+  document.querySelector<HTMLTextAreaElement>(".xterm-helper-textarea")?.focus();
+});
+
 const boot = () => {
   const io = initTerminal();
   if (!io) return;
