@@ -9,7 +9,6 @@ import (
 
 	"github.com/tjblackheart/kumite-engine/pkg/logger"
 	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/renderer/html"
 )
 
 const (
@@ -29,7 +28,7 @@ var (
 	manifest Manifest
 
 	log = logger.New("ui")
-	md  = goldmark.New(goldmark.WithRendererOptions(html.WithHardWraps()))
+	md  = goldmark.New()
 )
 
 func ParseTemplates() error {
