@@ -566,6 +566,11 @@ body > .statusbar {
   overflow: hidden;
 }
 
+#terminal-screen {
+  height: 100%;
+  min-height: 0;
+}
+
 /* focused terminal (xterm's hidden textarea has focus) vs browser chrome
    (F6/address bar): border only while the terminal itself is focused */
 #terminal:focus-within {

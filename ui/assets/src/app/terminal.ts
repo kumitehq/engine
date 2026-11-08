@@ -21,7 +21,7 @@ const browserClipboard = {
 const $ = (id: string) => document.getElementById(id);
 
 const initTerminal = () => {
-  const el = $("terminal");
+  const el = $("terminal-screen");
   if (!el) return;
 
   const term = new Terminal({
@@ -81,8 +81,6 @@ const setDimensions = (fit: FitAddon) => {
 };
 
 const observeResize = (el: HTMLElement, fit: FitAddon) => {
-  // Refit whenever the pane changes: viewport, the runbook drawer, or the
-  // dev bar wrapping onto a second row.
   let frame = 0;
   new ResizeObserver(() => {
     cancelAnimationFrame(frame);
@@ -271,7 +269,17 @@ const boot = () => {
     });
   };
 
-  connect();
+  // The first fit runs before the web font is ready. Let xterm recompute its
+  // cell metrics, then refit and only then connect so the PTY gets those rows.
+  document.fonts.ready.then(() => {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        fit.fit();
+        setDimensions(fit);
+        connect();
+      }),
+    );
+  });
 };
 
 boot();

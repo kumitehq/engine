@@ -34,7 +34,9 @@
 <div class="workbench">
   <div class="runbook-scrim" data-runbook-close></div>
   {{ template "runbook" . }}
-  <div id="terminal" tabindex="0"></div>
+  <div id="terminal" tabindex="0">
+    <div id="terminal-screen"></div>
+  </div>
 </div>
 <div class="statusbar">
   <span id="sess-info"> ? </span>
