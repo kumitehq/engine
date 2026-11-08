@@ -2,7 +2,10 @@ package handlers
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +16,7 @@ import (
 	"time"
 
 	"github.com/tjblackheart/kumite-engine/pkg/engine/middleware"
+	"github.com/tjblackheart/kumite-engine/pkg/env"
 	"github.com/tjblackheart/kumite-engine/pkg/session"
 	"github.com/tjblackheart/kumite-engine/pkg/utils"
 	"github.com/tjblackheart/kumite-engine/ui"
@@ -274,6 +278,52 @@ func TestCheckTaskPartial(t *testing.T) {
 		if ct := w.Header().Get("content-type"); ct == "text/html" {
 			t.Errorf("check progress=%q token=%q must not render HTML on error", tc.progress, tc.token)
 		}
+	}
+}
+
+func TestSolvedHeaders(t *testing.T) {
+	t.Cleanup(env.Setup)
+	t.Setenv("KUMITE_SHARED_SECRET", "shared-secret-0123456789abcdef012345")
+	env.Setup()
+
+	h := testHandler(t)
+	r := httptest.NewRequest(http.MethodPost, "/app/check", nil)
+	r.AddCookie(&http.Cookie{Name: "kumite-progress", Value: h.sealer.Seal("first")})
+	w := httptest.NewRecorder()
+
+	h.markSolved(w, r)
+
+	if got := w.Header().Get(ScenarioHeader); got != "first" {
+		t.Errorf("scenario = %q, want first", got)
+	}
+	if got, want := w.Header().Get(ScenarioSignatureHeader), signSolvedScenario(env.SharedSecret(), "first"); got != want {
+		t.Errorf("signature = %q, want %q", got, want)
+	}
+
+	bare := hmac.New(sha256.New, []byte(env.SharedSecret()))
+	bare.Write([]byte("first"))
+	if got := w.Header().Get(ScenarioSignatureHeader); got == hex.EncodeToString(bare.Sum(nil)) {
+		t.Error("signature must not match the progress-cookie MAC")
+	}
+}
+
+func TestSolvedHeadersWithoutSharedSecret(t *testing.T) {
+	t.Cleanup(env.Setup)
+	t.Setenv("KUMITE_SHARED_SECRET", "")
+	env.Setup()
+
+	h := testHandler(t)
+	r := httptest.NewRequest(http.MethodPost, "/app/check", nil)
+	r.AddCookie(&http.Cookie{Name: "kumite-progress", Value: h.sealer.Seal("first")})
+	w := httptest.NewRecorder()
+
+	h.markSolved(w, r)
+
+	if got := w.Header().Get(ScenarioHeader); got != "" {
+		t.Errorf("scenario = %q, want no header", got)
+	}
+	if got := w.Header().Get(ScenarioSignatureHeader); got != "" {
+		t.Errorf("signature = %q, want no header", got)
 	}
 }
 

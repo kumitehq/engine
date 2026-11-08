@@ -1,6 +1,18 @@
 package handlers
 
-import "net/http"
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"net/http"
+
+	"github.com/tjblackheart/kumite-engine/pkg/env"
+)
+
+const (
+	ScenarioHeader          = "X-Kumite-Scenario"
+	ScenarioSignatureHeader = "X-Kumite-Scenario-Signature"
+)
 
 func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 	result, status := h.verdict(r)
@@ -8,6 +20,8 @@ func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(status)
 		return
 	}
+
+	h.markSolved(w, r)
 
 	currentScenarioID := h.currentScenarioID(r)
 	nextScenario := h.scenarios.NextInPath(currentScenarioID)
@@ -70,6 +84,7 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 
 	var nextScenarioID string
 	if result.solved {
+		h.markSolved(w, r)
 		if s := h.scenarios.NextInPath(h.currentScenarioID(r)); s != nil {
 			nextScenarioID = s.ID
 		}
@@ -89,4 +104,21 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 	}
 
 	renderPartial(w, "partials/verdict.gohtml", data)
+}
+
+func (h Handler) markSolved(w http.ResponseWriter, r *http.Request) {
+	secret := env.SharedSecret()
+	if secret == "" {
+		return
+	}
+
+	id := h.currentScenarioID(r)
+	w.Header().Set(ScenarioHeader, id)
+	w.Header().Set(ScenarioSignatureHeader, signSolvedScenario(secret, id))
+}
+
+func signSolvedScenario(secret, scenarioID string) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte("solve\n" + scenarioID))
+	return hex.EncodeToString(mac.Sum(nil))
 }
