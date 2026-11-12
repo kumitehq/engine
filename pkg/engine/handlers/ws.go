@@ -24,7 +24,7 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 
 	// A draining engine only serves reconnects.
 	if !resume && h.IsDraining() {
-		http.Error(w, "draining", http.StatusServiceUnavailable)
+		http.Error(w, "The server is restarting. Please try again later.", http.StatusServiceUnavailable)
 		return
 	}
 
@@ -58,7 +58,7 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 
 	// A resume that found no session must not start one while draining.
 	if h.IsDraining() {
-		_ = conn.Close(websocket.StatusTryAgainLater, "draining")
+		_ = conn.Close(websocket.StatusTryAgainLater, "The server is restarting. Please try again later.")
 		return
 	}
 
@@ -104,7 +104,7 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 	s, err := h.scenarios.Get(scenarioID)
 	if err != nil {
 		log.Errorf("ws: seed: unknown scenario %q", scenarioID)
-		conn.Close(websocket.StatusInternalError, "unknown scenario")
+		conn.Close(websocket.StatusInternalError, "This task is no longer available. Pick another from the catalogue.")
 		return
 	}
 
@@ -112,19 +112,19 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 	if err != nil {
 		if errors.Is(err, container.ErrPoolExhausted) {
 			log.Warnf("ws: pool exhausted, turning client away")
-			conn.Close(websocket.StatusTryAgainLater, "server busy, try again")
+			conn.Close(websocket.StatusTryAgainLater, "Resources exhausted. Please try again later.")
 			return
 		}
 		log.Errorf("ws: session: %v", err)
 
-		conn.Close(websocket.StatusInternalError, "no container available")
+		conn.Close(websocket.StatusInternalError, "Could not start a session. Please try again later.")
 
 		return
 	}
 
 	if err := s.Apply(sess.Container, sessionID.String()); err != nil {
 		log.Errorf("ws: seed %s: %v", scenarioID, err)
-		conn.Close(websocket.StatusInternalError, "could not prepare the scenario")
+		conn.Close(websocket.StatusInternalError, "Could not prepare this task. Please try again later.")
 		h.manager.Done(sessionID)
 		return
 	}
@@ -140,7 +140,7 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 
 	master, err := p.Start()
 	if err != nil {
-		conn.Close(websocket.StatusInternalError, "proxy error")
+		conn.Close(websocket.StatusInternalError, "The session stopped responding. Reload to reconnect.")
 		log.Errorf("ws: proxy start: %v", err)
 		h.manager.Done(sessionID) // shell never started: recycle container
 		return
@@ -153,7 +153,7 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 			cmd.Process.Kill()
 		}
 		go cmd.Wait() // reap, don't hang the handler on the way out
-		conn.Close(websocket.StatusInternalError, "proxy error")
+		conn.Close(websocket.StatusInternalError, "The session stopped responding. Reload to reconnect.")
 		return
 	}
 

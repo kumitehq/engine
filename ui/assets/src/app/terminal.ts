@@ -197,6 +197,23 @@ const handleReset = (token: () => string) => {
   );
 };
 
+const closeMessage = (ev: CloseEvent): string => {
+  if (ev.reason) return ev.reason;
+
+  switch (ev.code) {
+    case 1001:
+      return "The server is restarting. Please try again later.";
+    case 1006:
+      return "Could not open a session. Another session may be open, or the connection dropped.";
+    case 1011:
+      return "Could not start a session. Please try again later.";
+    case 1013:
+      return "Resources exhausted. Please try again later.";
+    default:
+      return "Connection closed.";
+  }
+};
+
 const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket, rotate?: () => string) => {
   let opened = false;
 
@@ -210,7 +227,7 @@ const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket, rotate?: () 
     term.focus();
   });
 
-  ws.addEventListener("close", () => {
+  ws.addEventListener("close", (ev) => {
     setConnectionStr(false);
 
     // A refused upgrade never opens. The usual cause is a resume token this
@@ -221,7 +238,8 @@ const handleSocket = (term: Terminal, fit: FitAddon, ws: WebSocket, rotate?: () 
       return;
     }
 
-    term.writeln("\r\n[Socket disconnected. Reload to reconnect]");
+    term.writeln(`\r\n[${closeMessage(ev)}]`);
+    term.writeln("[Reload to reconnect]");
   });
 
   ws.addEventListener("error", () => {
