@@ -313,7 +313,7 @@ func (m *Manager) KillAll() {
 	m.sessions = make(map[ID]*Session)
 	m.mu.Unlock()
 
-	log.Debug("killing all", "count", len(tds))
+	log.Debug("removing stale containers", "count", len(tds))
 
 	for _, t := range tds {
 		if t.detach != nil {
