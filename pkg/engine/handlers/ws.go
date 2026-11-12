@@ -93,7 +93,7 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, sessionI
 		_, _ = sess.Master.Write([]byte{0x0c})
 	}
 
-	proxy.WriteLoop(ctx, conn, sess.Master, sess.AppendLine)
+	proxy.WriteLoop(ctx, conn, sess.Master, sess.Touch, sess.AppendLine)
 	h.manager.Detach(sessionID, epoch)
 
 	return true
@@ -152,7 +152,7 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 		if cmd.Process != nil {
 			cmd.Process.Kill()
 		}
-		go cmd.Wait() // reap, don't hang the handler on the way out
+		go cmd.Wait() // collect the exit without blocking the handler
 		conn.Close(websocket.StatusInternalError, "The session stopped responding. Reload to reconnect.")
 		return
 	}
@@ -163,7 +163,7 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 	}()
 
 	h.manager.StartOutput(sess)
-	proxy.WriteLoop(ctx, conn, master, sess.AppendLine)
+	proxy.WriteLoop(ctx, conn, master, sess.Touch, sess.AppendLine)
 	h.manager.Detach(sessionID, epoch)
 }
 

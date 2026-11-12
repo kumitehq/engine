@@ -75,7 +75,9 @@ Scenarios are trusted input. `setup` runs shell commands inside the session cont
 
 The engine has no accounts or access control. If you expose it beyond localhost, put it behind your own authentication and reverse proxy. Do not expose it directly to the internet. 
 
-Session containers run with `--read-only`, `--cap-drop=ALL`, `--security-opt=no-new-privileges` and `--network=none`, as uid 1001, with 64 MB of memory, a quarter CPU, 128 PIDs and a tmpfs `/workspace`. See [`pkg/container/container.go`](pkg/container/container.go).
+Session containers run with `--read-only`, `--cap-drop=ALL`, `--security-opt=no-new-privileges` and `--network=none`, as uid 1001, with 64 MB of memory, a quarter CPU, 128 PIDs and a 64 MB tmpfs `/workspace`. Each process has a 300-second CPU-time limit (`--ulimit cpu=300`). See [`pkg/container/container.go`](pkg/container/container.go).
+
+A live session is closed after 15 minutes without input or 2 hours total, even if it is still attached. A disconnected session keeps its container for a 5-minute resume window, then the container returns to the pool. See [`pkg/session/session.go`](pkg/session/session.go).
 
 ## License
 

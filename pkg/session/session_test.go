@@ -102,24 +102,24 @@ func TestSweepExpiresGrace(t *testing.T) {
 		ID:         "abc",
 		Container:  &container.Container{ID: "x"},
 		detached:   true,
-		detachedAt: time.Now().Add(-10 * time.Minute), // past 5m grace
+		detachedAt: time.Now().Add(-10 * time.Minute), // outside the resume window
 	}
 	m.sessions["fresh"] = &Session{
 		ID:         "fresh",
 		Container:  &container.Container{ID: "y"},
 		detached:   true,
-		detachedAt: time.Now(), // inside grace
+		detachedAt: time.Now(), // inside the resume window
 	}
 
 	m.sweepOnce(time.Now())
 
 	if _, ok := m.sessions["abc"]; ok {
-		t.Error("expired grace hold was not reaped")
+		t.Error("detached session outside the resume window was not cleared")
 	}
 	if _, ok := m.sessions["fresh"]; !ok {
-		t.Error("fresh grace hold was reaped early")
+		t.Error("detached session inside the resume window was cleared early")
 	}
-	// Expired container returns to the pool: Get pops it without
+	// The cleared container returns to the pool: Get pops it without
 	// touching docker (pool non-empty, no NewContainer call).
 	got, err := m.pool.Get(container.DefaultSpec())
 	if err != nil || got.ID != "x" {
@@ -181,4 +181,82 @@ func TestManagerScenario(t *testing.T) {
 	}
 
 	m.SetScenario(NewID(), "ignored") // unknown ids are a no-op
+}
+
+func TestSweepExpiresIdleAndLongSessions(t *testing.T) {
+	m := testManager()
+	now := time.Now()
+
+	idle := &Session{
+		ID:        "idle",
+		Container: &container.Container{ID: "idle"},
+		createdAt: now.Add(-time.Hour),
+	}
+	idle.lastActive.Store(now.Add(-IdleTimeout - time.Minute).UnixNano())
+
+	old := &Session{
+		ID:        "old",
+		Container: &container.Container{ID: "old"},
+		createdAt: now.Add(-MaxLifetime - time.Minute),
+	}
+	old.lastActive.Store(now.UnixNano())
+
+	fresh := &Session{
+		ID:        "fresh",
+		Container: &container.Container{ID: "fresh"},
+		createdAt: now,
+	}
+	fresh.lastActive.Store(now.UnixNano())
+
+	m.sessions["idle"] = idle
+	m.sessions["old"] = old
+	m.sessions["fresh"] = fresh
+
+	m.sweepOnce(now)
+
+	for _, id := range []ID{"idle", "old"} {
+		if _, ok := m.sessions[id]; ok {
+			t.Errorf("%s session was not cleared", id)
+		}
+	}
+	if _, ok := m.sessions["fresh"]; !ok {
+		t.Error("fresh session was cleared early")
+	}
+}
+
+func TestTouchRefreshesIdleDeadline(t *testing.T) {
+	now := time.Now()
+	s := &Session{createdAt: now.Add(-time.Hour)}
+	s.lastActive.Store(now.Add(-IdleTimeout - time.Minute).UnixNano())
+
+	if !s.expired(now) {
+		t.Fatal("idle session was not expired before input")
+	}
+
+	s.Touch()
+	if s.expired(now) {
+		t.Error("session was still expired after input")
+	}
+}
+
+func TestExpiredReason(t *testing.T) {
+	now := time.Now()
+
+	idle := &Session{createdAt: now.Add(-time.Hour)}
+	idle.lastActive.Store(now.Add(-IdleTimeout - time.Minute).UnixNano())
+	if got := idle.expiredReason(now); got != "idle" {
+		t.Errorf("idle reason = %q, want idle", got)
+	}
+
+	long := &Session{createdAt: now.Add(-MaxLifetime - time.Minute)}
+	long.Touch()
+	if got := long.expiredReason(now); got != "lifetime" {
+		t.Errorf("long reason = %q, want lifetime", got)
+	}
+
+	fresh := &Session{createdAt: now}
+	fresh.Touch()
+	if got := fresh.expiredReason(now); got != "" {
+		t.Errorf("fresh reason = %q, want empty", got)
+	}
 }

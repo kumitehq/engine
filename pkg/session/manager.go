@@ -60,6 +60,7 @@ func (m *Manager) Create(id ID, spec container.Spec) (*Session, error) {
 	s := &Session{
 		ID:        id,
 		Container: c,
+		createdAt: time.Now(),
 	}
 
 	m.sessions[id] = s
@@ -88,6 +89,7 @@ func (m *Manager) Reattach(id ID, conn *websocket.Conn) (s *Session, epoch int, 
 	s.epoch++
 	s.detached = false
 	s.detachedAt = time.Time{}
+	s.Touch() // reattaching counts as activity
 
 	return s, s.epoch, prev, true
 }
@@ -111,6 +113,7 @@ func (m *Manager) AttachShell(id ID, cmd *exec.Cmd, master *os.File, conn *webso
 	s.setSink(conn)
 	s.epoch = 1
 	s.detached = false
+	s.Touch()
 
 	return 1, true
 }
@@ -332,7 +335,7 @@ func (m *Manager) KillAll() {
 	m.pool.Drain()
 }
 
-// sweepLoop reaps grace holds that nobody resumed in time.
+// sweepLoop clears detached sessions whose resume window has passed.
 func (m *Manager) sweepLoop() {
 	t := time.NewTicker(SweepInterval)
 	defer t.Stop()
@@ -347,31 +350,55 @@ func (m *Manager) sweepOnce(now time.Time) {
 		cmd    *exec.Cmd
 		master *os.File
 		c      *container.Container
+		sess   *Session
+		reason string
 	}
 	var tds []teardown
 
 	m.mu.Lock()
 	for id, s := range m.sessions {
-		if s.detached && now.Sub(s.detachedAt) >= GracePeriod {
-			tds = append(tds, teardown{id, s.Cmd, s.Master, s.Container})
+		if s.detached {
+			if now.Sub(s.detachedAt) >= GracePeriod {
+				tds = append(tds, teardown{id, s.Cmd, s.Master, s.Container, s, "grace"})
+				delete(m.sessions, id)
+			}
+			continue
+		}
+		if reason := s.expiredReason(now); reason != "" {
+			tds = append(tds, teardown{id, s.Cmd, s.Master, s.Container, s, reason})
 			delete(m.sessions, id)
 		}
 	}
 	m.mu.Unlock()
 
 	for _, t := range tds {
-		log.Debug("reap after grace", "id", t.id)
+		log.Debug("sweep", "id", t.id, "reason", t.reason)
 
+		if t.sess != nil {
+			t.sess.closeSink(websocket.StatusGoingAway, closeReason(t.reason))
+		}
 		if t.cmd != nil && t.cmd.Process != nil {
 			t.cmd.Process.Kill()
 		}
 		if t.master != nil {
 			t.master.Close()
 		}
-		// A pending Wait reaps the process; ShellDied then no-ops
+		// A pending Wait observes the exit; ShellDied then no-ops
 		// on the deleted record.
 		if t.c != nil {
 			m.pool.Done(t.c)
 		}
+	}
+}
+
+// closeReason is the user-facing close reason when a session reaches a limit.
+func closeReason(reason string) string {
+	switch reason {
+	case "idle":
+		return "Session closed after 15 minutes of inactivity. Reload to start again."
+	case "lifetime":
+		return "Session reached the 2-hour limit. Reload to start again."
+	default:
+		return "Session ended. Reload to start again."
 	}
 }

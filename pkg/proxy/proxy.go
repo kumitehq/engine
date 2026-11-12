@@ -48,7 +48,7 @@ func New(cmd *exec.Cmd, rows, cols uint16) *Proxy {
 // WriteLoop forwards browser input to an already-running master until the
 // connection dies. Reading is owned by the session pump. Never read the
 // master here, or output splits across readers.
-func WriteLoop(ctx context.Context, ws *websocket.Conn, master *os.File, onRecv func(string)) {
+func WriteLoop(ctx context.Context, ws *websocket.Conn, master *os.File, onInput func(), onRecv func(string)) {
 	var buf lineBuffer
 
 	for {
@@ -56,6 +56,12 @@ func WriteLoop(ctx context.Context, ws *websocket.Conn, master *os.File, onRecv 
 		if err != nil {
 			log.Debug("read closed", "err", err)
 			return
+		}
+
+		// Report input before parsing so interactive editing (vim, nano)
+		// also counts as activity.
+		if onInput != nil {
+			onInput()
 		}
 
 		for _, line := range buf.feed(msg) {
