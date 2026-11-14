@@ -615,7 +615,7 @@ body > .statusbar {
   gap: 2px;
   width: 0.85rem;
   height: 0.85rem;
-  transform: translateY(-1px);
+  transform: translateY(-5px);
 }
 
 .tracks-icon i {
