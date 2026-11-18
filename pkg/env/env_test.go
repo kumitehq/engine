@@ -7,8 +7,6 @@ import (
 	"time"
 )
 
-// Fixtures for the trimmed, validated paths. Anything shorter than
-// minSecretLen is rejected at Setup.
 const (
 	testSecret = "test-secret-0123456789abcdef0123456789"
 	testShared = "shared-secret-0123456789abcdef012345"
@@ -60,8 +58,6 @@ func TestLoadReadsEnv(t *testing.T) {
 	}
 }
 
-// Any value other than dev behaves as prod, so a typo or an unknown
-// deployment label never turns on the dev tools.
 func TestEnvironmentUnknownIsProd(t *testing.T) {
 	t.Setenv("KE_ENVIRONMENT", "staging")
 
@@ -92,10 +88,6 @@ func TestCheckSecret(t *testing.T) {
 	}
 }
 
-// TestEmptySecretFallsBack covers the bug where an explicitly empty
-// KE_SECRET= was treated as a key: the progress cookie would be sealed with
-// nothing. Whitespace counts as empty, and the value must not change between
-// calls, or a seal and the matching unseal would use different keys.
 func TestEmptySecretFallsBack(t *testing.T) {
 	for _, tc := range []struct{ name, value string }{
 		{"empty", ""},
@@ -133,9 +125,22 @@ func TestDrainGrace(t *testing.T) {
 	}
 }
 
-// TestLoadDefaults leaves the process env unset and overwrites the package
-// vars, so it must run last: it cannot use t.Setenv (which restores) to prove
-// the fallback path, and LookupEnv treats an empty value as set.
+func TestValidateRequiresProductionConfig(t *testing.T) {
+	t.Setenv("KE_ENVIRONMENT", "prod")
+	t.Setenv("KUMITE_SHARED_SECRET", "")
+	Setup()
+
+	if err := Validate(); err == nil || !strings.Contains(err.Error(), "KUMITE_SHARED_SECRET") {
+		t.Fatalf("Validate() = %v, want a shared-secret error", err)
+	}
+
+	t.Setenv("KUMITE_SHARED_SECRET", testSecret)
+	Setup()
+	if err := Validate(); err != nil {
+		t.Fatalf("Validate() = %v, want nil", err)
+	}
+}
+
 func TestLoadDefaults(t *testing.T) {
 	for _, k := range []string{
 		"KE_BIND_ADDR", "KE_SCENARIOS_PATH",

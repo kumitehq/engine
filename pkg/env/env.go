@@ -1,6 +1,7 @@
 package env
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -82,6 +83,18 @@ func ProgressSecret() string {
 		return sharedSecret
 	}
 	return secret
+}
+
+// Validate refuses a production configuration that would run without a
+// shared secret, leaving the engine open to unsigned traffic.
+func Validate() error {
+	if IsDevelopment() {
+		return nil
+	}
+	if sharedSecret == "" {
+		return errors.New("KUMITE_SHARED_SECRET must be set in production")
+	}
+	return nil
 }
 
 func IsDevelopment() bool { return environment == "dev" }

@@ -72,42 +72,6 @@ func TestHeartbeat(t *testing.T) {
 	})
 }
 
-func TestRealIP(t *testing.T) {
-	t.Run("from X-Real-IP", func(t *testing.T) {
-		var remote string
-		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			remote = r.RemoteAddr
-		})
-
-		w := httptest.NewRecorder()
-		r := httptest.NewRequest("GET", "/", nil)
-		r.Header.Set("X-Real-IP", "10.0.0.1")
-
-		middleware.RealIP(next).ServeHTTP(w, r)
-
-		if remote != "10.0.0.1" {
-			t.Errorf("want 10.0.0.1, got %q", remote)
-		}
-	})
-
-	t.Run("ignores X-Forwarded-For", func(t *testing.T) {
-		var remote string
-		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			remote = r.RemoteAddr
-		})
-
-		w := httptest.NewRecorder()
-		r := httptest.NewRequest("GET", "/", nil)
-		r.RemoteAddr = "192.0.2.10:1234"
-		r.Header.Set("X-Forwarded-For", "10.0.0.3, 10.0.0.4, 10.0.0.5")
-		middleware.RealIP(next).ServeHTTP(w, r)
-
-		if remote != "192.0.2.10:1234" {
-			t.Errorf("X-Forwarded-For should be ignored, got %q", remote)
-		}
-	})
-}
-
 func TestRequestLog(t *testing.T) {
 	var buf bytes.Buffer
 	l := logger.New("test")
@@ -123,11 +87,19 @@ func TestRequestLog(t *testing.T) {
 
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("GET", "/test", nil)
+		r.RemoteAddr = "192.0.2.10:1234"
+		r.Header.Set("X-Real-IP", "10.0.0.1")
 		middleware.RequestLog(next).ServeHTTP(w, r)
 
 		output := buf.String()
 		if !strings.Contains(output, "404") {
 			t.Errorf("want log to contain 404, got: %s", output)
+		}
+		if !strings.Contains(output, "192.0.2.10") || strings.Contains(output, "192.0.2.10:1234") {
+			t.Errorf("want a bare origin address, got: %s", output)
+		}
+		if strings.Contains(output, "10.0.0.1") {
+			t.Errorf("X-Real-IP was trusted: %s", output)
 		}
 		if !strings.Contains(output, "GET") {
 			t.Errorf("want log to contain GET, got: %s", output)
@@ -257,6 +229,24 @@ func TestClient(t *testing.T) {
 
 		if got != "" {
 			t.Errorf("client = %q, want empty", got)
+		}
+	})
+
+	t.Run("rejects a request with no client header", func(t *testing.T) {
+		called := false
+		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			called = true
+		})
+
+		r := httptest.NewRequest("GET", "/app", nil)
+		w := httptest.NewRecorder()
+		middleware.Client(secret)(next).ServeHTTP(w, r)
+
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("status = %d, want 401", w.Code)
+		}
+		if called {
+			t.Error("next handler should not be called")
 		}
 	})
 

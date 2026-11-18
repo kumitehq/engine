@@ -26,15 +26,19 @@ var clientRx = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 func Client(secret string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			name := r.Header.Get(ClientHeader)
-			if name == "" || secret == "" {
+			// no secret: nothing to verify
+			if secret == "" {
 				next.ServeHTTP(w, r)
 				return
 			}
 
-			if !clientRx.MatchString(name) ||
-				!isValidSignature(secret, r.Method, r.URL.Path,
-					r.Header.Get(TimestampHeader), r.Header.Get(SignatureHeader)) {
+			// with secret: require valid signature
+			name := r.Header.Get(ClientHeader)
+			th, sh := r.Header.Get(TimestampHeader), r.Header.Get(SignatureHeader)
+
+			if name == "" ||
+				!clientRx.MatchString(name) ||
+				!isValidSignature(secret, r.Method, r.URL.Path, th, sh) {
 				log.Warn("client: rejected", "name", name, "path", r.URL.Path)
 				http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
 				return

@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -30,13 +31,11 @@ func Heartbeat(pattern string) func(http.Handler) http.Handler {
 	}
 }
 
-func RealIP(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if ip := r.Header.Get("X-Real-IP"); ip != "" {
-			r.RemoteAddr = ip
-		}
-		next.ServeHTTP(w, r)
-	})
+func remoteHost(addr string) string {
+	if host, _, err := net.SplitHostPort(addr); err == nil {
+		return host
+	}
+	return addr
 }
 
 func RequestLog(next http.Handler) http.Handler {
@@ -54,7 +53,7 @@ func RequestLog(next http.Handler) http.Handler {
 
 		log.Info(
 			"request",
-			"origin", r.RemoteAddr,
+			"origin", remoteHost(r.RemoteAddr),
 			"method", r.Method,
 			"path", path,
 			"status", cw.code,
