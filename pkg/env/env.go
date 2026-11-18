@@ -85,14 +85,11 @@ func ProgressSecret() string {
 	return secret
 }
 
-// Validate refuses a production configuration that would run without a
-// shared secret, leaving the engine open to unsigned traffic.
+// Validate refuses a configuration that would run without a shared secret,
+// leaving the engine open to unsigned traffic. There is no dev exception.
 func Validate() error {
-	if IsDevelopment() {
-		return nil
-	}
 	if sharedSecret == "" {
-		return errors.New("KUMITE_SHARED_SECRET must be set in production")
+		return errors.New("KUMITE_SHARED_SECRET must be set")
 	}
 	return nil
 }
