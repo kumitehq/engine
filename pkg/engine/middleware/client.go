@@ -26,6 +26,12 @@ var clientRx = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 func Client(secret string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// health probes are unsigned
+			if r.URL.Path == "/_/healthz" || r.URL.Path == "/_/readyz" {
+				next.ServeHTTP(w, r)
+				return
+			}
+
 			// no secret: nothing to verify
 			if secret == "" {
 				next.ServeHTTP(w, r)

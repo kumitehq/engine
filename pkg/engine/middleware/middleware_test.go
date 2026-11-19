@@ -250,6 +250,22 @@ func TestClient(t *testing.T) {
 		}
 	})
 
+	t.Run("allows health probes without a signature", func(t *testing.T) {
+		for _, path := range []string{"/_/healthz", "/_/readyz"} {
+			called := false
+			next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				called = true
+			})
+
+			w := httptest.NewRecorder()
+			middleware.Client(secret)(next).ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+
+			if w.Code != http.StatusOK || !called {
+				t.Errorf("%s = %d, called=%v; want 200 and next", path, w.Code, called)
+			}
+		}
+	})
+
 	t.Run("accepts a signed request", func(t *testing.T) {
 		var got string
 		next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
