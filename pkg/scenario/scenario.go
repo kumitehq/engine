@@ -157,7 +157,6 @@ type (
 
 var (
 	log         = logger.New("scenario")
-	lookup      = make(map[string]int)
 	ErrNotFound = errors.New("scenario not found")
 )
 
@@ -170,21 +169,64 @@ func (s Scenario) Sandbox() container.Spec {
 	return container.Spec{Image: s.TrackImage, Memory: s.TrackMemory, CPUs: s.TrackCPUs}
 }
 
-// Load reads all YAML scenarios below rootDir. Each file holds a map of
-// id to scenario; path and collection come from the directory. Duplicate IDs
-// or orders fail startup.
-func Load(rootDir string) (Scenarios, error) {
-	var scenarios Scenarios
-	lookup = make(map[string]int) // reset for tests
+// Load reads all YAML scenarios in the given roots. Duplicate ids or orders fail.
+// A missing root is skipped.
+func Load(roots ...string) (Scenarios, error) {
+	var all Scenarios
+	seen := make(map[string]string) // id -> root
 
-	root, err := filepath.EvalSymlinks(rootDir)
-	if err != nil {
-		return nil, fmt.Errorf("resolve scenarios root %s: %w", rootDir, err)
+	for _, rootDir := range roots {
+		root, err := filepath.EvalSymlinks(rootDir)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
+			return nil, fmt.Errorf("resolve scenarios root %s: %w", rootDir, err)
+		}
+
+		scenarios, err := loadRoot(root)
+		if err != nil {
+			return nil, err
+		}
+		for i := range scenarios {
+			s := &scenarios[i]
+			if prev, dup := seen[s.ID]; dup {
+				return nil, fmt.Errorf("duplicate scenario id %q (%s and %s)", s.ID, prev, rootDir)
+			}
+			seen[s.ID] = rootDir
+		}
+		all = append(all, scenarios...)
 	}
 
+	for i := range all {
+		if n := all[i].TrackNext; n != "" && !trackExists(all, n) {
+			return nil, fmt.Errorf("scenario %q: next track %q does not exist", all[i].ID, n)
+		}
+	}
+
+	if err := checkOrder(all); err != nil {
+		return nil, err
+	}
+
+	if len(all) > 0 {
+		tracks := make(map[string]int)
+		for _, s := range all {
+			tracks[s.Path+"/"+s.Collection]++
+		}
+		log.Debug("load", "count", len(all), "roots", roots, "tracks", tracks)
+	}
+
+	return all, nil
+}
+
+// loadRoot reads one root. Track metadata stays local to the root, so two
+// roots may reuse path/collection labels without sharing _meta.yaml.
+func loadRoot(root string) (Scenarios, error) {
+	var scenarios Scenarios
+	ids := make(map[string]bool)
 	trackMeta := make(map[string]Track)
 
-	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -229,7 +271,7 @@ func Load(rootDir string) (Scenarios, error) {
 		for _, key := range keys {
 			s := docs[key]
 			s.ID = key // map key is the canonical id
-			if _, dup := lookup[s.ID]; dup {
+			if ids[s.ID] {
 				return fmt.Errorf("duplicate scenario id %q (%s)", s.ID, path)
 			}
 
@@ -244,7 +286,7 @@ func Load(rootDir string) (Scenarios, error) {
 			}
 
 			scenarios = append(scenarios, s)
-			lookup[s.ID] = len(scenarios) - 1
+			ids[s.ID] = true
 		}
 
 		return nil
@@ -270,22 +312,6 @@ func Load(rootDir string) (Scenarios, error) {
 		s.TrackDone = t.Done
 		s.TrackImage, s.TrackMemory, s.TrackCPUs = t.Image, t.Memory, t.CPUs
 	}
-
-	for i := range scenarios {
-		if n := scenarios[i].TrackNext; n != "" && !trackExists(scenarios, n) {
-			return nil, fmt.Errorf("scenario %q: next track %q does not exist", scenarios[i].ID, n)
-		}
-	}
-
-	if err := checkOrder(scenarios); err != nil {
-		return nil, err
-	}
-
-	tracks := make(map[string]int)
-	for _, s := range scenarios {
-		tracks[s.Path+"/"+s.Collection]++
-	}
-	log.Debug("load", "count", len(scenarios), "root", rootDir, "tracks", tracks)
 
 	return scenarios, nil
 }
@@ -664,8 +690,10 @@ func (s Scenarios) NextInPath(id string) *Scenario {
 
 // Get returns a specific scenario by id or ErrNotFound.
 func (s Scenarios) Get(id string) (*Scenario, error) {
-	if i, ok := lookup[id]; ok {
-		return &s[i], nil
+	for i := range s {
+		if s[i].ID == id {
+			return &s[i], nil
+		}
 	}
 	return nil, ErrNotFound
 }

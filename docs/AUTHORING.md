@@ -4,11 +4,14 @@ A scenario is a YAML entry that describes one terminal task: what the user sees,
 
 ## Mounting a scenario
 
-Set `KE_SCENARIOS_PATH` to the scenario root:
+Set `KE_SCENARIOS_PATH` to one or more scenario roots:
 
 ```text
-<KE_SCENARIOS_PATH>/<path>/<collection>/*.yaml
+<root>/<path>/<collection>/*.yaml
 ```
+
+Several roots are separated by the OS path-list character (`:` on Unix). They
+are merged, and ids must be unique across all of them.
 
 For a local run, that looks like this:
 
@@ -20,7 +23,9 @@ var/
             └── 010-first-steps.yaml
 ```
 
-With the default container, mount your scenario root at `/scenarios` and point `KE_SCENARIOS_PATH` there. The collection directory is just a label. Use `core`, `extra`, or anything else, the engine does not assign meaning to it. The engine needs at least one scenario. If the mount is missing or empty, it exits at startup with a message that points to this doc.
+With the default container, mount your scenario root at `/scenarios` and point `KE_SCENARIOS_PATH` there. The collection directory is just a label. Use `core`, `extra`, or anything else, the engine does not assign meaning to it. The engine needs at least one scenario across all roots. If every root is missing or empty, it exits at startup with a message that points to this doc.
+
+The engine watches the roots and reloads changed files for new sessions. Additions and edits do not need a restart. Removing a scenario that a live session still uses waits for a restart or a drain.
 
 ## Naming a track
 
@@ -77,13 +82,13 @@ hello-note:
   order: 1
 ```
 
-The top-level key, `hello-note`, is the scenario's id. Keys must be unique across the whole mount. `order` sorts scenarios inside one `path/collection` track; it does not have to be unique across different tracks.
+The top-level key, `hello-note`, is the scenario's id. Keys must be unique across all roots. `order` sorts scenarios inside one `path/collection` track; it does not have to be unique across different tracks.
 
 ## Fields
 
 | Field | Required | Meaning |
 |---|---|---|
-| key | yes | Scenario id; unique across the mount |
+| key | yes | Scenario id; unique across all roots |
 | `title` | yes | Short name shown in the UI |
 | `instructions` | yes | The task text |
 | `hints` | no | Ordered hints, revealed one at a time |

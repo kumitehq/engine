@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -25,7 +23,7 @@ import (
 type (
 	Handler struct {
 		manager         *session.Manager
-		scenarios       scenario.Scenarios
+		catalog         *scenario.Catalog
 		sealer          *utils.ValueSealer
 		entryScenarioID string
 		draining        *drainState
@@ -45,28 +43,39 @@ type (
 
 var log = logger.New("handlers")
 
-func New() *Handler {
+func New() (*Handler, error) {
 	if err := ui.ParseTemplates(); err != nil {
-		log.Fatalf("parse templates: %v", err)
+		return nil, fmt.Errorf("parse templates: %w", err)
 	}
 
-	s, err := loadScenarios(env.ScenariosPath())
+	s, err := loadScenarios(env.ScenariosPaths()...)
 	if err != nil {
-		log.Fatalf("%s", err)
+		return nil, err
 	}
 
 	entryScenarioID, err := resolveEntryScenario(s, env.EntryScenario())
 	if err != nil {
-		log.Fatalf("%s", err)
+		return nil, err
 	}
+
+	catalog := scenario.NewCatalogFor(s, env.ScenariosPaths()...)
+	catalog.Watch(5 * time.Second)
 
 	return &Handler{
 		manager:         session.NewManager(env.MaxPoolSize()),
-		scenarios:       s,
+		catalog:         catalog,
 		sealer:          utils.NewSealer([]byte(env.ProgressSecret())),
 		entryScenarioID: entryScenarioID,
 		draining:        &drainState{},
+	}, nil
+}
+
+// scenarios is the snapshot for this request.
+func (h Handler) scenarios() scenario.Scenarios {
+	if h.catalog == nil {
+		return nil
 	}
+	return h.catalog.Current()
 }
 
 // resolveEntryScenario picks the entry scenario for this mount: the configured
@@ -88,22 +97,16 @@ func resolveEntryScenario(scenarios scenario.Scenarios, configured string) (stri
 	return first.ID, nil
 }
 
-// loadScenarios loads the fixed scenarios subdirectory and rejects an empty
-// root. A content-free engine is a misconfiguration, not a useful server.
-func loadScenarios(root string) (scenario.Scenarios, error) {
-	if _, err := os.Stat(root); err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil, noScenariosError(root)
-		}
-		return nil, fmt.Errorf("stat scenarios root %s: %w", root, err)
+// loadScenarios loads the scenario roots and rejects an empty result. A
+// content-free engine is a misconfiguration, not a useful server.
+func loadScenarios(roots ...string) (scenario.Scenarios, error) {
+	s, err := scenario.Load(roots...)
+	if err != nil {
+		return nil, fmt.Errorf("load scenarios from %s: %w", strings.Join(roots, ", "), err)
 	}
 
-	s, err := scenario.Load(root)
-	if err != nil {
-		return nil, fmt.Errorf("load scenarios from %s: %w", root, err)
-	}
 	if len(s) == 0 {
-		return nil, noScenariosError(root)
+		return nil, noScenariosError(strings.Join(roots, ", "))
 	}
 
 	return s, nil
@@ -204,7 +207,7 @@ func renderPartial(w http.ResponseWriter, name string, data m) {
 
 // lookupScenario resolves a scenario by ID and validates the given hint number.
 func (h Handler) lookupScenario(scenarioID, hintParam string) (s *scenario.Scenario, hintNumber int, ok bool) {
-	s, err := h.scenarios.Get(scenarioID)
+	s, err := h.scenarios().Get(scenarioID)
 	if err != nil {
 		return nil, 0, false
 	}
@@ -225,7 +228,7 @@ func sessionIDFromCtx(c context.Context) session.ID {
 
 // verdict runs the current scenario's end-state checks in the caller's container.
 func (h Handler) verdict(r *http.Request) (result, int) {
-	s, err := h.scenarios.Get(h.currentScenarioID(r))
+	s, err := h.scenarios().Get(h.currentScenarioID(r))
 	if err != nil && errors.Is(err, scenario.ErrNotFound) {
 		return result{}, http.StatusNotFound
 	}

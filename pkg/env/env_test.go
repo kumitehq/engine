@@ -58,6 +58,20 @@ func TestLoadReadsEnv(t *testing.T) {
 	}
 }
 
+func TestScenariosPaths(t *testing.T) {
+	first, second := "/srv/scenarios", "/srv/extra"
+	t.Setenv("KE_SCENARIOS_PATH", first+string(os.PathListSeparator)+second)
+	Setup()
+
+	got := ScenariosPaths()
+	if len(got) != 2 || got[0] != first || got[1] != second {
+		t.Fatalf("ScenariosPaths() = %v, want [%s %s]", got, first, second)
+	}
+	if want := first + string(os.PathListSeparator) + second; ScenariosPath() != want {
+		t.Errorf("ScenariosPath() = %q, want %q", ScenariosPath(), want)
+	}
+}
+
 func TestEnvironmentUnknownIsProd(t *testing.T) {
 	t.Setenv("KE_ENVIRONMENT", "staging")
 

@@ -101,7 +101,7 @@ func (h Handler) serveResume(ctx context.Context, conn *websocket.Conn, sessionI
 
 // serveFresh creates a session + shell, seeds scenarioID, and pipes until disconnect.
 func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID session.ID, env []string, rows, cols uint16, scenarioID string) {
-	s, err := h.scenarios.Get(scenarioID)
+	s, err := h.scenarios().Get(scenarioID)
 	if err != nil {
 		log.Errorf("ws: seed: unknown scenario %q", scenarioID)
 		conn.Close(websocket.StatusInternalError, "This task is no longer available. Pick another from the catalogue.")
@@ -175,7 +175,7 @@ func (h Handler) reseedIfStale(sessionID session.ID, scenarioID string) bool {
 		return false
 	}
 
-	s, err := h.scenarios.Get(scenarioID)
+	s, err := h.scenarios().Get(scenarioID)
 	if err != nil {
 		return false
 	}

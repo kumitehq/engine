@@ -8,18 +8,19 @@ import (
 // EnterRandom points the progress cookie at a random listed scenario.
 func (h Handler) EnterRandom(w http.ResponseWriter, r *http.Request) {
 	current := h.currentScenarioID(r)
+	scenarios := h.scenarios()
 
 	var candidates []int
-	for i := range h.scenarios {
-		s := &h.scenarios[i]
+	for i := range scenarios {
+		s := &scenarios[i]
 		if !s.TrackListed || s.ID == current {
 			continue
 		}
 		candidates = append(candidates, i)
 	}
 	if len(candidates) == 0 {
-		for i := range h.scenarios {
-			if h.scenarios[i].TrackListed {
+		for i := range scenarios {
+			if scenarios[i].TrackListed {
 				candidates = append(candidates, i)
 			}
 		}
@@ -29,7 +30,7 @@ func (h Handler) EnterRandom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	next := h.scenarios[candidates[rand.IntN(len(candidates))]]
+	next := scenarios[candidates[rand.IntN(len(candidates))]]
 	log.Debug("random", "from", current, "to", next.ID)
 
 	if id := sessionIDFromCtx(r.Context()); id.IsValid() {

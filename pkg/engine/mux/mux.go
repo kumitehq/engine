@@ -14,8 +14,12 @@ type Mux struct {
 	Handlers *handlers.Handler
 }
 
-func New() *Mux {
-	return newMux(handlers.New())
+func New() (*Mux, error) {
+	h, err := handlers.New()
+	if err != nil {
+		return nil, err
+	}
+	return newMux(h), nil
 }
 
 func newMux(h *handlers.Handler) *Mux {

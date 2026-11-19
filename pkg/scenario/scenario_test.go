@@ -159,6 +159,84 @@ func TestLoadDuplicateOrder(t *testing.T) {
 	}
 }
 
+func TestLoadMultipleRoots(t *testing.T) {
+	first := t.TempDir()
+	writeYAML(t, filepath.Join(first, "linux", "free"), "a.yaml", "a:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
+
+	second := t.TempDir()
+	writeYAML(t, filepath.Join(second, "docker", "free"), "b.yaml", "b:\n  title: B\n  order: 1\n  checks: [{run: [ls]}]\n")
+
+	s, err := Load(first, second)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(s) != 2 {
+		t.Fatalf("loaded %d scenarios, want 2", len(s))
+	}
+	for _, id := range []string{"a", "b"} {
+		if _, err := s.Get(id); err != nil {
+			t.Errorf("Get(%q): %v", id, err)
+		}
+	}
+}
+
+func TestLoadDuplicateAcrossRoots(t *testing.T) {
+	first := t.TempDir()
+	writeYAML(t, filepath.Join(first, "linux", "free"), "a.yaml", "dup:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
+
+	second := t.TempDir()
+	writeYAML(t, filepath.Join(second, "docker", "free"), "b.yaml", "dup:\n  title: B\n  order: 1\n  checks: [{run: [ls]}]\n")
+
+	if _, err := Load(first, second); err == nil || !strings.Contains(err.Error(), "duplicate scenario id") {
+		t.Errorf("Load duplicate across roots = %v, want duplicate id error", err)
+	}
+}
+
+func TestLoadSkipsMissingRoot(t *testing.T) {
+	root := t.TempDir()
+	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "a:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
+
+	s, err := Load(root, filepath.Join(t.TempDir(), "missing"))
+	if err != nil {
+		t.Fatalf("Load with a missing extra root: %v", err)
+	}
+	if len(s) != 1 {
+		t.Errorf("loaded %d scenarios, want 1", len(s))
+	}
+
+	s, err = Load(filepath.Join(t.TempDir(), "missing"))
+	if err != nil {
+		t.Fatalf("Load(missing): %v", err)
+	}
+	if len(s) != 0 {
+		t.Errorf("Load(missing) = %d scenarios, want 0", len(s))
+	}
+}
+
+func TestLoadTrackMetaStaysPerRoot(t *testing.T) {
+	first := t.TempDir()
+	writeYAML(t, filepath.Join(first, "linux", "free"), "_meta.yaml", "name: First\n")
+	writeYAML(t, filepath.Join(first, "linux", "free"), "a.yaml", "a:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")
+
+	second := t.TempDir()
+	writeYAML(t, filepath.Join(second, "linux", "free"), "_meta.yaml", "name: Second\n")
+	writeYAML(t, filepath.Join(second, "linux", "free"), "b.yaml", "b:\n  title: B\n  order: 2\n  checks: [{run: [ls]}]\n")
+
+	s, err := Load(first, second)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	for _, tc := range []struct{ id, name string }{{"a", "First"}, {"b", "Second"}} {
+		sc, err := s.Get(tc.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sc.TrackName != tc.name {
+			t.Errorf("%s track = %q, want %q", tc.id, sc.TrackName, tc.name)
+		}
+	}
+}
+
 func TestLoadRepeatable(t *testing.T) {
 	root := t.TempDir()
 	writeYAML(t, filepath.Join(root, "linux", "free"), "a.yaml", "x:\n  title: A\n  order: 1\n  checks: [{run: [ls]}]\n")

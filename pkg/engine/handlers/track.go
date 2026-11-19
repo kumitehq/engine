@@ -33,8 +33,10 @@ func (h Handler) EnterTrack(w http.ResponseWriter, r *http.Request) {
 // An empty collection matches the first listed collection.
 func (h Handler) firstInTrack(trackPath, collection string) *scenario.Scenario {
 	var first *scenario.Scenario
-	for i := range h.scenarios {
-		s := &h.scenarios[i]
+
+	scenarios := h.scenarios()
+	for i := range scenarios {
+		s := &scenarios[i]
 		if s.Path != trackPath || !s.TrackListed {
 			continue
 		}
@@ -61,12 +63,12 @@ type trackMeta struct {
 
 // trackLabel returns the track of a scenario, empty when the id is unknown.
 func (h Handler) trackLabel(id string) trackMeta {
-	s, err := h.scenarios.Get(id)
+	s, err := h.scenarios().Get(id)
 	if err != nil {
 		return trackMeta{}
 	}
 
-	for _, t := range h.scenarios.Tracks() {
+	for _, t := range h.scenarios().Tracks() {
 		if t.Path == s.Path && t.Collection == s.Collection {
 			return trackMeta{Name: t.Name, Description: t.Description, Done: s.TrackDone, Count: t.Count}
 		}
@@ -77,14 +79,16 @@ func (h Handler) trackLabel(id string) trackMeta {
 
 // trackPosition returns a scenario's place in its track, counting from one.
 func (h Handler) trackPosition(id string) (position, total int) {
-	cur, err := h.scenarios.Get(id)
+	cur, err := h.scenarios().Get(id)
 	if err != nil {
 		return 0, 0
 	}
 
 	var list []*scenario.Scenario
-	for i := range h.scenarios {
-		s := &h.scenarios[i]
+
+	scenarios := h.scenarios()
+	for i := range scenarios {
+		s := &scenarios[i]
 		if s.Path == cur.Path && s.Collection == cur.Collection {
 			list = append(list, s)
 		}
@@ -108,14 +112,16 @@ func (h Handler) trackPosition(id string) (position, total int) {
 
 // nextTrack returns the declared follow-up's label and entry URL.
 func (h Handler) nextTrack(id string) (name, href string) {
-	s, err := h.scenarios.Get(id)
+	s, err := h.scenarios().Get(id)
 	if err != nil || s.TrackNext == "" {
 		return "", ""
 	}
-	for _, t := range h.scenarios.Tracks() {
+
+	for _, t := range h.scenarios().Tracks() {
 		if t.Path == s.TrackNext || t.Path+"/"+t.Collection == s.TrackNext {
 			return t.Name, "/app/" + t.Path + "/" + t.Collection
 		}
 	}
+
 	return "", ""
 }

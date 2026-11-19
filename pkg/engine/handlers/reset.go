@@ -47,7 +47,7 @@ func (h Handler) ResetProgress(w http.ResponseWriter, r *http.Request) {
 	}
 
 	currentScenarioID := h.currentScenarioID(r)
-	firstScenario := h.scenarios.FirstInPath(currentScenarioID)
+	firstScenario := h.scenarios().FirstInPath(currentScenarioID)
 	if firstScenario == nil {
 		log.Errorf("progress: reset: no first scenario for %q", currentScenarioID)
 		w.WriteHeader(http.StatusInternalServerError)

@@ -16,7 +16,10 @@ import (
 var log = logger.New("engine")
 
 func Start() error {
-	m := mux.New()
+	m, err := mux.New()
+	if err != nil {
+		return err
+	}
 
 	s := http.Server{
 		Addr:         env.BindAddr(),

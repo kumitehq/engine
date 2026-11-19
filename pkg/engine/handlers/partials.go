@@ -24,7 +24,7 @@ func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 	h.markSolved(w, r)
 
 	currentScenarioID := h.currentScenarioID(r)
-	nextScenario := h.scenarios.NextInPath(currentScenarioID)
+	nextScenario := h.scenarios().NextInPath(currentScenarioID)
 	if nextScenario == nil {
 		log.Debug("advance: last in path", "id", currentScenarioID)
 		w.WriteHeader(http.StatusConflict)
@@ -41,6 +41,7 @@ func (h Handler) AdvancePartial(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
+
 		h.manager.SetScenario(sessionID, nextScenario.ID)
 		if sess.Master != nil {
 			// Suspend a foreground program (vim, less) and emit a prompt: the
@@ -85,7 +86,7 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 	var nextScenarioID string
 	if result.solved {
 		h.markSolved(w, r)
-		if s := h.scenarios.NextInPath(h.currentScenarioID(r)); s != nil {
+		if s := h.scenarios().NextInPath(h.currentScenarioID(r)); s != nil {
 			nextScenarioID = s.ID
 		}
 	}
@@ -96,6 +97,7 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 		"reference": result.reference,
 		"nextID":    nextScenarioID,
 	}
+
 	if result.solved && nextScenarioID == "" {
 		id := h.currentScenarioID(r)
 		meta := h.trackLabel(id)

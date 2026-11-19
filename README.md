@@ -25,7 +25,7 @@ just base_image   # the kumite/base image every session runs in
 just build        # assets, then ./builds/kumite
 ```
 
-The engine ships without content. Drop at least one scenario under `var/scenarios/<path>/<collection>/`. If the directory is empty it exits at startup and prints the path it looked in. See [`docs/AUTHORING.md`](docs/AUTHORING.md) for the format description.
+The engine ships without content. Drop at least one scenario under `var/scenarios/<path>/<collection>/`. If every root is empty it exits at startup and prints the paths it looked in. See [`docs/AUTHORING.md`](docs/AUTHORING.md) for the format description.
 
 ```bash
 ./builds/kumite
@@ -39,7 +39,16 @@ To serve content from somewhere else:
 KE_SCENARIOS_PATH=/path/to/scenarios ./builds/kumite
 ```
 
-The engine reads `<KE_SCENARIOS_PATH>` and nothing else.
+`KE_SCENARIOS_PATH` also accepts several roots, separated by the OS path-list
+character (`:` on Unix):
+
+```bash
+KE_SCENARIOS_PATH=/content/base:/content/extra ./builds/kumite
+```
+
+The roots are merged. Scenario ids must be unique across all of them. The
+engine watches the roots and reloads changed files for new sessions; a missing
+extra root is fine, and removals need a restart.
 
 ## Run it in Docker
 
@@ -58,7 +67,7 @@ docker run --rm -p 8000:8000 \
 | Variable | Default | Meaning |
 |---|---|---|
 | `KE_BIND_ADDR` | `0.0.0.0:8000` | HTTP listen address |
-| `KE_SCENARIOS_PATH` | `var/scenarios` | Scenario root containing `<path>/<collection>/*.yaml` |
+| `KE_SCENARIOS_PATH` | `var/scenarios` | One or more scenario roots containing `<path>/<collection>/*.yaml`; separate with the OS path-list character |
 | `KE_SECRET` | random per start | Progress-cookie key. Set it to keep progress across restarts. Needs 32 characters. |
 | `KE_ENVIRONMENT` | `prod` | Set to `dev` to enable the scenario jump menu and debug logging |
 | `KE_ENTRY_SCENARIO` | alphabetically first ID | Starting scenario ID |

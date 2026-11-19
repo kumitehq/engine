@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -15,8 +16,9 @@ import (
 const minSecretLen = 32
 
 var (
-	addr, scenariosPath, secret              string
+	addr, secret                             string
 	environment, entryScenario, sharedSecret string
+	scenariosPaths                           []string
 	maxPoolSize                              int
 	drainGrace                               time.Duration
 )
@@ -25,7 +27,7 @@ func init() { Setup() }
 
 func Setup() {
 	addr = lookup("KE_BIND_ADDR", "0.0.0.0:8000")
-	scenariosPath = lookup("KE_SCENARIOS_PATH", "var/scenarios")
+	scenariosPaths = splitPaths(lookup("KE_SCENARIOS_PATH", "var/scenarios"))
 	environment = strings.TrimSpace(lookup("KE_ENVIRONMENT", "prod"))
 	entryScenario = strings.TrimSpace(lookup("KE_ENTRY_SCENARIO", ""))
 	sharedSecret = strings.TrimSpace(lookup("KUMITE_SHARED_SECRET", ""))
@@ -69,8 +71,14 @@ func checkSecret(name, value string) error {
 	return nil
 }
 
-func BindAddr() string      { return addr }
-func ScenariosPath() string { return scenariosPath }
+func BindAddr() string { return addr }
+
+// ScenariosPaths is the ordered list of scenario roots.
+func ScenariosPaths() []string { return append([]string(nil), scenariosPaths...) }
+
+// ScenariosPath is the list as one string, for logs and old callers.
+func ScenariosPath() string { return strings.Join(scenariosPaths, string(os.PathListSeparator)) }
+
 func Secret() string        { return secret }
 func Environment() string   { return environment }
 func EntryScenario() string { return entryScenario }
@@ -99,6 +107,16 @@ func MaxPoolSize() int    { return maxPoolSize }
 
 // DrainGrace is how long a draining engine waits for live sessions to end.
 func DrainGrace() time.Duration { return drainGrace }
+
+func splitPaths(raw string) []string {
+	var out []string
+	for _, p := range filepath.SplitList(raw) {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
 
 func lookup(name, fallback string) string {
 	if val, ok := os.LookupEnv(name); ok {

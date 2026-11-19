@@ -19,7 +19,7 @@ func (h Handler) Jump(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	nextScenario, err := h.scenarios.Get(to)
+	nextScenario, err := h.scenarios().Get(to)
 	if err != nil {
 		log.Errorf("jump: invalid scenario: %s", err)
 		w.WriteHeader(http.StatusNotFound)

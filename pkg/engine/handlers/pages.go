@@ -14,7 +14,7 @@ func (h Handler) Root(w http.ResponseWriter, r *http.Request) {
 
 func (h Handler) App(w http.ResponseWriter, r *http.Request) {
 	scenarioID := h.currentScenarioID(r)
-	sc, err := h.scenarios.Get(scenarioID)
+	sc, err := h.scenarios().Get(scenarioID)
 	if err != nil {
 		h.NotFound(w, r)
 		return
@@ -24,7 +24,7 @@ func (h Handler) App(w http.ResponseWriter, r *http.Request) {
 		"task":      sc.Task(),
 		"hintTotal": len(sc.Hints),
 		"script":    "app.ts",
-		"tracks":    h.scenarios.Tracks(),
+		"tracks":    h.scenarios().Tracks(),
 		"trackName": sc.TrackName,
 	}
 
@@ -33,7 +33,7 @@ func (h Handler) App(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if env.IsDevelopment() {
-		data["levels"] = h.scenarios.Summaries()
+		data["levels"] = h.scenarios().Summaries()
 		data["current"] = scenarioID
 	}
 
@@ -43,13 +43,12 @@ func (h Handler) App(w http.ResponseWriter, r *http.Request) {
 // Complete renders the end-of-track summary
 func (h Handler) Complete(w http.ResponseWriter, r *http.Request) {
 	id := h.currentScenarioID(r)
-	if _, err := h.scenarios.Get(id); err != nil {
+	if _, err := h.scenarios().Get(id); err != nil {
 		http.Redirect(w, r, "/app", http.StatusSeeOther)
 		return
 	}
-	// A URL anyone can type must not announce a finished track from the middle
-	// of it; the check is the only real way here.
-	if next := h.scenarios.NextInPath(id); next != nil {
+
+	if next := h.scenarios().NextInPath(id); next != nil {
 		http.Redirect(w, r, "/app", http.StatusSeeOther)
 		return
 	}

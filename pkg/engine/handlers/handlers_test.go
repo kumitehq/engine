@@ -17,6 +17,7 @@ import (
 
 	"github.com/tjblackheart/kumite-engine/pkg/engine/middleware"
 	"github.com/tjblackheart/kumite-engine/pkg/env"
+	"github.com/tjblackheart/kumite-engine/pkg/scenario"
 	"github.com/tjblackheart/kumite-engine/pkg/session"
 	"github.com/tjblackheart/kumite-engine/pkg/utils"
 	"github.com/tjblackheart/kumite-engine/ui"
@@ -75,7 +76,7 @@ run:
 	// real manager, no containers: Lookup misses cleanly, no docker touched
 	return &Handler{
 		manager:         session.NewManager(1),
-		scenarios:       s,
+		catalog:         scenario.NewCatalogFor(s),
 		sealer:          utils.NewSealer([]byte("tower")),
 		entryScenarioID: entryScenarioID,
 		draining:        &drainState{},
@@ -127,7 +128,7 @@ func TestResolveEntryScenario(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := resolveEntryScenario(h.scenarios, tt.configured)
+			got, err := resolveEntryScenario(h.scenarios(), tt.configured)
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 					t.Fatalf("resolveEntryScenario(%q) error = %v, want %q", tt.configured, err, tt.wantErr)
@@ -141,6 +142,25 @@ func TestResolveEntryScenario(t *testing.T) {
 				t.Errorf("resolveEntryScenario(%q) = %q, want %q", tt.configured, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestNewFailsWithoutScenarios(t *testing.T) {
+	root := t.TempDir()
+	old, had := os.LookupEnv("KE_SCENARIOS_PATH")
+	t.Setenv("KE_SCENARIOS_PATH", root)
+	env.Setup()
+	t.Cleanup(func() {
+		if had {
+			_ = os.Setenv("KE_SCENARIOS_PATH", old)
+		} else {
+			_ = os.Unsetenv("KE_SCENARIOS_PATH")
+		}
+		env.Setup()
+	})
+
+	if _, err := New(); err == nil || !strings.Contains(err.Error(), "no scenarios under") {
+		t.Fatalf("New() error = %v, want the no-scenarios message", err)
 	}
 }
 
@@ -394,9 +414,10 @@ func TestEnterRandom(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := testHandler(t)
-	for i := range h.scenarios {
-		if h.scenarios[i].ID == "run" {
-			h.scenarios[i].TrackListed = false
+	scenarios := h.scenarios()
+	for i := range scenarios {
+		if scenarios[i].ID == "run" {
+			scenarios[i].TrackListed = false
 		}
 	}
 
@@ -432,8 +453,9 @@ func TestEnterRandom(t *testing.T) {
 	}
 
 	// the only listed task is the one on screen: hand it back, do not dead-end
-	for i := range h.scenarios {
-		h.scenarios[i].TrackListed = h.scenarios[i].ID == "run"
+	scenarios = h.scenarios()
+	for i := range scenarios {
+		scenarios[i].TrackListed = scenarios[i].ID == "run"
 	}
 	h.entryScenarioID = "run"
 	if got := pick(); got != "run" {

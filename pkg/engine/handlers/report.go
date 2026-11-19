@@ -20,10 +20,9 @@ type reportResponse struct {
 	Reference []string               `json:"reference,omitempty"`
 }
 
-// Report runs every check in the caller's container and returns the full
-// result. Training uses the short HTML verdict; this is for a run report.
+// Report runs every check in the caller's container and returns the full result.
 func (h Handler) Report(w http.ResponseWriter, r *http.Request) {
-	s, err := h.scenarios.Get(h.currentScenarioID(r))
+	s, err := h.scenarios().Get(h.currentScenarioID(r))
 	if err != nil {
 		if errors.Is(err, scenario.ErrNotFound) {
 			http.NotFound(w, r)
@@ -59,6 +58,7 @@ func (h Handler) Report(w http.ResponseWriter, r *http.Request) {
 		Checks:   checks,
 		Lines:    lines,
 	}
+
 	if s.ShouldShowReference() {
 		out.Reference = s.Reference
 	}
@@ -72,7 +72,7 @@ func (h Handler) Report(w http.ResponseWriter, r *http.Request) {
 // commandLines turns a shell history file into the commands shown in a report.
 func commandLines(raw string) []string {
 	var out []string
-	for _, line := range strings.Split(raw, "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		if line = strings.TrimSpace(line); line != "" {
 			out = append(out, line)
 		}
