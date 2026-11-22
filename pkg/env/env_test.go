@@ -139,26 +139,6 @@ func TestDrainGrace(t *testing.T) {
 	}
 }
 
-func TestValidateRequiresSecret(t *testing.T) {
-	// The rule is the same in dev and prod: no unsigned engine.
-	for _, environment := range []string{"dev", "prod"} {
-		t.Run(environment, func(t *testing.T) {
-			t.Setenv("KE_ENVIRONMENT", environment)
-			t.Setenv("KUMITE_SHARED_SECRET", "")
-			Setup()
-			if err := Validate(); err == nil || !strings.Contains(err.Error(), "KUMITE_SHARED_SECRET") {
-				t.Fatalf("Validate() = %v, want a shared-secret error", err)
-			}
-
-			t.Setenv("KUMITE_SHARED_SECRET", testSecret)
-			Setup()
-			if err := Validate(); err != nil {
-				t.Fatalf("Validate() = %v, want nil", err)
-			}
-		})
-	}
-}
-
 func TestLoadDefaults(t *testing.T) {
 	for _, k := range []string{
 		"KE_BIND_ADDR", "KE_SCENARIOS_PATH",

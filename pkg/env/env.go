@@ -1,7 +1,6 @@
 package env
 
 import (
-	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -91,15 +90,6 @@ func ProgressSecret() string {
 		return sharedSecret
 	}
 	return secret
-}
-
-// Validate refuses a configuration that would run without a shared secret,
-// leaving the engine open to unsigned traffic. There is no dev exception.
-func Validate() error {
-	if sharedSecret == "" {
-		return errors.New("KUMITE_SHARED_SECRET must be set")
-	}
-	return nil
 }
 
 func IsDevelopment() bool { return environment == "dev" }
