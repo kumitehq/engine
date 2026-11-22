@@ -20,6 +20,11 @@ const browserClipboard = {
 
 const $ = (id: string) => document.getElementById(id);
 
+const bg = (name: string, fallback: string) => {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+};
+
 const initTerminal = () => {
   const el = $("terminal-screen");
   if (!el) return;
@@ -31,7 +36,7 @@ const initTerminal = () => {
     lineHeight: 1.2,
     fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
     theme: {
-      background: "#16191e",
+      background: bg("--panel", "#16191e"),
       foreground: "#c6c9e8",
       cursor: "#c6c9e8",
       selectionBackground: "#33467c",

@@ -571,6 +571,12 @@ body > .statusbar {
   min-height: 0;
 }
 
+/* xterm paints its canvas from the theme; the viewport is the scroll layer.
+   Keep it on the same token so the edge never flashes black. */
+.xterm .xterm-viewport {
+  background-color: var(--panel);
+}
+
 /* focused terminal (xterm's hidden textarea has focus) vs browser chrome
    (F6/address bar): border only while the terminal itself is focused */
 #terminal:focus-within {
