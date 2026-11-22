@@ -8,7 +8,7 @@
 
 At it's core it's a browser terminal ([xterm](https://xtermjs.org)) talking to a Go backend over WebSocket. The backend manages a pool of Docker containers, and every session gets its own isolated Linux box to run a scenario in. A scenario [is a simple YAML entry](docs/AUTHORING) which describes the starting state of this box, the goal, and the checks to run that decide if this goal was met. It boots, hands you a shell, and afterwards it grades the solution.
 
-This repository contains only the runtime: There are no accounts, no content and no scoreboard. 
+This repository contains only the runtime: There are no accounts, no content and no scoreboard.
 
 ## Hosted
 
@@ -75,10 +75,10 @@ docker run --rm -p 8000:8000 \
 
 The engine is only one process and holds no state beyond the progress cookie. One container with a scenarios directory mounted is already the whole install. Use `/_/healthz` for aliveness and `/_/readyz` for readyness. On `SIGTERM` the engine stops taking sessions, reports `not-ready` and gives live tasks up to `KE_DRAIN_GRACE` seconds to finish, so a restart does not cut anyone off mid-task.
 
-Behind a reverse proxy, allow the WebSocket upgrade and pass `Origin` through unchanged. 
+Behind a reverse proxy, allow the WebSocket upgrade and pass `Origin` through unchanged.
 Size `KE_MAX_POOL_SIZE` to your hardware specs. Every open session gets one container and the container pool is then capped by this value.
 
-# Security
+## Security
 
 Scenarios are trusted input. `setup` runs shell commands inside the session container. Only mount YAML you wrote or read, and do not put secrets in scenario files.
 
@@ -88,7 +88,7 @@ Session containers run with `--read-only`, `--cap-drop=ALL`, `--security-opt=no-
 
 A live session is closed after 15 minutes idling or forceclosed after 2 hours total, even if it is still attached. A disconnected session keeps its container for a 5-minute resume window, then the container returns to the pool. See [`pkg/session/session.go`](pkg/session/session.go).
 
-# License
+## License
 
 The engine code and documentation are licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
 
