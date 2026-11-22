@@ -1,6 +1,6 @@
 # Authoring a scenario
 
-A scenario is a YAML entry that describes one terminal task: what the user sees, what the container starts with, and how to tell whether the task is done. A file can hold one scenario or several. 
+A scenario is a YAML entry that describes a task to be done: the starting state, the expected state and the checks that can look up whether this state was reached on submit. One file can hold one or more scenarios.
 
 ## Mounting a scenario
 
@@ -10,10 +10,9 @@ Set `KE_SCENARIOS_PATH` to one or more scenario roots:
 <root>/<path>/<collection>/*.yaml
 ```
 
-Several roots are separated by the OS path-list character (`:` on Unix). They
-are merged, and ids must be unique across all of them.
+Several roots are possible and separated by `:`. They are merged together, used ids must be unique across all of them.
 
-For a local run, that looks like this:
+For a local run, the structure looks like this:
 
 ```text
 var/
@@ -23,31 +22,26 @@ var/
             └── 010-first-steps.yaml
 ```
 
-With the default container, mount your scenario root at `/scenarios` and point `KE_SCENARIOS_PATH` there. The collection directory is just a label. Use `core`, `extra`, or anything else, the engine does not assign meaning to it. The engine needs at least one scenario across all roots. If every root is missing or empty, it exits at startup with a message that points to this doc.
+Mount your scenario root at `/scenarios` and point `KE_SCENARIOS_PATH` there. The collection directory is used a label, the file name does not really matter, it's the order and id that counts. The engine needs at least one scenario across all roots. If every root is missing or empty, it exits at startup with a message that points to this doc.
 
-The engine watches the roots and reloads changed files for new sessions. Additions and edits do not need a restart. Removing a scenario that a live session still uses waits for a restart or a drain.
+All roots are watched and changes reload files automatically. Additions and edits do not need an app restart (but a browser reload). Removing a scenario that a live session still uses waits for a restart or a drain.
 
-## Naming a track
+## Metadata
 
-A track is a directory pair, `<path>/<collection>/`. It may carry `_meta.yaml`:
+A track is a directory pair: `<path>/<collection>/`. It may carry `_meta.yaml`:
 
 ```yaml
-name: "Git"
-description: "Commits, branches and getting undone without fear."
+name: "Linux basics"
+description: "Learn sed, awk and jq."
 order: 3
 ```
 
 - `name` and `description` label the track in the menu.
-- `order` places it; without one the track follows the ordered ones.
-- `listed: false` keeps it out of the menu and refuses `/app/<path>`, for a
-  track reached only through its own link.
-- `next: linux/free` names the follow-up; the end-of-track card offers it. A
-  `next` that names no listed track fails loading.
-- `done` is the closing line on the card once a track is finished.
-- `image`, `memory` and `cpus` override the sandbox for every task in the set.
-  Empty values keep `kumite/base:latest`, `64m` and `.25` CPUs. Use this only
-  when the set genuinely needs another image; the container stays read-only,
-  networkless and capability-free.
+- `order`, defines the order it appears. Without one the track follows the ordered ones.
+- `listed: false` keeps it out of the menu and refuses `/app/<path>`, for a track reached only through its own link.
+- `next: linux/free` names the follow-up. The end-of-track popup links to it. A `next` that names no listed track fails loading.
+- `done` is the closing line on the popup once a track is finished.
+- `image`, `memory` and `cpus` override the sandbox for every task in the set. Empty values keep `kumite/base:latest`, `64m` and `.25` CPUs. Use this only when the set genuinely needs another image. The container always stays read-only, networkless and capability-free.
 
 ```yaml
 image: "kumite/devops:1"
@@ -55,12 +49,9 @@ memory: "256m"
 cpus: "0.5"
 ```
 
-The directory is the identity: renaming a track never breaks a link or a
-sealed cookie.
-
 ## Choose the entry scenario
 
-By default, `/app` starts at the alphabetically first scenario ID. Set `KE_ENTRY_SCENARIO` to a scenario ID when you want a different starting point. The ID must exist in the mount, an unknown ID stops the engine at startup. A signed progress cookie still takes precedence, so returning users resume where they left off.
+By default, `/app` starts at the alphabetically first scenario ID. Set `KE_ENTRY_SCENARIO` to a scenario ID when you want a different starting point. The ID must exist in the mount, an unknown ID stops the engine at startup. A signed progress cookie still takes precedence: returning users resume where they left off.
 
 ## Write the file
 
@@ -82,7 +73,7 @@ hello-note:
   order: 1
 ```
 
-The top-level key, `hello-note`, is the scenario's id. Keys must be unique across all roots. `order` sorts scenarios inside one `path/collection` track; it does not have to be unique across different tracks.
+The top-level key, `hello-note`, is the scenario's id. Keys must be unique across all roots. `order` sorts scenarios inside one `path/collection` track; it does not have to be unique across different tracks. Colliding `order`s will sort alphabetically by id.
 
 ## Fields
 
@@ -107,7 +98,7 @@ The top-level key, `hello-note`, is the scenario's id. Keys must be unique acros
 
 ## Checks
 
-Checks run in the order written in the user's live container when they press `Check`, and stop at the first failure.
+Checks run in the order written in the user's session container when they press `Check` and stop at the first failure.
 
 ```yaml
 checks:
@@ -118,14 +109,13 @@ checks:
 
 - `run` is an argv list. It runs directly, not through a shell.
 - `name` is optional and labels the check in a run report.
-- Exit code `0` passes, everything else fails the scenario.
+- Onlny exit code `0` passes, everything else fails the scenario.
 - `equals` is optional. If set, combined output is trimmed and compared exactly.
   For a multiline value, use `|-` so the YAML block's trailing newline is not
   part of the expectation.
-- All checks must pass.
 - Reach for `["sh", "-c", "..."]` only when you need shell features.
 
-`required_commands` is separate and advisory only. The engine looks for the command word in what the user typed, ignoring paths and flags, and adds a note when a command was skipped. It never decides the verdict; `checks` does.
+`required_commands` is separate and advisory only. The engine looks for the command word in what the user typed, ignoring paths and flags, and adds a note when a command was skipped. 
 
 ## Reading
 
@@ -138,25 +128,21 @@ links:
 ```
 
 Every task needs at least one link. A long-form tutorial or a wiki page is a
-good companion when the manual is terse. `https` only. Links render in the
-runbook, under the instructions.
+good companion when the manual is terse. Use `https` only. All links render as a list in the
+runbook under the instruction text.
 
 ## Reference solution
 
-`reference:` is a list of shell commands that reach the goal. It is a teaching
-aid, not the verdict: the engine keeps it server-side and renders it only after
-`checks` pass. Content CI runs the same list against a fresh container, so a
-broken reference fails the gate.
+`reference:` is a list of shell commands that reach the goal. It's meant as a teaching
+aid, not the verdict. The engine keeps it server-side and renders it only after all 
+`checks` pass, and displays it as one possible option.
 
 ```yaml
   reference:
     - "grep ERROR /workspace/app.log > /workspace/errors.txt"
 ```
 
-Graded tracks set `show_reference: false`: the reference still runs in CI, but a
-solver never sees it.
-
-## Starting state
+## Seeding starting state
 
 Use `files:` and `setup:` when the scenario should open with something already broken or prepared.
 
@@ -181,7 +167,7 @@ broken-config:
 - `setup` runs after `files:`. It is a shell, and the author is trusted.
 - `$WORKSPACE` and `$SESSION_ID` are substituted before `setup` runs. Everything else is left to the shell.
 - `cwd:` moves the shell when the scenario loads. Create the directory in `files:` or `setup:` first; a missing directory leaves the shell where it was.
-- `reset` defaults to `true`, so `/workspace` is wiped before seeding. A scenario that builds on the previous one sets `reset: false`. Setup runs on every entry, so make it idempotent in that case.
+- `reset` defaults to `true`, so `/workspace` is wiped before seeding. A scenario that builds on the previous one sets `reset: false`. Setup runs on every entry, so you have to make it idempotent in that case.
 
 ## Try it
 
