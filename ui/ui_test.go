@@ -75,7 +75,7 @@ func TestRunbookPartialRenders(t *testing.T) {
 		t.Fatalf("ExecuteTemplate: %v", err)
 	}
 
-	for _, want := range []string{"First Steps", `<code>cd</code>`, `/app/hints/1`, `hx-sync="this:drop"`, `hx-disable="this"`, `id="runbook"`, `class="runbook-close"`, `data-runbook-close`} {
+	for _, want := range []string{"First Steps", `<code>cd</code>`, `/app/hints/1`, `hx-sync="this:drop"`, `hx-disable="this"`, `id="runbook"`, `class="runbook-close"`, `data-runbook-close`, `class="runbook-pin"`, `data-runbook-pin`, `aria-pressed="false"`, `class="runbook-pin-icon"`, `class="runbook-pin-slash"`, `class="runbook-head-actions"`} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("runbook missing %q, got %q", want, b.String())
 		}

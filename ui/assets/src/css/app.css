@@ -1,4 +1,3 @@
-/* thin chrome bars as floating panels */
 .topbar,
 .statusbar {
   flex: 0 0 var(--bar-h);
@@ -13,7 +12,6 @@
   white-space: nowrap;
 }
 
-/* The track menu hangs below the bar, so the bar cannot clip. */
 .topbar {
   overflow: visible;
 }
@@ -75,7 +73,6 @@
   display: none;
 }
 
-/* development mode: deep red, dev builds only */
 .dev-bar {
   --dev-bg: #7f1d1d;
   --dev-ink: #fee2e2;
@@ -123,7 +120,6 @@
 }
 
 @media (max-width: 47.99rem) {
-  /* Keep the bar on one line: drop the tag, then let the select shrink. */
   .dev-bar {
     gap: 0;
   }
@@ -144,7 +140,6 @@
   }
 }
 
-/* main row: runbook + terminal */
 .workbench {
   flex: 1;
   min-height: 0;
@@ -153,8 +148,6 @@
   margin: var(--gap);
 }
 
-/* workstation inset lives on the chrome, not the body,
-   so full-bleed pages reach the viewport edges */
 body > .topbar {
   margin: var(--gap) var(--gap) 0;
 }
@@ -164,7 +157,7 @@ body > .statusbar {
 }
 
 .runbook {
-  flex: 0 0 320px;
+  min-height: 0;
   background: var(--panel);
   border-radius: var(--panel-radius);
   padding: 1rem;
@@ -246,8 +239,6 @@ body > .statusbar {
   margin-bottom: 1rem;
 }
 
-/* Hints are revealed under the links, so give the first one breathing room.
-   An empty list should not reserve that gap. */
 .hints:not(:empty) {
   margin-top: 1rem;
 }
@@ -293,8 +284,6 @@ body > .statusbar {
   cursor: default;
 }
 
-/* htmx marks the button it is waiting on and hx-disable makes it inert.
-   The label goes transparent so only the centred spinner reads. */
 .runbook button.htmx-request,
 .runbook button.htmx-request:disabled {
   position: relative;
@@ -321,8 +310,6 @@ body > .statusbar {
   }
 }
 
-/* Narrow screens: the runbook becomes a slide-out so the terminal keeps the
-   full width. The toggle and close button stay out of the desktop layout. */
 @media (max-width: 47.99rem) {
   .topbar {
     gap: 0.5rem;
@@ -351,87 +338,8 @@ body > .statusbar {
     justify-content: flex-end;
   }
 
-  .runbook-toggle {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-    font: inherit;
-    font-size: 0.75rem;
-    color: var(--paper);
-    background: transparent;
-    border: 1px solid var(--faint);
-    border-radius: var(--btn-radius);
-    padding: 0.05rem 0.45rem;
-    cursor: pointer;
-  }
-
-  .runbook-toggle:hover,
-  .runbook-toggle:focus-visible {
-    color: var(--accent);
-    outline: none;
-  }
-
-  .runbook {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 40;
-    width: min(88vw, 22rem);
-    border-radius: 0 var(--panel-radius) var(--panel-radius) 0;
-    transform: translateX(-100%);
-    visibility: hidden;
-    transition: transform 0.2s ease, visibility 0.2s;
-    box-shadow: var(--shadow);
-  }
-
-  .runbook.is-open {
-    transform: translateX(0);
-    visibility: visible;
-  }
-
-  .runbook .runbook-head .runbook-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    padding: 0;
-    font-size: 1rem;
-    line-height: 1;
-    color: var(--faint);
-    background: transparent;
-    border: 0;
-    border-radius: var(--btn-radius);
-    cursor: pointer;
-  }
-
-  .runbook .runbook-head .runbook-close:hover,
-  .runbook .runbook-head .runbook-close:focus-visible {
-    color: var(--paper);
-    background: var(--edge);
-    outline: none;
-  }
-
-  .runbook-scrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 35;
-    background: rgb(0 0 0 / 55%);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-  }
-
-  .runbook-scrim.is-open {
-    opacity: 1;
-    pointer-events: auto;
-  }
 }
 
-/* fragment-swapped next-scenario link: same chrome as the buttons it
-   replaces. Plain navigation reloads the page so the terminal boots cleanly. */
 .runbook a.btn {
   display: inline-block;
   font: inherit;
@@ -458,7 +366,6 @@ body > .statusbar {
   font-size: 0.75rem;
 }
 
-/* Actions share one row; flex keeps them equal and lets another join. */
 .runbook-actions {
   display: flex;
   flex-wrap: wrap;
@@ -481,7 +388,6 @@ body > .statusbar {
   display: none;
 }
 
-/* One constant piece of help under the instructions: the manual is installed. */
 .runbook .tip {
   margin: 0.75rem 0 0;
   color: var(--faint);
@@ -560,7 +466,7 @@ body > .statusbar {
   min-width: 0;
   min-height: 0;
   background: var(--panel);
-  border: 1px solid transparent;
+  border: 1px solid var(--edge);
   border-radius: var(--panel-radius);
   padding: 0.75rem;
   overflow: hidden;
@@ -571,14 +477,10 @@ body > .statusbar {
   min-height: 0;
 }
 
-/* xterm paints its canvas from the theme; the viewport is the scroll layer.
-   Keep it on the same token so the edge never flashes black. */
 .xterm .xterm-viewport {
   background-color: var(--panel);
 }
 
-/* focused terminal (xterm's hidden textarea has focus) vs browser chrome
-   (F6/address bar): border only while the terminal itself is focused */
 #terminal:focus-within {
   border-color: var(--accent);
 }
@@ -589,12 +491,10 @@ body > .statusbar {
 }
 
 
-/* Track switcher in the topbar. A details menu, so it needs no script. */
 .tracks {
   position: relative;
 }
 
-/* A menu trigger, not a button: no chrome, just the icon, the label and a caret. */
 .tracks > summary {
   display: inline-flex;
   align-items: center;
@@ -631,8 +531,6 @@ body > .statusbar {
   border-radius: 1px;
 }
 
-
-
 .tracks > summary::-webkit-details-marker {
   display: none;
 }
@@ -656,6 +554,19 @@ body > .statusbar {
   box-shadow:
     0 18px 42px -10px rgb(0 0 0 / 0.9),
     0 4px 14px rgb(0 0 0 / 0.55);
+}
+
+.tracks nav::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 0.65rem;
+  width: 9px;
+  height: 9px;
+  background: var(--panel);
+  border-top: 1px solid var(--edge);
+  border-left: 1px solid var(--edge);
+  transform: rotate(45deg);
 }
 
 .tracks nav a {
@@ -692,8 +603,6 @@ body > .statusbar {
   font-size: 0.7rem;
 }
 
-/* End of a track: a dialog over the workbench, not a page. */
-/* Read-more links: same arrow as the prompt, no list chrome, no indent. */
 .runbook .learn-title {
   margin: 0.7rem 0 0.15rem;
   color: var(--paper);
@@ -721,8 +630,6 @@ body > .statusbar {
   left: -1.5em;
   color: var(--accent);
 }
-
-
 
 .end-modal {
   position: fixed;
@@ -857,7 +764,6 @@ body > .statusbar {
   color: var(--accent);
 }
 
-/* #144: one surface. The room is the page; only the terminal is a panel. */
 .topbar,
 .statusbar {
   background: transparent;
@@ -879,20 +785,27 @@ body > .statusbar {
 
 .workbench {
   margin: 0.5rem var(--gap) 0;
-  gap: 0;
+  gap: var(--gap);
+}
+
+.runbook-toggle,
+.runbook-close,
+.runbook-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: var(--faint);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--btn-radius);
+  cursor: pointer;
 }
 
 .runbook-toggle {
-  display: inline-flex;
-  align-items: center;
   padding: 0.2rem 0.45rem;
-  color: var(--faint);
-  background: transparent;
-  border: 1px solid var(--edge);
-  border-radius: var(--btn-radius);
-  font: inherit;
+  border-color: var(--edge);
   font-size: 0.72rem;
-  cursor: pointer;
 }
 
 .runbook-toggle:hover,
@@ -902,21 +815,55 @@ body > .statusbar {
   outline: none;
 }
 
-.runbook .runbook-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.runbook-close,
+.runbook-pin {
   width: 1.6rem;
   height: 1.6rem;
   padding: 0;
-  color: var(--faint);
-  background: transparent;
   border: 0;
-  border-radius: var(--btn-radius);
-  font: inherit;
   font-size: 1rem;
   line-height: 1;
-  cursor: pointer;
+}
+
+.runbook-pin {
+  color: var(--paper);
+}
+
+.runbook-pin-icon {
+  display: block;
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.runbook-pin-slash {
+  display: block;
+}
+
+.runbook-pin[aria-pressed="true"] .runbook-pin-slash {
+  display: none;
+}
+
+.runbook .runbook-close,
+.runbook .runbook-pin {
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+}
+
+.runbook button.runbook-pin:hover,
+.runbook button.runbook-pin:focus-visible {
+  color: var(--paper);
+  background: transparent;
+  border-color: transparent;
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.runbook-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 .runbook-scrim {
@@ -938,22 +885,89 @@ body > .statusbar {
 .runbook {
   position: fixed;
   top: 0;
+  right: 0;
   bottom: 0;
-  left: 0;
   z-index: 50;
   width: min(22rem, calc(100vw - 2rem));
   padding: 1.25rem;
   background: var(--panel);
   border: 0;
-  border-right: 1px solid var(--edge);
+  border-left: 1px solid var(--edge);
   border-radius: 0;
   box-shadow: 0 0 70px rgb(0 0 0 / 55%);
-  transform: translateX(-105%);
-  transition: transform 0.2s var(--ease);
+  transform: translateX(105%);
+  visibility: hidden;
+  transition: transform 0.2s var(--ease), visibility 0.2s;
 }
 
 .runbook.is-open {
   transform: none;
+  visibility: visible;
+}
+
+body.runbook-pinned .runbook-toggle {
+  display: none;
+}
+
+.workbench.is-pinned .runbook {
+  position: static;
+  order: 2;
+  flex: 0 0 22rem;
+  width: auto;
+  padding: 1rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--panel-radius);
+  box-shadow: none;
+  transform: none;
+  visibility: visible;
+}
+
+.workbench.is-pinned #terminal {
+  order: 1;
+}
+
+.workbench.is-pinned .runbook .runbook-close {
+  display: none;
+}
+
+.workbench.is-pinned .runbook-scrim {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  .runbook-pin {
+    display: none;
+  }
+
+  body.runbook-pinned .runbook-toggle {
+    display: inline-flex;
+  }
+
+  .runbook,
+  .workbench.is-pinned .runbook {
+    position: fixed;
+    top: auto;
+    right: var(--gap);
+    bottom: var(--gap);
+    left: var(--gap);
+    width: auto;
+    max-height: min(60vh, 28rem);
+    transform: translateY(calc(100% + var(--gap)));
+    visibility: hidden;
+    border: 1px solid var(--edge);
+    border-radius: var(--panel-radius);
+    box-shadow: 0 -20px 60px rgb(0 0 0 / 55%);
+  }
+
+  .runbook.is-open,
+  .workbench.is-pinned .runbook.is-open {
+    transform: none;
+    visibility: visible;
+  }
+
+  .workbench.is-pinned .runbook-scrim {
+    display: block;
+  }
 }
 
 .statusbar button {
@@ -967,7 +981,7 @@ body > .statusbar {
   color: var(--paper);
   border: 0;
 }
-/* Random task is an action inside the track menu, not another track row. */
+
 .tracks nav a.tracks-random {
   display: flex;
   align-items: center;
@@ -1009,7 +1023,6 @@ body > .statusbar {
   outline: none;
 }
 
-/* Session footer is a quiet line: no box, no padding, no border. */
 body > .statusbar {
   margin: 0;
   padding: 0 0.9rem;

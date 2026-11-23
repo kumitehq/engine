@@ -1,38 +1,86 @@
-// The runbook is an overlay drawer at every width. The terminal keeps the
-// whole surface; the drawer only appears when it is asked for.
 const runbook = document.getElementById("runbook");
 const toggle = document.getElementById("runbook-btn");
 const scrim = document.querySelector<HTMLElement>(".runbook-scrim");
+const workbench = document.querySelector<HTMLElement>(".workbench");
+const pin = document.querySelector<HTMLButtonElement>("[data-runbook-pin]");
+const wide = window.matchMedia("(min-width: 48rem)");
+const storageKey = "kumite-runbook-pinned";
 
 if (runbook && toggle) {
-  let open = false;
+  const stored = () => {
+    try {
+      return localStorage.getItem(storageKey);
+    } catch {
+      return null;
+    }
+  };
+  const persist = (value: boolean) => {
+    try {
+      localStorage.setItem(storageKey, value ? "1" : "0");
+    } catch {}
+  };
 
-  const setOpen = (next: boolean, moveFocus = true) => {
-    open = next;
+  let pinned = stored() !== "0";
+  let open = !wide.matches;
 
-    runbook.classList.toggle("is-open", open);
-    scrim?.classList.toggle("is-open", open);
-    toggle.setAttribute("aria-expanded", String(open));
-    runbook.inert = !open;
+  const docked = () => pinned && wide.matches;
+
+  const apply = (moveFocus = false) => {
+    const isDocked = docked();
+
+    workbench?.classList.toggle("is-pinned", isDocked);
+    document.body.classList.toggle("runbook-pinned", isDocked);
+    runbook.classList.toggle("is-open", open || isDocked);
+    runbook.inert = !(open || isDocked);
+    scrim?.classList.toggle("is-open", open && !isDocked);
+
+    toggle.setAttribute("aria-expanded", String(open || isDocked));
+    pin?.setAttribute("aria-pressed", String(pinned));
+    pin?.setAttribute("aria-label", pinned ? "Unpin runbook" : "Pin runbook");
 
     if (!moveFocus) return;
-    if (open) runbook.querySelector<HTMLElement>("button, a")?.focus();
+    if (open && !isDocked) runbook.querySelector<HTMLElement>("button, a")?.focus();
     else document.dispatchEvent(new CustomEvent("kumite:focus-terminal"));
   };
 
-  toggle.addEventListener("click", () => setOpen(!open));
-  runbook.querySelector(".runbook-close")?.addEventListener("click", () => setOpen(false));
-  scrim?.addEventListener("click", () => setOpen(false));
+  const toggleOpen = () => {
+    if (docked()) return;
+    open = !open;
+    apply(true);
+  };
+
+  const setPinned = (next: boolean) => {
+    pinned = next;
+    open = next;
+    persist(next);
+    apply(true);
+  };
+
+  toggle.addEventListener("click", toggleOpen);
+  runbook.querySelector(".runbook-close")?.addEventListener("click", () => {
+    if (docked()) return;
+    open = false;
+    apply(true);
+  });
+  scrim?.addEventListener("click", () => {
+    if (docked()) return;
+    open = false;
+    apply(true);
+  });
+  pin?.addEventListener("click", () => setPinned(!pinned));
 
   document.addEventListener("keydown", (ev) => {
-    if (ev.key !== "Escape" || !open) return;
-    // Keep the browser from treating the same Escape as "exit fullscreen".
+    if (ev.key !== "Escape" || !open || docked()) return;
     ev.preventDefault();
     ev.stopPropagation();
-    setOpen(false);
+    open = false;
+    apply(true);
   });
 
-  // Open on load: the runbook is the task brief, so the first screen should
-  // say what to do. Closing it is one click, and it stays closed until reload.
-  setOpen(true);
+  wide.addEventListener("change", () => {
+    open = wide.matches ? pinned : true;
+    apply();
+  });
+
+  apply(open && !wide.matches);
 }
