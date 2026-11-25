@@ -33,7 +33,7 @@ A track is a directory pair: `<path>/<collection>/`. It may carry `_meta.yaml`:
 ```yaml
 name: "Linux basics"
 description: "Learn sed, awk and jq."
-order: 3
+order: 10
 ```
 
 - `name` and `description` label the track in the menu.
@@ -70,7 +70,7 @@ hello-note:
   checks:
     - run: ["cat", "/workspace/hello.txt"]
       equals: "hello"
-  order: 1
+  order: 10
 ```
 
 The top-level key, `hello-note`, is the scenario's id. Keys must be unique across all roots. `order` sorts scenarios inside one `path/collection` track; it does not have to be unique across different tracks. Colliding `order`s will sort alphabetically by id.
@@ -94,7 +94,7 @@ The top-level key, `hello-note`, is the scenario's id. Keys must be unique acros
 | `setup` | no | Shell commands run after `files:` |
 | `reset` | no | Wipe `/workspace` first; defaults to `true` |
 
-**Note**: Set `order` explicitly. A missing `order` is `0`, so several omissions will collide in the same track.
+**Note**: Set `order` explicitly. A missing `order` is `0`, so several omissions will collide in the same track. Use multiples of 10, so a task can be inserted between two others without renumbering.
 
 ## Checks
 
@@ -151,7 +151,7 @@ broken-config:
   title: "Fix the config"
   instructions: |
     /workspace/app.conf is wrong. Fix it so mode is "fixed".
-  order: 2
+  order: 10
   files:
     - path: /workspace/app.conf
       content: |
