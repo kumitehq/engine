@@ -98,7 +98,7 @@ The top-level key, `hello-note`, is the scenario's id. Keys must be unique acros
 
 ## Checks
 
-Checks run in the order written in the user's session container when they press `Check` and stop at the first failure.
+Checks run in the order written in the user's session container when they press `Check`. The verdict runs all of them so it can name every remaining failure.
 
 ```yaml
 checks:
@@ -108,7 +108,9 @@ checks:
 ```
 
 - `run` is an argv list. It runs directly, not through a shell.
-- `name` is optional and labels the check in a run report.
+- `name` is optional, labels the check in a run report, and is shown to the
+  learner when the check fails. Describe the property, never the expected value:
+  `the copy source exists`, not `COPY main.sh`.
 - Onlny exit code `0` passes, everything else fails the scenario.
 - `equals` is optional. If set, combined output is trimmed and compared exactly.
   For a multiline value, use `|-` so the YAML block's trailing newline is not
