@@ -368,9 +368,14 @@ func TestVerdictShowsReferenceOnlyWhenSolved(t *testing.T) {
 		}
 	}
 
-	open := render(m{"valid": false, "reference": []string{"echo one"}})
+	open := render(m{"valid": false, "reference": []string{"echo one"}, "failed": []string{"the copy source exists", "the container starts the script"}})
 	if strings.Contains(open, "Our reference") || strings.Contains(open, "echo one") {
 		t.Errorf("an open verdict must not reveal the reference: %s", open)
+	}
+	for _, want := range []string{"Still to fix", "the copy source exists", "the container starts the script"} {
+		if !strings.Contains(open, want) {
+			t.Errorf("open verdict missing %q: %s", want, open)
+		}
 	}
 
 	hidden := render(m{"valid": true})

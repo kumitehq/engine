@@ -93,6 +93,7 @@ func (h Handler) CheckTaskPartial(w http.ResponseWriter, r *http.Request) {
 
 	data := m{
 		"valid":     result.solved,
+		"failed":    result.failed,
 		"missing":   result.missing,
 		"reference": result.reference,
 		"nextID":    nextScenarioID,

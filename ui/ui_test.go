@@ -169,12 +169,12 @@ func TestVerdictPartialRenders(t *testing.T) {
 		},
 		{
 			"unsolved keeps button", false, "",
-			[]string{"verdict open", "Not yet"},
+			[]string{"verdict open", "Not yet", "Still to fix", "the copy source exists"},
 			[]string{"check-btn", "Next scenario"},
 		},
 	} {
 		var b strings.Builder
-		m := map[string]any{"valid": tc.valid, "nextID": tc.nextID, "trackName": "Git", "trackTotal": 5}
+		m := map[string]any{"valid": tc.valid, "nextID": tc.nextID, "trackName": "Git", "trackTotal": 5, "failed": []string{"the copy source exists"}}
 		if err := p.ExecuteTemplate(&b, "verdict", m); err != nil {
 			t.Fatalf("%s: ExecuteTemplate: %v", tc.name, err)
 		}

@@ -150,8 +150,9 @@ type (
 
 	// CheckResult is one named check and whether it passed.
 	CheckResult struct {
-		Name   string `json:"name"`
-		Passed bool   `json:"passed"`
+		Name     string `json:"name"`
+		Passed   bool   `json:"passed"`
+		Authored bool   `json:"authored,omitempty"`
 	}
 )
 
@@ -470,11 +471,12 @@ func (s Scenario) Report(c *container.Container) []CheckResult {
 	out := make([]CheckResult, 0, len(s.Checks))
 	for i, check := range s.Checks {
 		name := strings.TrimSpace(check.Name)
-		if name == "" {
+		authored := name != ""
+		if !authored {
 			name = fmt.Sprintf("Check %d", i+1)
 		}
 		passed := c != nil && s.checkPasses(c, check)
-		out = append(out, CheckResult{Name: name, Passed: passed})
+		out = append(out, CheckResult{Name: name, Passed: passed, Authored: authored})
 	}
 	return out
 }

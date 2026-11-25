@@ -31,6 +31,7 @@ type (
 
 	result struct {
 		solved    bool
+		failed    []string
 		missing   []string
 		reference []string
 	}
@@ -246,8 +247,21 @@ func (h Handler) verdict(r *http.Request) (result, int) {
 		return result{}, http.StatusNotFound
 	}
 
-	if !s.ValidateSolution(sess.Container) {
-		return result{}, http.StatusOK
+	// Run every check so a failed verdict can name what is still wrong.
+	// Only authored names are shown: "Check 3" tells a learner nothing.
+	var failed []string
+	solved := true
+	for _, check := range s.Report(sess.Container) {
+		if check.Passed {
+			continue
+		}
+		solved = false
+		if check.Authored {
+			failed = append(failed, check.Name)
+		}
+	}
+	if !solved {
+		return result{failed: failed}, http.StatusOK
 	}
 
 	res := result{solved: true, missing: s.MissingCommands(sess.Lines())}

@@ -431,6 +431,9 @@ func TestReportNamesEveryCheck(t *testing.T) {
 	if got[0].Name != "config" || got[1].Name != "Check 2" {
 		t.Errorf("names = %q/%q", got[0].Name, got[1].Name)
 	}
+	if !got[0].Authored || got[1].Authored {
+		t.Errorf("authored = %v/%v, want true/false", got[0].Authored, got[1].Authored)
+	}
 	if got[0].Passed || got[1].Passed {
 		t.Errorf("a nil container must not pass checks: %+v", got)
 	}

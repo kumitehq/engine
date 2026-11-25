@@ -45,6 +45,9 @@
   <div class="verdict open">
     <span style="color: var(--alarm); margin-right: 0.5rem;">✗</span>
     Not yet: the expected result isn't in place yet.
+    {{ if .failed }}
+    <div class="verdict-note">Still to fix: {{ join .failed " · " }}</div>
+    {{ end }}
     <div class="verdict-note">
       Deleted something by accident? <strong><code>Restore container</code></strong> rebuilds this
       scenario's files and starts you clean.</div>
