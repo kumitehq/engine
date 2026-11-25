@@ -81,7 +81,7 @@ The top-level key, `hello-note`, is the scenario's id. Keys must be unique acros
 |---|---|---|
 | key | yes | Scenario id; unique across all roots |
 | `title` | yes | Short name shown in the UI |
-| `instructions` | yes | The task text |
+| `instructions` | yes | The task text. Markdown; a `>` blockquote renders as a note |
 | `hints` | no | Ordered hints, revealed one at a time |
 | `links` | no | Manuals and references shown with the task |
 | `required_commands` | no | Advisory command words; does not gate the verdict |

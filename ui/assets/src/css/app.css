@@ -220,6 +220,26 @@ body > .statusbar {
   max-width: 60ch;
 }
 
+.runbook blockquote {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.75rem;
+  max-width: 60ch;
+  color: var(--paper);
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: var(--panel-radius);
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+
+.runbook blockquote p {
+  margin-bottom: 0;
+}
+
+.runbook blockquote p + p {
+  margin-top: 0.5rem;
+}
+
 .runbook hr {
   border: 0;
   border-top: 1px solid var(--edge);
