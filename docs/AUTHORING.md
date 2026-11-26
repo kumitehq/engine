@@ -81,7 +81,7 @@ The top-level key, `hello-note`, is the scenario's id. Keys must be unique acros
 |---|---|---|
 | key | yes | Scenario id; unique across all roots |
 | `title` | yes | Short name shown in the UI |
-| `instructions` | yes | The task text. Markdown; a `>` blockquote renders as a note |
+| `instructions` | yes | The task text. Markdown is available. |
 | `hints` | no | Ordered hints, revealed one at a time |
 | `links` | no | Manuals and references shown with the task |
 | `required_commands` | no | Advisory command words; does not gate the verdict |
@@ -117,7 +117,7 @@ checks:
   part of the expectation.
 - Reach for `["sh", "-c", "..."]` only when you need shell features.
 
-`required_commands` is separate and advisory only. The engine looks for the command word in what the user typed, ignoring paths and flags, and adds a note when a command was skipped. 
+`required_commands` is separate and advisory only. The engine looks for the command word in what the user typed, ignoring paths and flags, and adds a note when a command was skipped.
 
 ## Reading
 
@@ -136,7 +136,7 @@ runbook under the instruction text.
 ## Reference solution
 
 `reference:` is a list of shell commands that reach the goal. It's meant as a teaching
-aid, not the verdict. The engine keeps it server-side and renders it only after all 
+aid, not the verdict. The engine keeps it server-side and renders it only after all
 `checks` pass, and displays it as one possible option.
 
 ```yaml
