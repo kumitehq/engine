@@ -5,6 +5,25 @@ import (
 	"testing"
 )
 
+func TestSameName(t *testing.T) {
+	tests := []struct {
+		current string
+		want    string
+		ok      bool
+	}{
+		{"/kumite-user-abc", "kumite-user-abc", true},
+		{"kumite-user-abc", "kumite-user-abc", true},
+		{" /kumite-user-abc ", "kumite-user-abc", true},
+		{"/kumite-user-other", "kumite-user-abc", false},
+		{"", "kumite-user-abc", false},
+	}
+	for _, tc := range tests {
+		if got := sameName(tc.current, tc.want); got != tc.ok {
+			t.Errorf("sameName(%q, %q) = %v, want %v", tc.current, tc.want, got, tc.ok)
+		}
+	}
+}
+
 func TestRunArgsDefaults(t *testing.T) {
 	args := runArgs(Spec{})
 

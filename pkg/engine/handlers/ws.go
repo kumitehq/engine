@@ -125,9 +125,10 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 	if err := s.Apply(sess.Container, sessionID.String()); err != nil {
 		log.Errorf("ws: seed %s: %v", scenarioID, err)
 		conn.Close(websocket.StatusInternalError, "Could not prepare this task. Please try again later.")
-		h.manager.Done(sessionID)
+		h.manager.Abandon(sessionID) // Discard this one to not fail later.
 		return
 	}
+
 	// Reports read executed commands, not raw keystrokes. Start each fresh
 	// scenario with an empty history.
 	_ = sess.Container.ExecNoninteractive("sh", "-c", ": > /tmp/.kumite-history").Run()

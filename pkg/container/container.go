@@ -89,19 +89,33 @@ func runArgs(spec Spec) []string {
 
 // Rename renames the container. The name is cosmetic only, the ID is used to identify.
 func (c *Container) Rename(name string) error {
-	out, err := exec.Command("docker", "rename", c.ID, name).CombinedOutput()
-	if err == nil {
+	if _, err := exec.Command("docker", "rename", c.ID, name).CombinedOutput(); err == nil {
 		return nil
+	}
+
+	// A recycled session hands back the same container, still carrying the
+	// name. Docker refuses that rename, and the conflict fallback below would
+	// delete the container we are about to seed.
+	if current, ierr := exec.Command("docker", "inspect", "-f", "{{.Name}}", c.ID).Output(); ierr == nil {
+		if sameName(string(current), name) {
+			return nil
+		}
 	}
 
 	// A container from an earlier engine run can still hold this name: the
 	// session token is the identity, so a leftover with the same name is stale.
 	// Drop it and claim the name again.
 	exec.Command("docker", "rm", "-f", name).Run()
-	if out, err = exec.Command("docker", "rename", c.ID, name).CombinedOutput(); err != nil {
+	if out, err := exec.Command("docker", "rename", c.ID, name).CombinedOutput(); err != nil {
 		return fmt.Errorf("docker rename: %w: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// sameName reports whether docker's reported name, with its leading slash, is
+// the name we asked for.
+func sameName(current, want string) bool {
+	return strings.TrimPrefix(strings.TrimSpace(current), "/") == want
 }
 
 // Exec returns a docker exec command for this container. -t is required
