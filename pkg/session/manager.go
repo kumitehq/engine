@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"sync"
@@ -50,6 +51,21 @@ func (m *Manager) Create(id ID, spec container.Spec) (*Session, error) {
 	c, err := m.pool.Get(spec)
 	if err != nil {
 		return nil, err
+	}
+
+	// Remove any leftovers that might be still around around before recycling,
+	// as HOME=/tmp.
+	if err := c.Reset(); err != nil {
+		log.Warnf("create: reset container %s: %v", c.ID, err)
+		m.pool.Discard(c)
+		if c, err = m.pool.Get(spec); err != nil {
+			return nil, err
+		}
+
+		if err := c.Reset(); err != nil {
+			m.pool.Discard(c)
+			return nil, fmt.Errorf("reset container: %w", err)
+		}
 	}
 
 	// Name is cosmetic: it keeps docker ps mapped to the session.

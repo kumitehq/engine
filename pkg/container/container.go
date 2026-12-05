@@ -140,6 +140,18 @@ func (c *Container) ExecNoninteractive(args ...string) *exec.Cmd {
 	return exec.Command("docker", parts...)
 }
 
+// Reset clears the writable state a recycled container may still hold
+// (i.e. everything in /tmp)
+func (c *Container) Reset() error {
+	cmd := "find /tmp -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +"
+	out, err := c.ExecNoninteractive("sh", "-c", cmd).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("reset /tmp: %w: %s", err, strings.TrimSpace(string(out)))
+	}
+
+	return nil
+}
+
 // Kill terminates and removes the container.
 func (c *Container) Kill() error {
 	exec.Command("docker", "kill", c.ID).Run()

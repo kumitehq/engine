@@ -2,6 +2,7 @@ package container
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -32,8 +33,12 @@ func TestRunArgsDefaults(t *testing.T) {
 		"--cpus=.25",
 		"--network=none",
 		"--read-only",
+		"--cap-drop=ALL",
+		"--security-opt=no-new-privileges",
+		"--pids-limit=128",
 		"--ulimit",
 		"cpu=300",
+		"1001:1001",
 		"/workspace:rw,exec,nosuid,nodev,uid=1001,gid=1001,mode=755,size=64m",
 		"/tmp:rw,exec,nosuid,nodev,uid=1001,gid=1001,mode=1777,size=64m",
 		"HOME=/tmp",
@@ -41,6 +46,13 @@ func TestRunArgsDefaults(t *testing.T) {
 	} {
 		if !slices.Contains(args, want) {
 			t.Errorf("default args missing %q: %v", want, args)
+		}
+	}
+
+	// No host mounts at all: the socket stays with the engine, never the drill.
+	for _, arg := range args {
+		if strings.Contains(arg, "docker.sock") || arg == "-v" || strings.HasPrefix(arg, "--volume") {
+			t.Errorf("session container got a host mount: %q", arg)
 		}
 	}
 }
