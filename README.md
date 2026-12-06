@@ -6,24 +6,22 @@
 
 ## What this is
 
-At it's core it's a browser terminal ([xterm](https://xtermjs.org)) talking to a Go backend over WebSocket. The backend manages a pool of Docker containers, and every session gets its own isolated Linux box to run a scenario in. A scenario [is a simple YAML entry](docs/AUTHORING) which describes the starting state of this box, the goal, and the checks to run that decide if this goal was met. It boots, hands you a shell, and afterwards it grades the solution.
-
-This repository contains only the runtime: There are no accounts, no content and no scoreboard.
+A runner for prepared scenarios: a terminal running in your browser ([xterm](https://xtermjs.org)) talking to a Go backend over WebSocket. The backend manages a pool of Docker containers and every session gets its own isolated Linux box. This box is used to load scenario definitions: [a YAML entry](docs/AUTHORING) which describes the starting state, the goal and the checks to run that decide success.
 
 ## Hosted
 
-If you want to try it out or prefer to have ready made, curated content plus grading without setting up stuff for yourself, then try **[kumite.dev](https://kumite.dev)**: you get loads of scenarios along different paths to learn from, plus managed progress, graded practice, interview preparation tasks and more.
+If you want to try it out or prefer to have ready made, curated content plus grading without setting up stuff for yourself, then try **[kumite.dev](https://kumite.dev)**: you get loads of scenarios along different paths to learn from, plus managed progress, graded practice, interview preparation tasks and an assessment center.
 
 ## Quickstart
 
-The stack: Go + xterm + htmx. To build you'll need Go, Docker and Deno.
+The stack: Go + xterm + htmx. To build you'll need Go, Docker and Deno:
 
 ```bash
 just base_image   # the kumite/base image every session runs in
 just build        # assets, then ./builds/kumite
 ```
 
-The engine ships without content. Add at least one scenario under `var/scenarios/<path>/<collection>/`. If this directory is empty or unavailable the boot will fail with an error. See [docs/AUTHORING.md](docs/AUTHORING) for the yaml structure.
+Add at least one scenario under `var/scenarios/<path>/<collection>/`. If this directory is empty or unavailable the boot will fail with an error. See [docs/AUTHORING.md](docs/AUTHORING) for the yaml structure.
 
 Run it:
 
@@ -45,17 +43,17 @@ KE_SCENARIOS_PATH=/path/to/scenarios ./builds/kumite
 KE_SCENARIOS_PATH=/content/base:/content/extra ./builds/kumite
 ```
 
-All given roots are merged. Scenario ids must be unique across all of them. A file watcher runs on all given directories so changed files are reloaded automatically (you still need a browser refresh). A missing extra root is fine as long as there is at least one left. Removals need a full restart.
+All given roots are merged. Scenario ids must be unique across all of them. A file watcher runs on all given directories so changed files are reloaded automatically (you still need a browser refresh). A missing extra root is fine as long as there is at least one left.
 
 ## Docker
 
-The image is the engine only and needs a Docker socket to start session containers:
+The image contains the engine and the Docker CLI. It starts session containers through a Docker daemon and needs access to either the host socket or `DOCKER_HOST` for a remote one. 
 
 ```bash
 docker build -t kumite/engine .
 docker run --rm -p 8000:8000 \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  -v ./scenarios:/scenarios \
+  -v "$PWD/scenarios:/scenarios" \
   kumite/engine
 ```
 
@@ -73,20 +71,19 @@ docker run --rm -p 8000:8000 \
 
 ## Self hosting
 
-The engine is only one process and holds no state beyond the progress cookie. One container with a scenarios directory mounted is already the whole install. Use `/_/healthz` for aliveness and `/_/readyz` for readyness. On `SIGTERM` the engine stops taking sessions, reports `not-ready` and gives live tasks up to `KE_DRAIN_GRACE` seconds to finish, so a restart does not cut anyone off mid-task.
+The engine is only one process and holds no state beyond the progress cookie. Use `/_/healthz` for aliveness and `/_/readyz` for readiness. On `SIGTERM` it stops taking sessions, reports `not-ready` and gives live tasks up to `KE_DRAIN_GRACE` seconds to finish, so a restart does not cut anyone off mid-task.
 
-Behind a reverse proxy, allow the WebSocket upgrade and pass `Origin` through unchanged.
-Size `KE_MAX_POOL_SIZE` to your hardware specs. Every open session gets one container and the container pool is then capped by this value.
+Behind a reverse proxy, allow the WebSocket upgrade and pass `Origin` through unchanged. Size `KE_MAX_POOL_SIZE` to your hardware specs. Every session keeps one container and the container pool size is capped by this value.
 
 ## Security
 
 Scenarios are trusted input. `setup` runs shell commands inside the session container. Only mount YAML you wrote or read, and do not put secrets in scenario files.
 
-There are no accounts and no access control. If you expose it beyond localhost, put it behind your own authentication and reverse proxy. Do not expose it directly to the internet!
+No access control. If you expose it beyond localhost, put it behind your own authentication and reverse proxy. Do not expose it directly to the internet.
 
-Session containers run with `--read-only`, `--cap-drop=ALL`, `--security-opt=no-new-privileges` and `--network=none`, as uid 1001, with 64 MB of memory, a quarter CPU, 128 PIDs and a 64 MB tmpfs `/workspace`. Each process has a 300-second CPU-time limit (`--ulimit cpu=300`). See [`pkg/container/container.go`](pkg/container/container.go).
+Session containers run with `--read-only`, `--cap-drop=ALL`, `--security-opt=no-new-privileges` and `--network=none`, as uid 1001, with 64 MB of memory, .25 CPU, 128 PIDs and a 64 MB tmpfs `/workspace`. Each process has a 300-second CPU-time limit (`--ulimit cpu=300`). See [`pkg/container/container.go`](pkg/container/container.go).
 
-A live session is closed after 15 minutes idling or forceclosed after 2 hours total, even if it is still attached. A disconnected session keeps its container for a 5-minute resume window, then the container returns to the pool. See [`pkg/session/session.go`](pkg/session/session.go).
+A live session is closed after 15 minutes idling and killed after 2 hours total, even if it is still attached. A disconnected session keeps its container for a 5-minute resume window, after which the container returns to the pool and gets wiped. See [`pkg/session/session.go`](pkg/session/session.go).
 
 ## License
 
