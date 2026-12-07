@@ -6,7 +6,7 @@
 
 ## What this is
 
-A runner for prepared scenarios: a terminal running in your browser ([xterm](https://xtermjs.org)) talking to a Go backend over WebSocket. The backend manages a pool of Docker containers and every session gets its own isolated Linux box. This box is used to load scenario definitions: [a YAML entry](docs/AUTHORING) which describes the starting state, the goal and the checks to run that decide success.
+A runner for prepared scenarios: a terminal running in your browser ([xterm](https://xtermjs.org)) talking to a Go backend over WebSocket. The backend manages a pool of Docker containers and every session gets its own isolated Linux box. This box is used to load scenario definitions: [a YAML entry](docs/AUTHORING.md) which describes the starting state, the goal and the checks to run that decide success.
 
 ## Hosted
 
@@ -21,7 +21,7 @@ just base_image   # the kumite/base image every session runs in
 just build        # assets, then ./builds/engine
 ```
 
-Add at least one scenario under `var/scenarios/<path>/<collection>/`. If this directory is empty or unavailable the boot will fail with an error. See [docs/AUTHORING.md](docs/AUTHORING) for the yaml structure.
+Add at least one scenario under `var/scenarios/<path>/<collection>/`. If this directory is empty or unavailable the boot will fail with an error. See [docs/AUTHORING.md](docs/AUTHORING.md) for the yaml structure.
 
 Run it:
 
