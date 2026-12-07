@@ -18,6 +18,14 @@ build: assets
 test: assets
   go test -cover ./...
 
+# tag and push; Images builds only on v* tags, from a tested commit.
+release version:
+  case "{{version}}" in v*) ;; *) echo "tag must start with v" >&2; exit 1 ;; esac
+  git fetch origin --tags
+  test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+  git tag -a {{version}} -m {{version}}
+  git push origin {{version}}
+
 assets:
   cd ui/assets && deno install && deno task build
 

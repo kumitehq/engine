@@ -2,7 +2,7 @@ name: Images
 
 on:
   push:
-    branches: [ main ]
+    tags: [ 'v*' ]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,11 @@ permissions:
   packages: write
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yaml
+
   images:
+    needs: test
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -36,6 +40,22 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
+    - id: engine-meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ghcr.io/kumitehq/engine
+        tags: |
+          type=ref,event=tag
+          type=raw,value=${{ github.sha }}
+
+    - id: base-meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ghcr.io/kumitehq/base
+        tags: |
+          type=ref,event=tag
+          type=raw,value=${{ github.sha }}
+
     - name: Engine image
       uses: docker/build-push-action@v6
       with:
@@ -43,17 +63,12 @@ jobs:
         file: ./Dockerfile
         push: true
         platforms: linux/amd64,linux/arm64
-        tags: |
-          ghcr.io/kumitehq/engine:${{ github.sha }}
-          ghcr.io/kumitehq/engine:main
+        tags: ${{ steps.engine-meta.outputs.tags }}
         build-args: |
           VERSION=${{ steps.info.outputs.version }}
           COMMIT=${{ steps.info.outputs.commit }}
           BUILD_DATE=${{ steps.info.outputs.date }}
-        labels: |
-          org.opencontainers.image.source=https://github.com/kumitehq/engine
-          org.opencontainers.image.revision=${{ github.sha }}
-          org.opencontainers.image.version=${{ steps.info.outputs.version }}
+        labels: ${{ steps.engine-meta.outputs.labels }}
         cache-from: type=gha,scope=engine
         cache-to: type=gha,scope=engine,mode=max
 
@@ -64,11 +79,7 @@ jobs:
         file: ./pkg/container/data/Dockerfile.default
         push: true
         platforms: linux/amd64,linux/arm64
-        tags: |
-          ghcr.io/kumitehq/base:${{ github.sha }}
-          ghcr.io/kumitehq/base:main
-        labels: |
-          org.opencontainers.image.source=https://github.com/kumitehq/engine
-          org.opencontainers.image.revision=${{ github.sha }}
+        tags: ${{ steps.base-meta.outputs.tags }}
+        labels: ${{ steps.base-meta.outputs.labels }}
         cache-from: type=gha,scope=base
         cache-to: type=gha,scope=base,mode=max
