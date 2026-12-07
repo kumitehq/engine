@@ -7,7 +7,7 @@ build: assets
   mkdir -p builds
   go build -ldflags='-s -w' -trimpath -o builds/kumite ./cmd/kumite
 
-test:
+test: assets
   go test -cover ./...
 
 assets:
