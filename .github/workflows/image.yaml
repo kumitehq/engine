@@ -1,0 +1,74 @@
+name: Images
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        fetch-tags: true
+
+    - id: info
+      run: |
+        echo "version=$(git describe --tags --always)" >> "$GITHUB_OUTPUT"
+        echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+        echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+    - uses: docker/setup-qemu-action@v3
+      with:
+        platforms: arm64
+
+    - uses: docker/setup-buildx-action@v3
+
+    - uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Engine image
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: ./Dockerfile
+        push: true
+        platforms: linux/amd64,linux/arm64
+        tags: |
+          ghcr.io/kumitehq/engine:${{ github.sha }}
+          ghcr.io/kumitehq/engine:main
+        build-args: |
+          VERSION=${{ steps.info.outputs.version }}
+          COMMIT=${{ steps.info.outputs.commit }}
+          BUILD_DATE=${{ steps.info.outputs.date }}
+        labels: |
+          org.opencontainers.image.source=https://github.com/kumitehq/engine
+          org.opencontainers.image.revision=${{ github.sha }}
+          org.opencontainers.image.version=${{ steps.info.outputs.version }}
+        cache-from: type=gha,scope=engine
+        cache-to: type=gha,scope=engine,mode=max
+
+    - name: Base image
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        file: ./pkg/container/data/Dockerfile.default
+        push: true
+        platforms: linux/amd64,linux/arm64
+        tags: |
+          ghcr.io/kumitehq/base:${{ github.sha }}
+          ghcr.io/kumitehq/base:main
+        labels: |
+          org.opencontainers.image.source=https://github.com/kumitehq/engine
+          org.opencontainers.image.revision=${{ github.sha }}
+        cache-from: type=gha,scope=base
+        cache-to: type=gha,scope=base,mode=max

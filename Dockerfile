@@ -29,4 +29,4 @@ WORKDIR /app
 COPY --from=builder /app/builds/engine .
 RUN apk add --no-cache docker-cli
 HEALTHCHECK CMD wget -q --spider "http://${KE_BIND_ADDR}/_/healthz"
-CMD ["/app/engine"]
+ENTRYPOINT ["/app/engine"]

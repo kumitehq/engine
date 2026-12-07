@@ -22,19 +22,10 @@ RUN cat > /etc/kumite-bashrc <<'EOF'
     . /usr/share/bash-completion/bash_completion
   fi
 
-  # sync container tty size from exec env (KE_COLS/KE_ROWS set per-session
-  # by the server from the browser dimensions; docker exec -t defaults to
-  # 80x24, which corrupts long-line display when xterm is wider)
   if [ -n "$KE_COLS" ]; then stty cols "$KE_COLS" rows "${KE_ROWS:-24}" 2>/dev/null; fi
 
-  # Seeding a new scenario wipes /workspace, which can delete the directory the
-  # shell is sitting in. The engine leaves a one-shot target so the prompt lands
-  # where the scenario starts; after that, compare inodes rather than paths,
-  # because setup can recreate a path the shell no longer sits on.
   PROMPT_COMMAND='if [ -f /workspace/.kumite-cwd ]; then t=$(cat /workspace/.kumite-cwd); rm -f /workspace/.kumite-cwd; case "$t" in /workspace|/workspace/*) cd "$t" 2>/dev/null;; esac; fi; [ "$PWD" -ef . ] || cd /workspace'
 
-  # Append executed commands to a writable history file for run reports. The
-  # raw input capture cannot know tab completion or editor keystrokes.
   export HISTFILE=/tmp/.kumite-history
   export HISTSIZE=500
   export HISTCONTROL=ignoredups
@@ -47,8 +38,7 @@ RUN if [ -f /usr/bin/man.REAL ]; then mv /usr/bin/man.REAL /usr/bin/man; fi && \
   rm -rf /var/lib/apt/lists/* && \
   mandb -q
 
-# A commit should not fail because the sandbox has no identity. System-wide, so
-# every session starts able to commit; drills never have to configure git first.
+# set up git.
 RUN git config --system user.name "Kumite" && \
   git config --system user.email "you@kumite.dev" && \
   git config --system init.defaultBranch main
