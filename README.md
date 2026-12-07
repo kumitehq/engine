@@ -89,6 +89,6 @@ A live session is closed after 15 minutes idling and killed after 2 hours total,
 
 The engine code and documentation are licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
 
-The bundled fonts are licensed under the SIL Open Font License 1.1, not Apache-2.0. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES) and the full texts under [`ui/assets/public/licenses/`](ui/assets/public/licenses/).
+The bundled fonts are licensed under the SIL Open Font License 1.1, not Apache-2.0. See [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md) and the full texts under [`ui/assets/public/licenses/`](ui/assets/public/licenses/).
 
 Scenario YAML you author is separate from this repository and is not covered by its license.
