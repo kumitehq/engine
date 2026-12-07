@@ -18,7 +18,7 @@ The stack: Go + xterm + htmx. To build you'll need Go, Docker and Deno:
 
 ```bash
 just base_image   # the kumite/base image every session runs in
-just build        # assets, then ./builds/kumite
+just build        # assets, then ./builds/engine
 ```
 
 Add at least one scenario under `var/scenarios/<path>/<collection>/`. If this directory is empty or unavailable the boot will fail with an error. See [docs/AUTHORING.md](docs/AUTHORING) for the yaml structure.
@@ -26,21 +26,25 @@ Add at least one scenario under `var/scenarios/<path>/<collection>/`. If this di
 Run it:
 
 ```bash
-./builds/kumite
+./builds/engine
 ```
 
-Open <http://localhost:8000/app>.
+Open <http://localhost:8000/app>. Check the version via:
+
+```bash
+./builds/engine -v
+```
 
 Set `KE_SCENARIOS_PATH` to serve content from somewhere else:
 
 ```bash
-KE_SCENARIOS_PATH=/path/to/scenarios ./builds/kumite
+KE_SCENARIOS_PATH=/path/to/scenarios ./builds/engine
 ```
 
 `KE_SCENARIOS_PATH` also accepts several roots, separated by `:`:
 
 ```bash
-KE_SCENARIOS_PATH=/content/base:/content/extra ./builds/kumite
+KE_SCENARIOS_PATH=/content/base:/content/extra ./builds/engine
 ```
 
 All given roots are merged. Scenario ids must be unique across all of them. A file watcher runs on all given directories so changed files are reloaded automatically (you still need a browser refresh). A missing extra root is fine as long as there is at least one left.
