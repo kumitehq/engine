@@ -1,4 +1,4 @@
-FROM denoland/deno:latest AS deno
+FROM --platform=$BUILDPLATFORM denoland/deno:latest AS deno
 ENV DENO_DIR=/deno-cache
 WORKDIR /app
 COPY ./ui/assets/deno.* ./ui/assets/package.json* ./
@@ -6,16 +6,18 @@ RUN --mount=type=cache,target=/deno-cache deno ci
 COPY ./ui/assets/ .
 RUN deno task build
 
-FROM docker.io/golang:1-alpine AS builder
-ARG VERSION=
-ARG COMMIT=
-ARG BUILD_DATE=
+FROM --platform=$BUILDPLATFORM docker.io/golang:1-alpine AS builder
+ARG TARGETOS
+ARG TARGETARCH
+ARG VERSION
+ARG COMMIT
+ARG BUILD_DATE
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
 COPY --from=deno /app/dist ./ui/assets/dist
-RUN CGO_ENABLED=0 go build -o builds/engine \
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -o builds/engine \
     -ldflags="-s -w \
       -X github.com/kumitehq/engine/pkg/buildinfo.Version=${VERSION} \
       -X github.com/kumitehq/engine/pkg/buildinfo.Commit=${COMMIT} \
