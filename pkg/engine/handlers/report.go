@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/tjblackheart/kumite-engine/pkg/scenario"
+	"github.com/kumitehq/engine/pkg/scenario"
 )
 
 type reportResponse struct {

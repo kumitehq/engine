@@ -5,7 +5,7 @@ package scenario
 import (
 	"testing"
 
-	"github.com/tjblackheart/kumite-engine/pkg/container"
+	"github.com/kumitehq/engine/pkg/container"
 )
 
 // Docker-backed tests for the seeding path: they prove the pieces unit

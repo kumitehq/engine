@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tjblackheart/kumite-engine/pkg/engine/middleware"
-	"github.com/tjblackheart/kumite-engine/pkg/logger"
+	"github.com/kumitehq/engine/pkg/engine/middleware"
+	"github.com/kumitehq/engine/pkg/logger"
 )
 
 func TestHeartbeat(t *testing.T) {

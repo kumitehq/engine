@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tjblackheart/kumite-engine/pkg/container"
+	"github.com/kumitehq/engine/pkg/container"
 )
 
 // A new session on a recycled container must not see the previous one's /tmp.

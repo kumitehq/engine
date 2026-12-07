@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/tjblackheart/kumite-engine/pkg/logger"
+	"github.com/kumitehq/engine/pkg/logger"
 )
 
 var log = logger.New("container")

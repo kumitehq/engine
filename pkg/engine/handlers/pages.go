@@ -3,8 +3,8 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/tjblackheart/kumite-engine/pkg/env"
-	"github.com/tjblackheart/kumite-engine/ui"
+	"github.com/kumitehq/engine/pkg/env"
+	"github.com/kumitehq/engine/ui"
 )
 
 // Root redirects / to the app.

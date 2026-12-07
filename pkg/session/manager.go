@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/tjblackheart/kumite-engine/pkg/container"
+	"github.com/kumitehq/engine/pkg/container"
 )
 
 // Manager owns live sessions and the container pool. The session ID is the

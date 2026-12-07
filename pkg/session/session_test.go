@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/tjblackheart/kumite-engine/pkg/container"
+	"github.com/kumitehq/engine/pkg/container"
 )
 
 func testManager() *Manager {

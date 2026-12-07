@@ -6,7 +6,7 @@ import (
 	"encoding/hex"
 	"net/http"
 
-	"github.com/tjblackheart/kumite-engine/pkg/env"
+	"github.com/kumitehq/engine/pkg/env"
 )
 
 const (

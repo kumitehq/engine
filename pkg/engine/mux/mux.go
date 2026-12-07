@@ -4,9 +4,9 @@ import (
 	"net/http"
 
 	"github.com/alexedwards/flow"
-	"github.com/tjblackheart/kumite-engine/pkg/engine/handlers"
-	"github.com/tjblackheart/kumite-engine/pkg/engine/middleware"
-	"github.com/tjblackheart/kumite-engine/pkg/env"
+	"github.com/kumitehq/engine/pkg/engine/handlers"
+	"github.com/kumitehq/engine/pkg/engine/middleware"
+	"github.com/kumitehq/engine/pkg/env"
 )
 
 type Mux struct {

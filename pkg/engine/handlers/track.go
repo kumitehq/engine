@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/tjblackheart/kumite-engine/pkg/scenario"
+	"github.com/kumitehq/engine/pkg/scenario"
 )
 
 // EnterTrack points the progress cookie at the first drill of a track.

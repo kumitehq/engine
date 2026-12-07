@@ -8,9 +8,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/tjblackheart/kumite-engine/pkg/engine/mux"
-	"github.com/tjblackheart/kumite-engine/pkg/env"
-	"github.com/tjblackheart/kumite-engine/pkg/logger"
+	"github.com/kumitehq/engine/pkg/engine/mux"
+	"github.com/kumitehq/engine/pkg/env"
+	"github.com/kumitehq/engine/pkg/logger"
 )
 
 var log = logger.New("engine")

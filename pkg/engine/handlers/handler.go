@@ -11,13 +11,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/tjblackheart/kumite-engine/pkg/engine/middleware"
-	"github.com/tjblackheart/kumite-engine/pkg/env"
-	"github.com/tjblackheart/kumite-engine/pkg/logger"
-	"github.com/tjblackheart/kumite-engine/pkg/scenario"
-	"github.com/tjblackheart/kumite-engine/pkg/session"
-	"github.com/tjblackheart/kumite-engine/pkg/utils"
-	"github.com/tjblackheart/kumite-engine/ui"
+	"github.com/kumitehq/engine/pkg/engine/middleware"
+	"github.com/kumitehq/engine/pkg/env"
+	"github.com/kumitehq/engine/pkg/logger"
+	"github.com/kumitehq/engine/pkg/scenario"
+	"github.com/kumitehq/engine/pkg/session"
+	"github.com/kumitehq/engine/pkg/utils"
+	"github.com/kumitehq/engine/ui"
 )
 
 type (

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tjblackheart/kumite-engine/pkg/scenario"
-	"github.com/tjblackheart/kumite-engine/pkg/utils"
-	"github.com/tjblackheart/kumite-engine/ui"
+	"github.com/kumitehq/engine/pkg/scenario"
+	"github.com/kumitehq/engine/pkg/utils"
+	"github.com/kumitehq/engine/ui"
 )
 
 func TestHandlerSeesContentFromAnotherRoot(t *testing.T) {

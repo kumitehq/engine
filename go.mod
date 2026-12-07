@@ -1,4 +1,4 @@
-module github.com/tjblackheart/kumite-engine
+module github.com/kumitehq/engine
 
 go 1.27
 

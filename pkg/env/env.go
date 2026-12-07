@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tjblackheart/kumite-engine/pkg/utils"
+	"github.com/kumitehq/engine/pkg/utils"
 )
 
 const minSecretLen = 32

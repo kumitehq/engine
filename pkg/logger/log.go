@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/tjblackheart/kumite-engine/pkg/env"
+	"github.com/kumitehq/engine/pkg/env"
 )
 
 var isDev = env.IsDevelopment()

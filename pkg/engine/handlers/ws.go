@@ -7,9 +7,9 @@ import (
 	"strconv"
 
 	"github.com/coder/websocket"
-	"github.com/tjblackheart/kumite-engine/pkg/container"
-	"github.com/tjblackheart/kumite-engine/pkg/proxy"
-	"github.com/tjblackheart/kumite-engine/pkg/session"
+	"github.com/kumitehq/engine/pkg/container"
+	"github.com/kumitehq/engine/pkg/proxy"
+	"github.com/kumitehq/engine/pkg/session"
 )
 
 // WS accepts a websocket connection and proxies it into a container.
