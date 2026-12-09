@@ -6,22 +6,28 @@
 
 ## What this is
 
-A runner for prepared scenarios: a terminal running in your browser ([xterm](https://xtermjs.org)) talking to a Go backend over WebSocket. The backend manages a pool of Docker containers and every session gets its own isolated Linux box. This box is used to load scenario definitions: [a YAML entry](docs/AUTHORING.md) which describes the starting state, the goal and the checks to run that decide success.
+This project provides an environment to run prepared training scenarios. A terminal running in your browser ([xterm](https://xtermjs.org)) talking to a Go backend over WebSocket, which manages a pool of Docker containers. Every connect gets access to its own isolated Linux box, which is seeded with a scenario definition: [a YAML entry](docs/AUTHORING.md) that describes starting state, goal and checks that decide success.
 
 ## Hosted
 
-If you want to try it out or prefer to have ready made, curated content plus grading without setting up stuff for yourself, then try **[kumite.dev](https://kumite.dev)**: you get loads of scenarios along different paths to learn from, plus managed progress, graded practice, interview preparation tasks and an assessment center.
+If you'd rather try it first, or want ready made curated content plus grading without the setup hassle, then try the integrated version at **[kumite.dev](https://kumite.dev)**: you get loads of scenarios along different learning paths, plus managed progress, graded interview practice and an assessment center.
 
 ## Quickstart
 
-The stack: Go + xterm + htmx. To build you'll need Go, Docker and Deno:
+The build stack is Go + xterm + htmx. To build on your own you'll need Go, Docker and Deno:
 
 ```bash
 just base_image   # the kumite/base image every session runs in
 just build        # assets, then ./builds/engine
 ```
 
-Add at least one scenario under `var/scenarios/<path>/<collection>/`. If this directory is empty or unavailable the boot will fail with an error. See [docs/AUTHORING.md](docs/AUTHORING.md) for the yaml structure.
+Then add at least one scenario under `var/scenarios/<path>/<collection>/`. If this directory is empty or unavailable the boot will fail with an error. See [docs/AUTHORING.md](docs/AUTHORING.md) for the yaml structure.
+
+Check the version:
+
+```bash
+./builds/engine -v
+```
 
 Run it:
 
@@ -29,13 +35,7 @@ Run it:
 ./builds/engine
 ```
 
-Open <http://localhost:8000/app>. Check the version via:
-
-```bash
-./builds/engine -v
-```
-
-Set `KE_SCENARIOS_PATH` to serve content from somewhere else:
+Open <http://localhost:8000/app>. Set `KE_SCENARIOS_PATH` to serve content from somewhere else:
 
 ```bash
 KE_SCENARIOS_PATH=/path/to/scenarios ./builds/engine
