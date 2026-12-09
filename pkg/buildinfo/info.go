@@ -16,7 +16,7 @@ var (
 // String returns the printable build info.
 func String() string { return Long() }
 
-// Long returns product, version, commit, build time and Go version. Injected
+// Long returns product, version, commit and build time. Injected
 // values win, otherwise it returns the baked in VCS info.
 func Long() string {
 	info, ok := debug.ReadBuildInfo()
@@ -53,11 +53,7 @@ func Long() string {
 	}
 
 	if date != "" {
-		parts = append(parts, " built at ", date)
-	}
-
-	if info.GoVersion != "" {
-		parts = append(parts, ", ", info.GoVersion)
+		parts = append(parts, ", ", date)
 	}
 
 	return strings.Join(parts, "")

@@ -8,6 +8,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/kumitehq/engine/pkg/buildinfo"
 	"github.com/kumitehq/engine/pkg/engine/mux"
 	"github.com/kumitehq/engine/pkg/env"
 	"github.com/kumitehq/engine/pkg/logger"
@@ -28,14 +29,14 @@ func Start() error {
 		WriteTimeout: 5 * time.Minute,
 	}
 
-	log.Debug("config",
+	log.Info("boot", "build", buildinfo.Long())
+
+	log.Info("config",
 		"env", env.Environment(),
 		"scenarios", env.ScenariosPath(),
 		"bind", env.BindAddr(),
 		"drain", env.DrainGrace(),
 	)
-
-	log.Infof("listening at %s", s.Addr)
 
 	go func() {
 		sigC := make(chan os.Signal, 1)
@@ -62,5 +63,6 @@ func Start() error {
 		}
 	}()
 
+	log.Info("starting server", "addr", s.Addr)
 	return s.ListenAndServe()
 }
