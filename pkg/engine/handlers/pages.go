@@ -12,6 +12,7 @@ func (h Handler) Root(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/app", http.StatusFound)
 }
 
+// App renders the main page.
 func (h Handler) App(w http.ResponseWriter, r *http.Request) {
 	scenarioID := h.currentScenarioID(r)
 	sc, err := h.scenarios().Get(scenarioID)
