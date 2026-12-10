@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/coder/websocket"
 	"github.com/kumitehq/engine/pkg/container"
@@ -34,6 +35,10 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	go keepAlive(ctx, conn, 30*time.Second)
+
 	cols := dim(r, "cols", 80)
 	rows := dim(r, "rows", 24)
 	env := []string{
@@ -52,7 +57,7 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 		reseeded = h.reseedIfStale(sessionID, scenarioID)
 	}
 
-	if h.serveResume(r.Context(), conn, sessionID, reseeded) {
+	if h.serveResume(ctx, conn, sessionID, reseeded) {
 		return
 	}
 
@@ -66,7 +71,7 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	// for a new one. Abandon kills and removes synchronously.
 	h.manager.Abandon(sessionID)
 
-	h.serveFresh(r.Context(), conn, sessionID, env, rows, cols, scenarioID)
+	h.serveFresh(ctx, conn, sessionID, env, rows, cols, scenarioID)
 }
 
 // serveResume pipes a new connection onto a live shell for sessionID.
@@ -193,4 +198,26 @@ func (h Handler) reseedIfStale(sessionID session.ID, scenarioID string) bool {
 
 	h.manager.SetScenario(sessionID, scenarioID)
 	return true
+}
+
+// keepAlive pings the browser so a silently dropped connection is noticed and
+// cleaned up right away instead of waiting for a timeout.
+func keepAlive(ctx context.Context, conn *websocket.Conn, d time.Duration) {
+	t := time.NewTicker(d)
+	defer t.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			pctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			err := conn.Ping(pctx)
+			cancel()
+			if err != nil {
+				conn.Close(websocket.StatusGoingAway, "heartbeat timeout")
+				return
+			}
+		}
+	}
 }
