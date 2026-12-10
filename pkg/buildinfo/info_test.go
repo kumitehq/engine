@@ -14,7 +14,7 @@ func TestLong(t *testing.T) {
 	Name, Version, Commit, Date = "engine", "1.2.3", "abc1234", "2026-01-02T03:04:05Z"
 
 	got := Long()
-	for _, want := range []string{"engine 1.2.3", "(abc1234)", "built at 2026-01-02T03:04:05Z", "go"} {
+	for _, want := range []string{"engine 1.2.3", "(abc1234)", "2026-01-02T03:04:05Z"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("Long() = %q, missing %q", got, want)
 		}

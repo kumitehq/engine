@@ -32,13 +32,13 @@ func Client(secret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			// no secret: nothing to verify
+			// no secret: nothing to verify. assume a standalone build.
 			if secret == "" {
 				next.ServeHTTP(w, r)
 				return
 			}
 
-			// with secret: require valid signature
+			// with secret: validate and fail if invalid
 			name := r.Header.Get(ClientHeader)
 			th, sh := r.Header.Get(TimestampHeader), r.Header.Get(SignatureHeader)
 

@@ -1,8 +1,5 @@
 package handlers
 
-// report.go serves the full result of a run: every check, the captured input
-// lines and the reference. It is a generic run report, not a page.
-
 import (
 	"encoding/json"
 	"errors"
@@ -21,6 +18,8 @@ type reportResponse struct {
 }
 
 // Report runs every check in the caller's container and returns the full result.
+// TODO: don't rely on the world-writeable /tmp/.kumite-history file or make that
+// tamper-proof.
 func (h Handler) Report(w http.ResponseWriter, r *http.Request) {
 	s, err := h.scenarios().Get(h.currentScenarioID(r))
 	if err != nil {

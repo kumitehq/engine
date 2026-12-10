@@ -98,8 +98,7 @@ func resolveEntryScenario(scenarios scenario.Scenarios, configured string) (stri
 	return first.ID, nil
 }
 
-// loadScenarios loads the scenario roots and rejects an empty result. A
-// content-free engine is a misconfiguration, not a useful server.
+// loadScenarios loads the scenario roots and fails if there are none.
 func loadScenarios(roots ...string) (scenario.Scenarios, error) {
 	s, err := scenario.Load(roots...)
 	if err != nil {
