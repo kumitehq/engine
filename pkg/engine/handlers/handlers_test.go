@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kumitehq/engine/pkg/container"
 	"github.com/kumitehq/engine/pkg/engine/middleware"
 	"github.com/kumitehq/engine/pkg/env"
 	"github.com/kumitehq/engine/pkg/scenario"
@@ -839,5 +840,87 @@ func TestWaitIdleWithoutSessions(t *testing.T) {
 
 	if !h.WaitIdle(time.Second) {
 		t.Error("WaitIdle = false without sessions")
+	}
+}
+
+func TestSpecDiffers(t *testing.T) {
+	base := &session.Session{Container: &container.Container{Spec: container.DefaultSpec()}}
+	devops := &scenario.Scenario{TrackImage: "kumite/devops:1", TrackMemory: "256m", TrackCPUs: ".5"}
+
+	tests := []struct {
+		name string
+		sess *session.Session
+		sc   *scenario.Scenario
+		want bool
+	}{
+		{"default scenario in a default box", base, &scenario.Scenario{}, false},
+		{"explicit defaults match", base, &scenario.Scenario{TrackImage: "kumite/base:latest", TrackMemory: "64m", TrackCPUs: ".25"}, false},
+		{"devops set in a base box", base, devops, true},
+		{"base set in a devops box", &session.Session{Container: &container.Container{Spec: container.Spec{Image: "kumite/devops:1", Memory: "256m", CPUs: ".5"}}}, &scenario.Scenario{}, true},
+		{"no container yet", &session.Session{}, devops, false},
+	}
+	for _, tt := range tests {
+		if got := specDiffers(tt.sess, tt.sc); got != tt.want {
+			t.Errorf("%s: specDiffers = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestHandlerSeesContentFromAnotherRoot(t *testing.T) {
+	if err := ui.ParseTemplates(); err != nil {
+		t.Fatal(err)
+	}
+
+	write := func(root, dir, name, content string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	first := t.TempDir()
+	write(first, "linux/core", "a.yaml", "a:\n  title: Alpha\n  instructions: first\n  order: 1\n  checks: [{run: [ls]}]\n")
+	second := t.TempDir()
+
+	s, err := scenario.Load(first, second)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	c := scenario.NewCatalogFor(s, first, second)
+	stop := c.Watch(10 * time.Millisecond)
+	defer stop()
+
+	h := &Handler{
+		catalog:         c,
+		sealer:          utils.NewSealer([]byte("tower")),
+		entryScenarioID: "a",
+	}
+	page := func() string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		h.App(w, httptest.NewRequest(http.MethodGet, "/app", nil))
+		if w.Code != http.StatusOK {
+			t.Fatalf("app = %d", w.Code)
+		}
+		return w.Body.String()
+	}
+
+	if body := page(); strings.Contains(body, "Extra") {
+		t.Fatal("second root content appeared before it existed")
+	}
+
+	write(second, "extra/core", "_meta.yaml", "name: Extra\n")
+	write(second, "extra/core", "b.yaml", "b:\n  title: Beta\n  instructions: second\n  order: 1\n  checks: [{run: [ls]}]\n")
+
+	deadline := time.Now().Add(2 * time.Second)
+	for !strings.Contains(page(), "Extra") && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if body := page(); !strings.Contains(body, "Extra") {
+		t.Fatal("second root content did not appear after reload")
 	}
 }

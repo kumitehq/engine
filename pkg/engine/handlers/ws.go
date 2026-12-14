@@ -10,6 +10,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/kumitehq/engine/pkg/container"
 	"github.com/kumitehq/engine/pkg/proxy"
+	"github.com/kumitehq/engine/pkg/scenario"
 	"github.com/kumitehq/engine/pkg/session"
 )
 
@@ -49,12 +50,15 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	scenarioID := h.currentScenarioID(r)
 	log.Debug("ws: connect", "id", sessionID, "scenario", scenarioID, "cols", cols, "rows", rows)
 
-	// A resume must not reattach a box seeded for another scenario: the cookie
-	// can move while the socket is down (advance, reset, a track entry), and
-	// the live container would then contradict the runbook.
+	// Force a reseed if the sandbox changed
 	var reseeded bool
 	if resume {
-		reseeded = h.reseedIfStale(sessionID, scenarioID)
+		if h.sandboxChanged(sessionID, scenarioID) {
+			log.Infof("ws: sandbox changed for %s, starting a new container", sessionID)
+			h.manager.Abandon(sessionID)
+		} else {
+			reseeded = h.reseedIfStale(sessionID, scenarioID)
+		}
 	}
 
 	if h.serveResume(ctx, conn, sessionID, reseeded) {
@@ -70,7 +74,6 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 	// If serveResume fails while the session still exists, drop it so the container name it holds is free
 	// for a new one. Abandon kills and removes synchronously.
 	h.manager.Abandon(sessionID)
-
 	h.serveFresh(ctx, conn, sessionID, env, rows, cols, scenarioID)
 }
 
@@ -170,6 +173,26 @@ func (h Handler) serveFresh(ctx context.Context, conn *websocket.Conn, sessionID
 	h.manager.StartOutput(sess)
 	proxy.WriteLoop(ctx, conn, master, sess.Touch, sess.AppendLine)
 	h.manager.Detach(sessionID, epoch)
+}
+
+// sandboxChanged reports whether the live session's container was built for a
+// different sandbox than the scenario now names. A plain drill cannot become a
+// devops drill by reseeding; the tools live in the image.
+func (h Handler) sandboxChanged(sessionID session.ID, scenarioID string) bool {
+	s, err := h.scenarios().Get(scenarioID)
+	if err != nil {
+		return false
+	}
+	sess, ok := h.manager.Lookup(sessionID)
+	if !ok {
+		return false
+	}
+	return specDiffers(sess, s)
+}
+
+// specDiffers compares a live session to a scenario's sandbox.
+func specDiffers(sess *session.Session, s *scenario.Scenario) bool {
+	return sess.Container != nil && !container.Equals(sess.Container.Spec, s.Sandbox())
 }
 
 // reseedIfStale brings a resumable container up to the scenario the cookie now
