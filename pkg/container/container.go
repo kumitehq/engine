@@ -19,10 +19,13 @@ type Spec struct {
 	CPUs   string
 }
 
-// DefaultSpec is the small base sandbox every ordinary drill runs in.
+// DefaultSpec is the default sandbox every task runs in.
 func DefaultSpec() Spec {
 	return Spec{Image: "kumite/base:latest", Memory: "64m", CPUs: ".25"}
 }
+
+// Equals reports whether two specs describe the same sandbox.
+func Equals(a, b Spec) bool { return a.normalized() == b.normalized() }
 
 func (s Spec) normalized() Spec {
 	d := DefaultSpec()
@@ -64,58 +67,26 @@ func NewContainer(spec Spec) (*Container, error) {
 	return &Container{ID: id[:12], Spec: spec}, nil
 }
 
-// runArgs is the one place the sandbox policy is written down. It stays a
-// pure function so the defaults and overrides are testable without docker.
-func runArgs(spec Spec) []string {
-	spec = spec.normalized()
-	return []string{
-		"run", "-d",
-		"--read-only",
-		"--cap-drop=ALL",
-		"--security-opt=no-new-privileges",
-		"--tmpfs", "/workspace:rw,exec,nosuid,nodev,uid=1001,gid=1001,mode=755,size=64m",
-		"--tmpfs", "/tmp:rw,exec,nosuid,nodev,uid=1001,gid=1001,mode=1777,size=64m",
-		"-u", "1001:1001",
-		"--memory=" + spec.Memory,
-		"--cpus=" + spec.CPUs,
-		"--pids-limit=128",
-		"--ulimit", "cpu=300",
-		"--network=none",
-		"-e", "TERM=xterm",
-		"-e", "HOME=/tmp",
-		spec.Image, "sleep", "infinity",
-	}
-}
-
 // Rename renames the container. The name is cosmetic only, the ID is used to identify.
 func (c *Container) Rename(name string) error {
 	if _, err := exec.Command("docker", "rename", c.ID, name).CombinedOutput(); err == nil {
 		return nil
 	}
 
-	// A recycled session hands back the same container, still carrying the
-	// name. Docker refuses that rename, and the conflict fallback below would
-	// delete the container we are about to seed.
-	if current, ierr := exec.Command("docker", "inspect", "-f", "{{.Name}}", c.ID).Output(); ierr == nil {
-		if sameName(string(current), name) {
+	// docker rejects a rename to the current name, which means success.
+	if cur, err := exec.Command("docker", "inspect", "-f", "{{.Name}}", c.ID).Output(); err == nil {
+		if matches(string(cur), name) {
 			return nil
 		}
 	}
 
-	// A container from an earlier engine run can still hold this name: the
-	// session token is the identity, so a leftover with the same name is stale.
-	// Drop it and claim the name again.
+	// A stale container from an earlier run still holds the name: drop it first.
 	exec.Command("docker", "rm", "-f", name).Run()
 	if out, err := exec.Command("docker", "rename", c.ID, name).CombinedOutput(); err != nil {
 		return fmt.Errorf("docker rename: %w: %s", err, strings.TrimSpace(string(out)))
 	}
-	return nil
-}
 
-// sameName reports whether docker's reported name, with its leading slash, is
-// the name we asked for.
-func sameName(current, want string) bool {
-	return strings.TrimPrefix(strings.TrimSpace(current), "/") == want
+	return nil
 }
 
 // Exec returns a docker exec command for this container. -t is required
@@ -157,4 +128,30 @@ func (c *Container) Kill() error {
 	exec.Command("docker", "kill", c.ID).Run()
 	exec.Command("docker", "rm", "-f", c.ID).Run()
 	return nil
+}
+
+// runArgs returns the default container policy and merges spec values.
+func runArgs(spec Spec) []string {
+	spec = spec.normalized()
+	return []string{
+		"run", "-d",
+		"--read-only",
+		"--cap-drop=ALL",
+		"--security-opt=no-new-privileges",
+		"--tmpfs", "/workspace:rw,exec,nosuid,nodev,uid=1001,gid=1001,mode=755,size=64m",
+		"--tmpfs", "/tmp:rw,exec,nosuid,nodev,uid=1001,gid=1001,mode=1777,size=64m",
+		"-u", "1001:1001",
+		"--memory=" + spec.Memory,
+		"--cpus=" + spec.CPUs,
+		"--pids-limit=128",
+		"--ulimit", "cpu=300",
+		"--network=none",
+		"-e", "TERM=xterm",
+		"-e", "HOME=/tmp",
+		spec.Image, "sleep", "infinity",
+	}
+}
+
+func matches(a, b string) bool {
+	return strings.TrimPrefix(strings.TrimSpace(a), "/") == b
 }

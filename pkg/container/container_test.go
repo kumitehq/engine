@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestSameName(t *testing.T) {
+func TestMatches(t *testing.T) {
 	tests := []struct {
 		current string
 		want    string
@@ -19,8 +19,8 @@ func TestSameName(t *testing.T) {
 		{"", "kumite-user-abc", false},
 	}
 	for _, tc := range tests {
-		if got := sameName(tc.current, tc.want); got != tc.ok {
-			t.Errorf("sameName(%q, %q) = %v, want %v", tc.current, tc.want, got, tc.ok)
+		if got := matches(tc.current, tc.want); got != tc.ok {
+			t.Errorf("matches(%q, %q) = %v, want %v", tc.current, tc.want, got, tc.ok)
 		}
 	}
 }
@@ -49,7 +49,6 @@ func TestRunArgsDefaults(t *testing.T) {
 		}
 	}
 
-	// No host mounts at all: the socket stays with the engine, never the drill.
 	for _, arg := range args {
 		if strings.Contains(arg, "docker.sock") || arg == "-v" || strings.HasPrefix(arg, "--volume") {
 			t.Errorf("session container got a host mount: %q", arg)
@@ -68,6 +67,26 @@ func TestRunArgsOverrides(t *testing.T) {
 	} {
 		if !slices.Contains(args, want) {
 			t.Errorf("override args missing %q: %v", want, args)
+		}
+	}
+}
+
+func TestEquals(t *testing.T) {
+	tests := []struct {
+		name string
+		a, b Spec
+		want bool
+	}{
+		{"empty equals default", Spec{}, DefaultSpec(), true},
+		{"both empty", Spec{}, Spec{}, true},
+		{"same override", Spec{Image: "kumite/devops:1", Memory: "256m", CPUs: ".5"}, Spec{Image: "kumite/devops:1", Memory: "256m", CPUs: ".5"}, true},
+		{"differing image", Spec{}, Spec{Image: "kumite/devops:1"}, false},
+		{"differing memory", DefaultSpec(), Spec{Memory: "256m"}, false},
+		{"image only, defaults elsewhere", Spec{Image: "kumite/devops:1"}, Spec{Image: "kumite/devops:1", Memory: "64m", CPUs: ".25"}, true},
+	}
+	for _, tt := range tests {
+		if got := Equals(tt.a, tt.b); got != tt.want {
+			t.Errorf("%s: Equals(%+v, %+v) = %v, want %v", tt.name, tt.a, tt.b, got, tt.want)
 		}
 	}
 }
