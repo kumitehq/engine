@@ -36,6 +36,7 @@ func newMux(h *handlers.Handler) *Mux {
 	)
 
 	m.HandleFunc("/_/readyz", h.Readyz, "GET")
+	m.HandleFunc("/_/status", h.Status, "GET")
 
 	m.HandleFunc("/", h.Root, "GET")
 	m.HandleFunc("/app", h.App, "GET")

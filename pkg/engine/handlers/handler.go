@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -121,7 +122,7 @@ func noScenariosError(root string) error {
 
 // Shutdown kills all containers this handler owns.
 func (h *Handler) Shutdown() {
-	h.manager.KillAll()
+	h.manager.Teardown()
 }
 
 // Drain stops new sessions. Existing ones keep running.
@@ -165,6 +166,18 @@ func (h Handler) Readyz(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("content-type", "text/plain")
 	w.Write([]byte("."))
+}
+
+// Status returns the current managed sessions as JSON.
+func (h Handler) Status(w http.ResponseWriter, r *http.Request) {
+	b, err := json.Marshal(h.manager.Status())
+	if err != nil {
+		http.Error(w, "", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("content-type", "application/json")
+	w.Write(b)
 }
 
 func render(w http.ResponseWriter, r *http.Request, name string, data m) {

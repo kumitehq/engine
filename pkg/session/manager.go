@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"sort"
 	"sync"
 	"time"
 
@@ -18,6 +19,23 @@ type Manager struct {
 	pool     *container.Pool
 	sessions map[ID]*Session
 	mu       sync.Mutex
+}
+
+// Status describes the broad overview of currently managed sessions.
+type Status struct {
+	Live     int            `json:"live"`
+	Attached int            `json:"attached"`
+	Detached int            `json:"detached"`
+	Sessions []SessionState `json:"sessions"`
+}
+
+// SessionState holds detailed info for each session the manager handles.
+type SessionState struct {
+	ID          string `json:"id"`
+	Scenario    string `json:"scenario"`
+	Attached    bool   `json:"attached"`
+	IdleSeconds int    `json:"idle_seconds"`
+	AgeSeconds  int    `json:"age_seconds"`
 }
 
 // NewManager creates a session manager with a pool of `size` containers
@@ -313,10 +331,10 @@ func (m *Manager) Abandon(id ID) bool {
 	return true
 }
 
-// KillAll kills all containers the manager knows about: idle ones in the
+// Teardown removes all containers the manager knows about: idle ones in the
 // pool plus containers still checked out by sessions.
-// Call on shutdown; the process is exiting, so no session survives anyway.
-func (m *Manager) KillAll() {
+// Called on shutdown - the process is exiting, so no session survives anyway.
+func (m *Manager) Teardown() {
 	type teardown struct {
 		detach func()
 		cmd    *exec.Cmd
@@ -349,6 +367,54 @@ func (m *Manager) KillAll() {
 		}
 	}
 	m.pool.Drain()
+}
+
+// Status returns the current snapshot info of all managed sessions.
+func (m *Manager) Status() *Status {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	status := &Status{
+		Live:     len(m.sessions),
+		Sessions: make([]SessionState, 0, len(m.sessions)),
+	}
+
+	now := time.Now()
+	for id, s := range m.sessions {
+		if s.detached {
+			status.Detached++
+		} else {
+			status.Attached++
+		}
+
+		cur := SessionState{ID: string(id), Scenario: s.Scenario, Attached: !s.detached}
+
+		if !s.createdAt.IsZero() {
+			cur.AgeSeconds = int(now.Sub(s.createdAt).Seconds())
+		}
+
+		if last := s.lastActive.Load(); last != 0 {
+			cur.IdleSeconds = int(now.Sub(time.Unix(0, last)).Seconds())
+		} else {
+			cur.IdleSeconds = cur.AgeSeconds
+		}
+
+		if cur.AgeSeconds < 0 {
+			cur.AgeSeconds = 0
+		}
+
+		if cur.IdleSeconds < 0 {
+			cur.IdleSeconds = 0
+		}
+
+		status.Sessions = append(status.Sessions, cur)
+	}
+
+	sort.Slice(status.Sessions, func(i, j int) bool {
+		return status.Sessions[i].ID < status.Sessions[j].ID
+	})
+
+	return status
 }
 
 // sweepLoop clears detached sessions whose resume window has passed.

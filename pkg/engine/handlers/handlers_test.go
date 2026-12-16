@@ -6,6 +6,8 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -922,5 +924,38 @@ func TestHandlerSeesContentFromAnotherRoot(t *testing.T) {
 	}
 	if body := page(); !strings.Contains(body, "Extra") {
 		t.Fatal("second root content did not appear after reload")
+	}
+}
+
+func TestStatus(t *testing.T) {
+	h := testHandler(t)
+	rec := httptest.NewRecorder()
+	h.Status(rec, httptest.NewRequest(http.MethodGet, "/_/status", nil))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+
+	if ct := rec.Header().Get("content-type"); ct != "application/json" {
+		t.Errorf("content-type = %q, want application/json", ct)
+	}
+
+	var got struct {
+		Live     int              `json:"live"`
+		Attached int              `json:"attached"`
+		Detached int              `json:"detached"`
+		Sessions []jsontext.Value `json:"sessions"`
+	}
+
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("body is not JSON: %v (%s)", err, rec.Body.String())
+	}
+
+	if got.Live != 0 || got.Attached != 0 || got.Detached != 0 {
+		t.Errorf("counts = %+v, want zeros", got)
+	}
+
+	if got.Sessions == nil || len(got.Sessions) != 0 {
+		t.Errorf("sessions = %v, want [] (not null)", got.Sessions)
 	}
 }
