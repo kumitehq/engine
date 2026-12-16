@@ -75,7 +75,13 @@ docker run --rm -p 8000:8000 \
 
 ## Self hosting
 
-The engine is only one process and holds no state beyond the progress cookie. Use `/_/healthz` for aliveness and `/_/readyz` for readiness. On `SIGTERM` it stops taking sessions, reports `not-ready` and gives live tasks up to `KE_DRAIN_GRACE` seconds to finish, so a restart does not cut anyone off mid-task.
+The engine is only one process and holds no state beyond the progress cookie. Useful URLs: 
+
+- `/_/healthz` hints liveness (Status: 200)
+- `/_/readyz` for readiness (Status: 200 or 503 on draining) 
+- `/_/status` returns details about running sessions (JSON)
+
+On `SIGTERM`: no new sessions are created, returns `503 not-ready`. Gives live tasks up to `KE_DRAIN_GRACE` seconds to finish, so a restart does not cut anyone off mid-task.
 
 Behind a reverse proxy, allow the WebSocket upgrade and pass `Origin` through unchanged. Size `KE_MAX_POOL_SIZE` to your hardware specs. Every session keeps one container and the container pool size is capped by this value.
 
