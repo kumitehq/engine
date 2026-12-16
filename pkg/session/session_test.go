@@ -260,3 +260,63 @@ func TestExpiredReason(t *testing.T) {
 		t.Errorf("fresh reason = %q, want empty", got)
 	}
 }
+
+func TestStatus(t *testing.T) {
+	m := testManager()
+	now := time.Now()
+
+	att := &Session{ID: "a1", Scenario: "first-1", createdAt: now.Add(-5 * time.Minute)}
+	det := &Session{ID: "b2", Scenario: "docker-2", createdAt: now.Add(-3 * time.Minute), detached: true}
+
+	att.Touch()
+	m.sessions[att.ID] = att
+	m.sessions[det.ID] = det
+
+	status := m.Status()
+	if status.Live != 2 || status.Attached != 1 || status.Detached != 1 {
+		t.Fatalf("counts: live=%d attached=%d detached=%d, want 2/1/1", status.Live, status.Attached, status.Detached)
+	}
+	if len(status.Sessions) != 2 {
+		t.Fatalf("sessions = %d, want 2", len(status.Sessions))
+	}
+
+	states := map[string]SessionState{}
+	for _, r := range status.Sessions {
+		states[r.ID] = r
+	}
+
+	a, ok := states["a1"]
+	if !ok {
+		t.Fatal("a1 missing from status")
+	}
+
+	if !a.Attached || a.Scenario != "first-1" {
+		t.Errorf("a1 = %+v, want attached first-1", a)
+	}
+
+	if a.AgeSeconds < 295 || a.AgeSeconds > 305 {
+		t.Errorf("a1 age = %d, want ~300", a.AgeSeconds)
+	}
+
+	if a.IdleSeconds > 5 {
+		t.Errorf("a1 idle = %d, want ~0 after Touch", a.IdleSeconds)
+	}
+
+	b, ok := states["b2"]
+	if !ok {
+		t.Fatal("b2 missing from status")
+	}
+
+	if b.Attached || b.Scenario != "docker-2" {
+		t.Errorf("b2 = %+v, want detached docker-2", b)
+	}
+
+	if b.IdleSeconds < 175 || b.IdleSeconds > 185 {
+		t.Errorf("b2 idle = %d, want ~180 (no input since creation)", b.IdleSeconds)
+	}
+
+	empty := testManager().Status()
+	if empty.Live != 0 || empty.Sessions == nil || len(empty.Sessions) != 0 {
+		t.Errorf("empty status = %+v, sessions must be an empty slice", empty)
+	}
+}
