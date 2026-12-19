@@ -825,6 +825,34 @@ func TestReadyz(t *testing.T) {
 	}
 }
 
+func TestWSRequiresUpgrade(t *testing.T) {
+	h := testHandler(t)
+
+	rec := httptest.NewRecorder()
+	h.WS(rec, httptest.NewRequest(http.MethodGet, "/ws", nil))
+
+	if rec.Code != http.StatusUpgradeRequired {
+		t.Errorf("ws without upgrade = %d, want 426", rec.Code)
+	}
+	if got := rec.Header().Get("Upgrade"); got != "websocket" {
+		t.Errorf("ws Upgrade header = %q, want websocket", got)
+	}
+}
+
+func TestWSRejectsNonGet(t *testing.T) {
+	h := testHandler(t)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/ws", nil)
+	req.Header.Set("Connection", "Upgrade")
+	req.Header.Set("Upgrade", "websocket")
+	h.WS(rec, req)
+
+	if rec.Code != http.StatusUpgradeRequired {
+		t.Errorf("POST ws = %d, want 426", rec.Code)
+	}
+}
+
 func TestWSDrainRefusesNewSession(t *testing.T) {
 	h := testHandler(t)
 	h.Drain()
