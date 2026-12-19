@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/coder/websocket"
@@ -30,9 +31,17 @@ func (h Handler) WS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Plain HTTP hits (bots, probes, stale pages) are not errors. Answer the
+	// upgrade challenge and skip the noisy Accept error.
+	if !isWebSocketUpgrade(r) {
+		w.Header().Set("Upgrade", "websocket")
+		http.Error(w, "WebSocket upgrade required.", http.StatusUpgradeRequired)
+		return
+	}
+
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
-		log.Errorf("ws: %v", err)
+		log.Debugf("ws: handshake rejected: %v", err)
 		return
 	}
 
@@ -243,4 +252,24 @@ func keepAlive(ctx context.Context, conn *websocket.Conn, d time.Duration) {
 			}
 		}
 	}
+}
+
+// isWebSocketUpgrade reports whether the request carries the WebSocket
+// handshake headers. coder/websocket still validates the key, origin and
+// HTTP version inside Accept.
+func isWebSocketUpgrade(r *http.Request) bool {
+	return r.Method == http.MethodGet &&
+		headerHasToken(r.Header.Get("Connection"), "upgrade") &&
+		headerHasToken(r.Header.Get("Upgrade"), "websocket")
+}
+
+// headerHasToken reports whether a comma-separated header carries want,
+// case-insensitively.
+func headerHasToken(value, want string) bool {
+	for _, part := range strings.Split(value, ",") {
+		if strings.EqualFold(strings.TrimSpace(part), want) {
+			return true
+		}
+	}
+	return false
 }
