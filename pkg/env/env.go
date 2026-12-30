@@ -20,6 +20,8 @@ var (
 	scenariosPaths                           []string
 	maxPoolSize                              int
 	drainGrace                               time.Duration
+	sessionGrace, sessionSweep               time.Duration
+	sessionIdle, sessionMax                  time.Duration
 )
 
 func init() { Setup() }
@@ -56,6 +58,27 @@ func Setup() {
 			drainGrace = d
 		}
 	}
+
+	sessionGrace = positiveDuration("KE_SESSION_GRACE", 5*time.Minute)
+	sessionSweep = positiveDuration("KE_SESSION_SWEEP", 30*time.Second)
+	sessionIdle = positiveDuration("KE_SESSION_IDLE_TIMEOUT", 15*time.Minute)
+	sessionMax = positiveDuration("KE_SESSION_MAX_LIFETIME", 2*time.Hour)
+}
+
+// positiveDuration parses a required positive duration env value, falling back
+// when unset and refusing a malformed or non-positive value at startup.
+func positiveDuration(name string, fallback time.Duration) time.Duration {
+	raw := strings.TrimSpace(lookup(name, ""))
+	if raw == "" {
+		return fallback
+	}
+
+	d, err := time.ParseDuration(raw)
+	if err != nil || d <= 0 {
+		log.Fatalf("%s: want a positive duration like 5m (got %q)", name, raw)
+	}
+
+	return d
 }
 
 // checkSecret rejects a configured signing key too short to be safe. Empty is
@@ -97,6 +120,19 @@ func MaxPoolSize() int    { return maxPoolSize }
 
 // DrainGrace is how long a draining engine waits for live sessions to end.
 func DrainGrace() time.Duration { return drainGrace }
+
+// SessionGrace is how long a disconnected shell is held for resume.
+func SessionGrace() time.Duration { return sessionGrace }
+
+// SessionSweep is how often detached sessions and expired idle sessions are
+// checked for cleanup.
+func SessionSweep() time.Duration { return sessionSweep }
+
+// SessionIdleTimeout is how long a live session may go without input.
+func SessionIdleTimeout() time.Duration { return sessionIdle }
+
+// SessionMaxLifetime is the hard maximum lifetime of a live session.
+func SessionMaxLifetime() time.Duration { return sessionMax }
 
 func splitPaths(raw string) []string {
 	var out []string

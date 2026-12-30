@@ -10,22 +10,8 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/kumitehq/engine/pkg/container"
+	"github.com/kumitehq/engine/pkg/env"
 	"github.com/kumitehq/engine/pkg/logger"
-)
-
-const (
-	// GracePeriod is how long a disconnected shell is held for resume before
-	// its container returns to the pool.
-	GracePeriod = 5 * time.Minute
-
-	// IdleTimeout is how long a live session may go without input.
-	IdleTimeout = 15 * time.Minute
-
-	// MaxLifetime is the longest a live session may stay open.
-	MaxLifetime = 2 * time.Hour
-
-	// SweepInterval controls how often sessions are checked.
-	SweepInterval = 30 * time.Second
 )
 
 var (
@@ -111,19 +97,23 @@ func (s *Session) expiredReason(now time.Time) string {
 	if s.createdAt.IsZero() {
 		return ""
 	}
-	if now.Sub(s.createdAt) >= MaxLifetime {
+
+	if now.Sub(s.createdAt) >= env.SessionMaxLifetime() {
 		return "lifetime"
 	}
+
 	last := s.lastActive.Load()
 	if last == 0 {
-		if now.Sub(s.createdAt) >= IdleTimeout {
+		if now.Sub(s.createdAt) >= env.SessionIdleTimeout() {
 			return "idle"
 		}
 		return ""
 	}
-	if now.Sub(time.Unix(0, last)) >= IdleTimeout {
+
+	if now.Sub(time.Unix(0, last)) >= env.SessionIdleTimeout() {
 		return "idle"
 	}
+
 	return ""
 }
 

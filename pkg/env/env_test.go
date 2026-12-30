@@ -139,12 +139,51 @@ func TestDrainGrace(t *testing.T) {
 	}
 }
 
+func TestSessionTiming(t *testing.T) {
+	t.Setenv("KE_SESSION_GRACE", "2m")
+	t.Setenv("KE_SESSION_SWEEP", "10s")
+	t.Setenv("KE_SESSION_IDLE_TIMEOUT", "20m")
+	t.Setenv("KE_SESSION_MAX_LIFETIME", "3h")
+	Setup()
+	if got := SessionGrace(); got != 2*time.Minute {
+		t.Errorf("SessionGrace() = %v, want 2m", got)
+	}
+	if got := SessionSweep(); got != 10*time.Second {
+		t.Errorf("SessionSweep() = %v, want 10s", got)
+	}
+	if got := SessionIdleTimeout(); got != 20*time.Minute {
+		t.Errorf("SessionIdleTimeout() = %v, want 20m", got)
+	}
+	if got := SessionMaxLifetime(); got != 3*time.Hour {
+		t.Errorf("SessionMaxLifetime() = %v, want 3h", got)
+	}
+
+	os.Unsetenv("KE_SESSION_GRACE")
+	os.Unsetenv("KE_SESSION_SWEEP")
+	os.Unsetenv("KE_SESSION_IDLE_TIMEOUT")
+	os.Unsetenv("KE_SESSION_MAX_LIFETIME")
+	Setup()
+	if got := SessionGrace(); got != 5*time.Minute {
+		t.Errorf("default SessionGrace() = %v, want 5m", got)
+	}
+	if got := SessionSweep(); got != 30*time.Second {
+		t.Errorf("default SessionSweep() = %v, want 30s", got)
+	}
+	if got := SessionIdleTimeout(); got != 15*time.Minute {
+		t.Errorf("default SessionIdleTimeout() = %v, want 15m", got)
+	}
+	if got := SessionMaxLifetime(); got != 2*time.Hour {
+		t.Errorf("default SessionMaxLifetime() = %v, want 2h", got)
+	}
+}
+
 func TestLoadDefaults(t *testing.T) {
 	for _, k := range []string{
 		"KE_BIND_ADDR", "KE_SCENARIOS_PATH",
 		"KE_SECRET", "KE_ENVIRONMENT",
 		"KE_ENTRY_SCENARIO", "KUMITE_SHARED_SECRET",
-		"KE_MAX_POOL_SIZE",
+		"KE_MAX_POOL_SIZE", "KE_SESSION_GRACE", "KE_SESSION_SWEEP",
+		"KE_SESSION_IDLE_TIMEOUT", "KE_SESSION_MAX_LIFETIME",
 	} {
 		os.Unsetenv(k)
 	}

@@ -6,11 +6,13 @@ import (
 	"os"
 	"os/exec"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/coder/websocket"
 	"github.com/kumitehq/engine/pkg/container"
+	"github.com/kumitehq/engine/pkg/env"
 )
 
 // Manager owns live sessions and the container pool. The session ID is the
@@ -19,6 +21,8 @@ type Manager struct {
 	pool     *container.Pool
 	sessions map[ID]*Session
 	mu       sync.Mutex
+	grace    time.Duration
+	sweep    time.Duration
 }
 
 // Status describes the broad overview of currently managed sessions.
@@ -44,6 +48,8 @@ func NewManager(size int) *Manager {
 	m := &Manager{
 		pool:     container.NewPool(size),
 		sessions: make(map[ID]*Session),
+		grace:    env.SessionGrace(),
+		sweep:    env.SessionSweep(),
 	}
 
 	go m.sweepLoop()
@@ -419,7 +425,7 @@ func (m *Manager) Status() *Status {
 
 // sweepLoop clears detached sessions whose resume window has passed.
 func (m *Manager) sweepLoop() {
-	t := time.NewTicker(SweepInterval)
+	t := time.NewTicker(m.sweep)
 	defer t.Stop()
 	for range t.C {
 		m.sweepOnce(time.Now())
@@ -440,7 +446,7 @@ func (m *Manager) sweepOnce(now time.Time) {
 	m.mu.Lock()
 	for id, s := range m.sessions {
 		if s.detached {
-			if now.Sub(s.detachedAt) >= GracePeriod {
+			if now.Sub(s.detachedAt) >= m.grace {
 				tds = append(tds, teardown{id, s.Cmd, s.Master, s.Container, s, "grace"})
 				delete(m.sessions, id)
 			}
@@ -477,10 +483,36 @@ func (m *Manager) sweepOnce(now time.Time) {
 func closeReason(reason string) string {
 	switch reason {
 	case "idle":
-		return "Session closed after 15 minutes of inactivity. Reload to start again."
+		return fmt.Sprintf("Session closed after %s of inactivity. Reload to start again.", humanDuration(env.SessionIdleTimeout()))
 	case "lifetime":
-		return "Session reached the 2-hour limit. Reload to start again."
+		return fmt.Sprintf("Session reached its maximum lifetime of %s. Reload to start again.", humanDuration(env.SessionMaxLifetime()))
 	default:
 		return "Session ended. Reload to start again."
 	}
+}
+
+// humanDuration formats a configured limit as words for close messages.
+func humanDuration(d time.Duration) string {
+	total := int64(d / time.Second)
+	if total <= 0 {
+		return d.String()
+	}
+	var parts []string
+	if h := total / 3600; h > 0 {
+		parts = append(parts, pluralUnit(h, "hour"))
+	}
+	if m := (total % 3600) / 60; m > 0 {
+		parts = append(parts, pluralUnit(m, "minute"))
+	}
+	if s := total % 60; s > 0 {
+		parts = append(parts, pluralUnit(s, "second"))
+	}
+	return strings.Join(parts, " ")
+}
+
+func pluralUnit(n int64, unit string) string {
+	if n == 1 {
+		return "1 " + unit
+	}
+	return fmt.Sprintf("%d %ss", n, unit)
 }
