@@ -25,12 +25,21 @@ type Manager struct {
 	sweep    time.Duration
 }
 
+// SessionLimits is the runtime session timing configuration.
+type SessionLimits struct {
+	GraceSeconds       int `json:"grace_seconds"`
+	SweepSeconds       int `json:"sweep_seconds"`
+	IdleTimeoutSeconds int `json:"idle_timeout_seconds"`
+	MaxLifetimeSeconds int `json:"max_lifetime_seconds"`
+}
+
 // Status describes the broad overview of currently managed sessions.
 type Status struct {
 	Live     int            `json:"live"`
 	Attached int            `json:"attached"`
 	Detached int            `json:"detached"`
 	Sessions []SessionState `json:"sessions"`
+	Limits   SessionLimits  `json:"limits"`
 }
 
 // SessionState holds detailed info for each session the manager handles.
@@ -383,6 +392,12 @@ func (m *Manager) Status() *Status {
 	status := &Status{
 		Live:     len(m.sessions),
 		Sessions: make([]SessionState, 0, len(m.sessions)),
+		Limits: SessionLimits{
+			GraceSeconds:       int(m.grace / time.Second),
+			SweepSeconds:       int(m.sweep / time.Second),
+			IdleTimeoutSeconds: int(env.SessionIdleTimeout() / time.Second),
+			MaxLifetimeSeconds: int(env.SessionMaxLifetime() / time.Second),
+		},
 	}
 
 	now := time.Now()

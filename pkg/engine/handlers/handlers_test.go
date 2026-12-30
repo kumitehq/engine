@@ -973,6 +973,12 @@ func TestStatus(t *testing.T) {
 		Attached int              `json:"attached"`
 		Detached int              `json:"detached"`
 		Sessions []jsontext.Value `json:"sessions"`
+		Limits   struct {
+			GraceSeconds       int `json:"grace_seconds"`
+			SweepSeconds       int `json:"sweep_seconds"`
+			IdleTimeoutSeconds int `json:"idle_timeout_seconds"`
+			MaxLifetimeSeconds int `json:"max_lifetime_seconds"`
+		} `json:"limits"`
 	}
 
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
@@ -985,5 +991,10 @@ func TestStatus(t *testing.T) {
 
 	if got.Sessions == nil || len(got.Sessions) != 0 {
 		t.Errorf("sessions = %v, want [] (not null)", got.Sessions)
+	}
+
+	if got.Limits.GraceSeconds != 300 || got.Limits.SweepSeconds != 30 ||
+		got.Limits.IdleTimeoutSeconds != 900 || got.Limits.MaxLifetimeSeconds != 7200 {
+		t.Errorf("limits = %+v, want 300/30/900/7200", got.Limits)
 	}
 }
