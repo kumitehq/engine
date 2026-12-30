@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kumitehq/engine/pkg/env"
+
 	"github.com/coder/websocket"
 	"github.com/kumitehq/engine/pkg/container"
 )
@@ -183,6 +185,23 @@ func TestManagerScenario(t *testing.T) {
 	m.SetScenario(NewID(), "ignored") // unknown ids are a no-op
 }
 
+func TestCloseReasonUsesConfiguredLimits(t *testing.T) {
+	t.Setenv("KE_SESSION_IDLE_TIMEOUT", "45m")
+	t.Setenv("KE_SESSION_MAX_LIFETIME", "90m")
+	env.Setup()
+	t.Cleanup(env.Setup)
+
+	if got, want := closeReason("idle"), "Session closed after 45 minutes of inactivity. Reload to start again."; got != want {
+		t.Errorf("idle close reason = %q, want %q", got, want)
+	}
+	if got, want := closeReason("lifetime"), "Session reached its maximum lifetime of 1 hour 30 minutes. Reload to start again."; got != want {
+		t.Errorf("lifetime close reason = %q, want %q", got, want)
+	}
+	if got, want := closeReason("other"), "Session ended. Reload to start again."; got != want {
+		t.Errorf("other close reason = %q, want %q", got, want)
+	}
+}
+
 func TestSweepExpiresIdleAndLongSessions(t *testing.T) {
 	m := testManager()
 	now := time.Now()
@@ -192,12 +211,12 @@ func TestSweepExpiresIdleAndLongSessions(t *testing.T) {
 		Container: &container.Container{ID: "idle"},
 		createdAt: now.Add(-time.Hour),
 	}
-	idle.lastActive.Store(now.Add(-IdleTimeout - time.Minute).UnixNano())
+	idle.lastActive.Store(now.Add(-env.SessionIdleTimeout() - time.Minute).UnixNano())
 
 	old := &Session{
 		ID:        "old",
 		Container: &container.Container{ID: "old"},
-		createdAt: now.Add(-MaxLifetime - time.Minute),
+		createdAt: now.Add(-env.SessionMaxLifetime() - time.Minute),
 	}
 	old.lastActive.Store(now.UnixNano())
 
@@ -227,7 +246,7 @@ func TestSweepExpiresIdleAndLongSessions(t *testing.T) {
 func TestTouchRefreshesIdleDeadline(t *testing.T) {
 	now := time.Now()
 	s := &Session{createdAt: now.Add(-time.Hour)}
-	s.lastActive.Store(now.Add(-IdleTimeout - time.Minute).UnixNano())
+	s.lastActive.Store(now.Add(-env.SessionIdleTimeout() - time.Minute).UnixNano())
 
 	if !s.expired(now) {
 		t.Fatal("idle session was not expired before input")
@@ -243,12 +262,12 @@ func TestExpiredReason(t *testing.T) {
 	now := time.Now()
 
 	idle := &Session{createdAt: now.Add(-time.Hour)}
-	idle.lastActive.Store(now.Add(-IdleTimeout - time.Minute).UnixNano())
+	idle.lastActive.Store(now.Add(-env.SessionIdleTimeout() - time.Minute).UnixNano())
 	if got := idle.expiredReason(now); got != "idle" {
 		t.Errorf("idle reason = %q, want idle", got)
 	}
 
-	long := &Session{createdAt: now.Add(-MaxLifetime - time.Minute)}
+	long := &Session{createdAt: now.Add(-env.SessionMaxLifetime() - time.Minute)}
 	long.Touch()
 	if got := long.expiredReason(now); got != "lifetime" {
 		t.Errorf("long reason = %q, want lifetime", got)

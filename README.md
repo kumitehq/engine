@@ -72,6 +72,10 @@ docker run --rm -p 8000:8000 \
 | `KE_ENTRY_SCENARIO` | alphabetically first ID | Starting scenario ID                                                                                         |
 | `KE_MAX_POOL_SIZE`  | 20                      | Maximum size of the container pool and parallel sessions. Adjust to your hardware.                           |
 | `KE_DRAIN_GRACE`    | `30m`                   | How long a draining engine waits for live sessions on `SIGTERM`. `/_/readyz` returns 503 while draining.     |
+| `KE_SESSION_GRACE`  | `5m`                    | How long a disconnected shell is held for resume before its container returns to the pool.                   |
+| `KE_SESSION_SWEEP`  | `30s`                   | How often detached sessions are checked for cleanup.                                                         |
+| `KE_SESSION_IDLE_TIMEOUT` | `15m`            | How long a live session may go without input before it is swept.                                             |
+| `KE_SESSION_MAX_LIFETIME` | `2h`             | Hard maximum lifetime of a live session, regardless of activity.                                             |
 
 ## Self hosting
 
